@@ -23,7 +23,8 @@ class ProductSecretDeliveryTests(unittest.TestCase):
         package = Path(".github/workflows/package-identity-service.yml").read_text()
         handoff = Path(".github/workflows/deploy-identity-service.yml").read_text()
         for workflow in (package, handoff):
-            self.assertIn("TELEGRAM_BOT_ID: ${{ vars.TELEGRAM_BOT_ID }}", workflow)
+            self.assertIn("TELEGRAM_BOT_ID: ${{ vars.TELEGRAM_OIDC_CLIENT_ID }}", workflow)
+            self.assertNotIn("vars.TELEGRAM_BOT_ID", workflow)
             self.assertNotIn("secrets.TELEGRAM_BOT_TOKEN", workflow)
             self.assertNotIn("TELEGRAM_BOT_TOKEN=", workflow)
             self.assertIn("contract.version", workflow)

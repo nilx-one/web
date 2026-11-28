@@ -49,7 +49,8 @@ jobs:
       IMAGE_REPOSITORY: ghcr.io/nilx-one/0x1-identity
       INFRA_REPOSITORY: aiaiaiai-org/infra
       INFRA_DEPLOY_TOKEN: ${{ secrets.INFRA_DEPLOY_TOKEN }}
-      TELEGRAM_BOT_ID: ${{ vars.TELEGRAM_BOT_ID }}
+      # Telegram's OIDC client_id is the one bot's ID; the host cross-checks it.
+      TELEGRAM_BOT_ID: ${{ vars.TELEGRAM_OIDC_CLIENT_ID }}
       TELEGRAM_OIDC_CLIENT_ID: ${{ vars.TELEGRAM_OIDC_CLIENT_ID }}
       DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
 
@@ -162,7 +163,7 @@ jobs:
             test -n "${!name:-}" || { echo "Required production credential/recipient $name missing." >&2; exit 1; }
             [[ "${!name}" != *$'\n'* && "${!name}" != *$'\r'* ]] || exit 1
           done
-          [[ "$TELEGRAM_BOT_ID" =~ ^[1-9][0-9]{0,19}$ && ( ${#TELEGRAM_BOT_ID} -lt 20 || ! "$TELEGRAM_BOT_ID" > 18446744073709551615 ) ]] || { echo 'Verified public Telegram bot ID missing or invalid.' >&2; exit 1; }
+          [[ "$TELEGRAM_BOT_ID" =~ ^[1-9][0-9]{0,19}$ && ( ${#TELEGRAM_BOT_ID} -lt 20 || ! "$TELEGRAM_BOT_ID" > 18446744073709551615 ) ]] || { echo 'TELEGRAM_OIDC_CLIENT_ID (the bot ID) missing or invalid.' >&2; exit 1; }
           # Match the server-side handoff contract in bytes independent of runner locale.
           token_bytes="$(printf %s "$NILX_BROWSER_HANDOFF_TOKEN" | wc -c)"
           (( token_bytes >= 32 )) || { echo "NILX_BROWSER_HANDOFF_TOKEN must contain at least 32 bytes." >&2; exit 1; }
