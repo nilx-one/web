@@ -100,8 +100,10 @@ jobs:
           # keeps its existing values and refuses an override, and infra's contract
           # refuses them in an envelope. A copy in GitHub could lock out every password,
           # end every session and lose every stored GitHub token.
-          # Public numeric ID verified by the Bot operator; not a Bot API credential.
-          TELEGRAM_BOT_ID: ${{ vars.TELEGRAM_BOT_ID }}
+          # The one bot's public numeric ID, not a Bot API credential. Telegram's OIDC
+          # client_id is the bot ID, so there is no separate variable; the host's
+          # prepare-runtime-env.sh refuses a value that differs from the running bot.
+          TELEGRAM_BOT_ID: ${{ vars.TELEGRAM_OIDC_CLIENT_ID }}
           TELEGRAM_OIDC_CLIENT_SECRET: ${{ secrets.TELEGRAM_OIDC_CLIENT_SECRET }}
           DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
           NILX_BROWSER_HANDOFF_TOKEN: ${{ secrets.NILX_BROWSER_HANDOFF_TOKEN }}
@@ -114,7 +116,7 @@ jobs:
           test "$(tr -d '[:space:]' < services/identity/deploy/contract.version)" = 20 || { echo 'Token-free runtime contract 20 must land before packaging.' >&2; exit 1; }
           names=(TELEGRAM_BOT_ID TELEGRAM_OIDC_CLIENT_ID TELEGRAM_OIDC_CLIENT_SECRET
                  DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET NILX_BROWSER_HANDOFF_TOKEN PARTNER_LOOKUP_TOKEN)
-          [[ "$TELEGRAM_BOT_ID" =~ ^[1-9][0-9]{0,19}$ && ( ${#TELEGRAM_BOT_ID} -lt 20 || ! "$TELEGRAM_BOT_ID" > 18446744073709551615 ) ]] || { echo "::error::Set the verified public Telegram bot ID." >&2; exit 1; }
+          [[ "$TELEGRAM_BOT_ID" =~ ^[1-9][0-9]{0,19}$ && ( ${#TELEGRAM_BOT_ID} -lt 20 || ! "$TELEGRAM_BOT_ID" > 18446744073709551615 ) ]] || { echo "::error::TELEGRAM_OIDC_CLIENT_ID must be the bot's numeric ID." >&2; exit 1; }
           for name in "${names[@]}"; do
             value="$(printenv "$name")"
             test -n "$value" || { echo "::error::Missing production value $name." >&2; exit 1; }
