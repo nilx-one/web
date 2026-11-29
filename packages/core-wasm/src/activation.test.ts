@@ -85,6 +85,69 @@ describe("Core's reading of client activation", () => {
           },
         },
         parked: null,
+        missedAttempt: null,
+      },
+    });
+  });
+
+  it("carries where a sign-in came from and a missed attempt, through Core", () => {
+    const asked = JSON.stringify({
+      state: "approval_requested",
+      active: true,
+      may_act: true,
+      client_label: "iPhone · Telegram",
+      active_client_label: null,
+      request: {
+        id: "0123456789abcdef0123456789abcdef",
+        role: "approver",
+        status: "pending",
+        from_label: "iPhone · Telegram",
+        to_label: "Mac · Safari",
+        to_place: "Kyiv, UA",
+        created_at: 1800000000,
+        deadline: 1800000900,
+        progress: {
+          steps: [
+            { step: "confirm", state: "current" },
+            { step: "sync", state: "waiting" },
+            { step: "switch", state: "waiting" },
+          ],
+          percent: 0,
+          total_bytes: null,
+          uploaded_bytes: 0,
+          delivered_bytes: 0,
+        },
+      },
+    });
+    expect(
+      decodeActivationReading(runtime.read_activation_state(true, asked)),
+    ).toMatchObject({
+      kind: "state",
+      view: { request: { toLabel: "Mac · Safari", toPlace: "Kyiv, UA" } },
+    });
+    const missed = JSON.stringify({
+      state: "authenticated_active",
+      active: true,
+      may_act: true,
+      client_label: "iPhone · Telegram",
+      active_client_label: null,
+      request: null,
+      missed_attempt: {
+        id: "0123456789abcdef0123456789abcdef",
+        label: "Mac · Safari",
+        attempted_at: 1800000000,
+      },
+    });
+    expect(
+      decodeActivationReading(runtime.read_activation_state(true, missed)),
+    ).toMatchObject({
+      kind: "state",
+      view: {
+        missedAttempt: {
+          id: "0123456789abcdef0123456789abcdef",
+          label: "Mac · Safari",
+          attemptedAt: 1800000000,
+        },
       },
     });
   });

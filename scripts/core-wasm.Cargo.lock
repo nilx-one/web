@@ -1294,12 +1294,11 @@ name = "nilxone-telegram-login-host"
 version = "0.1.0"
 dependencies = [
  "axum",
- "base64 0.22.1",
+ "ed25519-dalek",
  "nilxone-api",
  "nilxone-identity",
  "serde",
  "serde_json",
- "sha2",
  "tokio",
  "tower",
  "tracing",

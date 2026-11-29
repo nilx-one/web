@@ -21,6 +21,7 @@ import {
   type ClientActivationAccessPort,
   type ClientActivationState,
   type ClientActivationView,
+  type MissedAttemptView,
 } from "@nilx-one/application";
 
 import {
@@ -45,6 +46,11 @@ const NOTICES: Partial<Record<ClientActivationState, TranslationKey>> = {
   activation_expired: "activation.notice.expired",
   activation_interrupted: "activation.notice.interrupted",
 };
+
+/** "{device} — {place}", or the device alone when the place is unknown. */
+function attemptOrigin(label: string, place: string | undefined): string {
+  return place === undefined ? label : `${label} — ${place}`;
+}
 
 function requestOpen(view: ClientActivationView): boolean {
   return (
@@ -86,6 +92,9 @@ export function ClientActivationGate({
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [finished, setFinished] = useState<ActivationRequestView | null>(null);
   const [generation, setGeneration] = useState(0);
+  const [passwordChangeUrl, setPasswordChangeUrl] = useState<string | null>(
+    null,
+  );
   const viewRef = useRef<ClientActivationView | null>(null);
   const openRequests = useRef(new Set<string>());
   const running = useRef(false);
@@ -98,6 +107,19 @@ export function ClientActivationGate({
     unmounted.current = controller;
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void access
+      .readPasswordChangeUrl?.()
+      .then((url) => {
+        if (!cancelled) setPasswordChangeUrl(url);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [access]);
 
   const apply = useCallback((reading: ActivationReading) => {
     if (reading.kind === "state") {
@@ -277,6 +299,8 @@ export function ClientActivationGate({
         onApprove={(id) => act(() => access.approveActivation(id))}
         onDecline={(id) => act(() => access.declineActivation(id))}
         onDismiss={setDismissed}
+        onItWasMe={(id) => act(() => access.dismissMissedAttempt(id))}
+        passwordChangeUrl={passwordChangeUrl}
         {...(onSignIn === undefined ? {} : { onSignIn })}
       />
     );
@@ -312,6 +336,8 @@ interface OverlayInput {
   readonly onApprove: (id: string) => void;
   readonly onDecline: (id: string) => void;
   readonly onDismiss: (id: string) => void;
+  readonly onItWasMe: (id: string) => void;
+  readonly passwordChangeUrl: string | null;
   readonly onSignIn?: () => void;
 }
 
@@ -319,7 +345,8 @@ function hasOverlay(
   view: ClientActivationView,
   finished: ActivationRequestView | null,
 ): boolean {
-  if (view.state === "authenticated_active") return finished !== null;
+  if (view.state === "authenticated_active")
+    return finished !== null || view.missedAttempt !== null;
   if (view.state === "approval_requested") return view.request !== null;
   return true;
 }
@@ -363,15 +390,17 @@ function ActivationOverlay(input: OverlayInput) {
 
   switch (view.state) {
     case "authenticated_active":
-      return input.finished === null ? null : (
-        <TransferCard request={input.finished} t={t} />
+      if (input.finished !== null)
+        return <TransferCard request={input.finished} t={t} />;
+      return view.missedAttempt === null ? null : (
+        <MissedAttemptNotice attempt={view.missedAttempt} input={input} />
       );
     case "approval_requested":
       return request === null ? null : (
         <ActivationNotice
           title={t("activation.approval.title").replace(
             "{device}",
-            request.toLabel,
+            attemptOrigin(request.toLabel, request.toPlace),
           )}
           detail={t("activation.approval.detail")}
           actions={
@@ -393,6 +422,7 @@ function ActivationOverlay(input: OverlayInput) {
               >
                 {t("activation.decline")}
               </button>
+              <NotYouLink input={input} />
             </>
           }
         />
@@ -480,6 +510,58 @@ function ActivationOverlay(input: OverlayInput) {
         />
       );
   }
+}
+
+/** "Not you?": the identity service's password change, when it is known. */
+function NotYouLink({ input }: { readonly input: OverlayInput }) {
+  if (input.passwordChangeUrl === null) return null;
+  return (
+    <a
+      className="client-activation__button"
+      data-tone="danger"
+      href={input.passwordChangeUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {input.t("activation.attempt.notYou")}
+    </a>
+  );
+}
+
+/**
+ * A sign-in attempt nobody answered in time: the same words as the open
+ * prompt, with "it was me" and "not you?".
+ */
+function MissedAttemptNotice({
+  attempt,
+  input,
+}: {
+  readonly attempt: MissedAttemptView;
+  readonly input: OverlayInput;
+}) {
+  const { t, busy } = input;
+  return (
+    <ActivationNotice
+      title={t("activation.missed.title").replace(
+        "{device}",
+        attemptOrigin(attempt.label, attempt.place),
+      )}
+      detail={t("activation.missed.detail")}
+      actions={
+        <>
+          <button
+            type="button"
+            className="client-activation__button"
+            disabled={busy}
+            onClick={() => input.onItWasMe(attempt.id)}
+          >
+            {t("activation.missed.itWasMe")}
+          </button>
+          <NotYouLink input={input} />
+        </>
+      }
+    />
+  );
 }
 
 function ActivationNotice({

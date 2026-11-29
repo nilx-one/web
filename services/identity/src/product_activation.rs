@@ -18,8 +18,8 @@ use axum::{
 };
 use nilxone_api::activation::{
     APPROVE_PATH, ActivationRefusal, ActivationState, CANCEL_PATH, COMPLETE_PATH, CompleteRequest,
-    DECLINE_PATH, DownloadPartQuery, PARKED_ACK_PATH, PARKED_PATH, REQUESTS_PATH, STATE_PATH,
-    SYNC_PART_BYTES, SYNC_PATH, UploadPartQuery,
+    DECLINE_PATH, DownloadPartQuery, MISSED_DISMISS_PATH, PARKED_ACK_PATH, PARKED_PATH,
+    REQUESTS_PATH, STATE_PATH, SYNC_PART_BYTES, SYNC_PATH, UploadPartQuery,
 };
 use nilxone_identity::public_info::ActivationError;
 
@@ -53,6 +53,7 @@ pub(super) fn routes() -> Router<ProductState> {
                 .get(download_parked),
         )
         .route(PARKED_ACK_PATH, post(acknowledge_parked))
+        .route(MISSED_DISMISS_PATH, post(dismiss_missed))
 }
 
 fn raw_bytes(bytes: Vec<u8>) -> Response {
@@ -304,6 +305,22 @@ async fn acknowledge_parked(
         StatusCode::OK,
         repository
             .acknowledge_parked(&caller.token_hash, digest, caller.now)
+            .await,
+    )
+}
+
+/// "It was me": the owner dismisses a missed sign-in attempt.
+async fn dismiss_missed(
+    State(state): State<ProductState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
+    let caller = caller!(state, headers, true);
+    let repository = caller.sign_in.service.repository();
+    state_answer(
+        StatusCode::OK,
+        repository
+            .dismiss_missed_attempt(&caller.token_hash, &id, caller.now)
             .await,
     )
 }

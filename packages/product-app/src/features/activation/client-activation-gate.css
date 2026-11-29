@@ -74,6 +74,18 @@
   background: #ffb347;
 }
 
+/* "Not you?" is a link to the password change, drawn as a button. */
+a.client-activation__button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.client-activation__button[data-tone="danger"] {
+  border-color: rgb(255 120 120 / 55%);
+  color: #ffd6d6;
+}
+
 .client-activation__button:disabled {
   cursor: default;
   opacity: 0.6;

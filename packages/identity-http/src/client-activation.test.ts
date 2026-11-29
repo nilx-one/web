@@ -118,4 +118,36 @@ describe("client activation routes", () => {
       kind: "unavailable",
     });
   });
+
+  it("dismisses a missed attempt with CSRF and reads the password change", async () => {
+    const dismiss = adapter(new Response("{}"));
+    await dismiss.http.dismissMissedAttempt(ID);
+    const [path, init] = dismiss.fetch.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(path).toBe(`/api/v1/session/activation/missed/${ID}/dismiss`);
+    expect(init.method).toBe("POST");
+    expect(init.headers).toMatchObject({ "x-0x1-csrf": "1" });
+
+    const config = (body: unknown) =>
+      adapter(
+        new Response(JSON.stringify(body)),
+      ).http.readPasswordChangeUrl?.();
+    expect(
+      await config({
+        enabled: true,
+        password_change_url: "https://auth.aiaiaiai.org/password?client_id=0x1",
+      }),
+    ).toBe("https://auth.aiaiaiai.org/password?client_id=0x1");
+    expect(
+      await config({ password_change_url: "javascript:alert(1)" }),
+    ).toBeNull();
+    expect(await config({ enabled: false })).toBeNull();
+    expect(
+      await adapter(
+        new Response("", { status: 503 }),
+      ).http.readPasswordChangeUrl?.(),
+    ).toBeNull();
+  });
 });

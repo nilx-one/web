@@ -61,6 +61,7 @@ function state(
         },
       },
       parked: null,
+      missedAttempt: null,
     },
   };
 }
@@ -83,6 +84,7 @@ function access(
     parkActivationPart: unexpected,
     downloadParkedPart: unexpected,
     acknowledgeParked: unexpected,
+    dismissMissedAttempt: unexpected,
     ...overrides,
   };
 }
@@ -235,6 +237,7 @@ function activeWith(parked: { totalBytes: number; digest: string } | null) {
       activeClientLabel: null,
       request: null,
       parked,
+      missedAttempt: null,
     },
   };
 }

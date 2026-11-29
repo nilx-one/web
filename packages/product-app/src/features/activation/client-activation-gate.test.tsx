@@ -53,6 +53,7 @@ function reading(
       activeClientLabel: "iPhone · Telegram",
       request,
       parked: null,
+      missedAttempt: null,
     },
   };
 }
@@ -89,7 +90,12 @@ function port(first: ActivationReading): ClientActivationAccessPort & {
     parkActivationPart: vi.fn(async () => first),
     downloadParkedPart: vi.fn(async () => ({ kind: "unavailable" as const })),
     acknowledgeParked: vi.fn(async () => first),
+    dismissMissedAttempt: vi.fn(async () => first),
   };
+}
+
+function never(): never {
+  throw new Error("unreachable");
 }
 
 async function renderGate(access: ClientActivationAccessPort) {
@@ -171,7 +177,7 @@ describe("ClientActivationGate", () => {
     );
     const { container } = await renderGate(access);
     const prompt = screen.getByRole("dialog", {
-      name: "Mac · Safari asks to take over",
+      name: "A sign-in attempt from Mac · Safari was noticed",
     });
     expect(
       container.querySelector(".client-activation__world"),
@@ -180,6 +186,101 @@ describe("ClientActivationGate", () => {
       within(prompt).getByRole("button", { name: "Approve" }),
     );
     expect(access.approveActivation).toHaveBeenCalledWith(ID);
+  });
+
+  it("names where the attempt came from and offers the password change", async () => {
+    const access = {
+      ...port(
+        reading("approval_requested", true, {
+          ...SYNCING,
+          status: "pending",
+          toPlace: "Kyiv, UA",
+        }),
+      ),
+      readPasswordChangeUrl: vi.fn(
+        async () => "https://auth.aiaiaiai.org/password?client_id=0x1",
+      ),
+    };
+    await renderGate(access);
+    const prompt = screen.getByRole("dialog", {
+      name: "A sign-in attempt from Mac · Safari — Kyiv, UA was noticed",
+    });
+    expect(
+      within(prompt).getByRole("link", {
+        name: "Not you? Change the password",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "https://auth.aiaiaiai.org/password?client_id=0x1",
+    );
+    expect(
+      within(prompt).getByRole("button", { name: "Decline" }),
+    ).toBeVisible();
+  });
+
+  it("shows a missed attempt to the active client until it was them", async () => {
+    const missed: ActivationReading = {
+      kind: "state",
+      view: {
+        state: "authenticated_active",
+        active: true,
+        mayAct: true,
+        clientLabel: "iPhone · Telegram",
+        activeClientLabel: null,
+        request: null,
+        parked: null,
+        missedAttempt: {
+          id: ID,
+          label: "Mac · Safari",
+          place: "Lviv, UA",
+          attemptedAt: 1800000000,
+        },
+      },
+    };
+    const cleared: ActivationReading = {
+      kind: "state",
+      view: {
+        ...(missed.kind === "state" ? missed.view : never()),
+        missedAttempt: null,
+      },
+    };
+    const access = {
+      ...port(missed),
+      dismissMissedAttempt: vi.fn(async () => cleared),
+      readPasswordChangeUrl: vi.fn(
+        async () => "https://auth.aiaiaiai.org/password?client_id=0x1",
+      ),
+    };
+    const { container } = await renderGate(access);
+    const notice = screen.getByRole("dialog", {
+      name: "A sign-in attempt from Mac · Safari — Lviv, UA was noticed",
+    });
+    expect(
+      within(notice).getByText("Nobody answered it within 15 minutes."),
+    ).toBeVisible();
+    expect(
+      within(notice).getByRole("link", {
+        name: "Not you? Change the password",
+      }),
+    ).toBeVisible();
+    // The game is not frozen: the active client may act.
+    expect(
+      container.querySelector(".client-activation__world"),
+    ).not.toHaveAttribute("inert");
+    await userEvent.click(
+      within(notice).getByRole("button", { name: "It was me" }),
+    );
+    expect(access.dismissMissedAttempt).toHaveBeenCalledWith(ID);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("offers no password link when the host does not name one", async () => {
+    await renderGate(
+      port(
+        reading("approval_requested", true, { ...SYNCING, status: "pending" }),
+      ),
+    );
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("shows a notice the person may dismiss", async () => {
@@ -213,6 +314,7 @@ describe("ClientActivationGate", () => {
         activeClientLabel: null,
         request: null,
         parked,
+        missedAttempt: null,
       },
     });
     const access = {
