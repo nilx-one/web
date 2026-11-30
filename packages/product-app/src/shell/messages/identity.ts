@@ -38,6 +38,7 @@ export const IDENTITY_EN = {
   "identity.provider.web": "web",
   "identity.ais.heading": "Sign in to 0x1",
   "identity.ais.signIn": "Sign in with aiaiaiai",
+  "identity.ais.resume": "Continue as {address}",
   "identity.ais.legacySignIn": "Use an existing 0x1 Bond",
   "identity.ais.note":
     "One account for every aiaiaiai product. Your Bond is created for you the first time.",
@@ -265,6 +266,7 @@ export const IDENTITY_UK: Readonly<Record<keyof typeof IDENTITY_EN, string>> = {
   "identity.provider.web": "веб",
   "identity.ais.heading": "Вхід до 0x1",
   "identity.ais.signIn": "Увійти через aiaiaiai",
+  "identity.ais.resume": "Продовжити як {address}",
   "identity.ais.legacySignIn": "Увійти з наявним 0x1 Bond",
   "identity.ais.note":
     "Один акаунт для всіх продуктів aiaiaiai. Bond створиться сам під час першого входу.",

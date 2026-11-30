@@ -258,6 +258,7 @@ pub fn router(
         .route("/.well-known/openid-configuration", get(discovery))
         .route("/.well-known/jwks.json", get(jwks))
         .route("/authorize", get(authorize).post(submit))
+        .route("/0x1", get(authorize))
         .route("/token", axum::routing::post(token))
         .with_state(state)
 }

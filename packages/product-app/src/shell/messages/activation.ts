@@ -6,6 +6,8 @@
  * screens and the notices. Core decides every state these describe.
  */
 export const ACTIVATION_EN = {
+  "activation.checking": "Checking your game session…",
+  "activation.checkFailed": "Could not check your game session",
   "activation.card.title": "Moving the game",
   "activation.step.confirm": "Checking it’s you",
   "activation.step.sync": "Syncing the 0x1 world",
@@ -49,6 +51,8 @@ export const ACTIVATION_EN = {
 export const ACTIVATION_UK: Readonly<
   Record<keyof typeof ACTIVATION_EN, string>
 > = {
+  "activation.checking": "Перевіряємо ігрову сесію…",
+  "activation.checkFailed": "Не вдалося перевірити ігрову сесію",
   "activation.card.title": "Перенесення гри",
   "activation.step.confirm": "Перевіряємо, що це ти",
   "activation.step.sync": "Синхронізуємо світ 0x1",
@@ -92,6 +96,8 @@ export const ACTIVATION_UK: Readonly<
 export const ACTIVATION_RU: Readonly<
   Record<keyof typeof ACTIVATION_EN, string>
 > = {
+  "activation.checking": "Проверяем игровую сессию…",
+  "activation.checkFailed": "Не удалось проверить игровую сессию",
   "activation.card.title": "Перенос игры",
   "activation.step.confirm": "Проверяем, что это ты",
   "activation.step.sync": "Синхронизируем мир 0x1",

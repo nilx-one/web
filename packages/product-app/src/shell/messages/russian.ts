@@ -373,6 +373,7 @@ export const RU_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "identity.provider.web": "веб",
   "identity.ais.heading": "Вход в 0x1",
   "identity.ais.signIn": "Войти через aiaiaiai",
+  "identity.ais.resume": "Продолжить как {address}",
   "identity.ais.legacySignIn": "Войти с существующим 0x1 Bond",
   "identity.ais.note":
     "Один аккаунт для всех продуктов aiaiaiai. Bond создастся сам при первом входе.",

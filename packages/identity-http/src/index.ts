@@ -574,7 +574,13 @@ class IdentityHttpAdapter
     if (body.state === "authenticated") {
       const identity = parseIdentity(body.identity);
       if (identity !== undefined) {
-        return { kind: "authenticated", identity };
+        return {
+          kind: "authenticated",
+          identity,
+          ...(body.session_authority === "ais"
+            ? { sessionAuthority: "ais" }
+            : {}),
+        };
       }
     }
     return { kind: "service-unavailable" };

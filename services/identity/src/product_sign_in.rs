@@ -20,7 +20,7 @@ use axum::{
     routing::{get, post},
 };
 use nilxone_identity::{
-    NativeAuthConfig, SecretDigester, TokenFactory,
+    NativeAuthConfig, PubDress, SecretDigester, TokenFactory,
     aiaiaiai_sign_in::Callback,
     public_info::{AuthenticatedProfile, PublicInfoError, PublicInfoService, PublicProfile},
     rate_limit::AttemptLimiter,
@@ -293,6 +293,7 @@ async fn config(State(state): State<ProductState>) -> Response {
 struct StartQuery {
     #[serde(rename = "return")]
     return_path: Option<String>,
+    resume: Option<String>,
 }
 
 async fn start(
@@ -314,7 +315,18 @@ async fn start(
         return rate_limited(retry_after);
     }
     match sign_in.service.start(query.return_path.as_deref(), now) {
-        Ok(started) => {
+        Ok(mut started) => {
+            started.location.set_path("/0x1");
+            if let Some(address) = query
+                .resume
+                .as_deref()
+                .filter(|value| value.chars().count() <= 35 && value.parse::<PubDress>().is_ok())
+            {
+                started
+                    .location
+                    .query_pairs_mut()
+                    .append_pair("resume", address);
+            }
             let mut response =
                 redirect_with_cookies(started.location.as_str(), [started.set_cookie]);
             if state.migration.is_some() {

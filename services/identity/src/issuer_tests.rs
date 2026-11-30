@@ -514,7 +514,7 @@ async fn the_0x1_site_signs_in_through_the_issuer_and_gets_a_product_session() {
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("\"enabled\":true"), "{body}");
 
-    let start = Request::get("/api/v1/auth/aiaiaiai/start?return=/map")
+    let start = Request::get("/api/v1/auth/aiaiaiai/start?return=/map&resume=0x0sky")
         .body(Body::empty())
         .unwrap();
     let (status, headers, _) = send(&site, start).await;
@@ -522,6 +522,12 @@ async fn the_0x1_site_signs_in_through_the_issuer_and_gets_a_product_session() {
     let transaction_cookie = cookie_pair(&headers, "__Host-0x1_aiaiaiai");
     let to_issuer = location(&headers);
     assert_eq!(to_issuer.origin().ascii_serialization(), ORIGIN);
+    assert_eq!(to_issuer.path(), "/0x1");
+    assert!(
+        to_issuer
+            .query_pairs()
+            .any(|(key, value)| key == "resume" && value == "0x0sky")
+    );
 
     let (_, page_headers, html) = send(&fixture.issuer, get(&path_and_query(&to_issuer))).await;
     let request = hidden_request(&html);
