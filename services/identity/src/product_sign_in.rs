@@ -115,6 +115,10 @@ fn percent_decoded(value: &str) -> String {
 }
 
 impl ProductSignIn {
+    pub fn issuer(&self) -> &str {
+        self.service.issuer()
+    }
+
     pub fn new(service: PublicInfoService, native_auth: &NativeAuthConfig) -> Self {
         Self {
             service,
@@ -294,6 +298,23 @@ struct StartQuery {
     #[serde(rename = "return")]
     return_path: Option<String>,
     resume: Option<String>,
+    provider: Option<AisBrowserProvider>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum AisBrowserProvider {
+    Telegram,
+    Discord,
+}
+
+impl AisBrowserProvider {
+    fn name(&self) -> &'static str {
+        match self {
+            Self::Telegram => "telegram",
+            Self::Discord => "discord",
+        }
+    }
 }
 
 async fn start(
@@ -317,7 +338,12 @@ async fn start(
     match sign_in.service.start(query.return_path.as_deref(), now) {
         Ok(mut started) => {
             started.location.set_path("/0x1");
-            if let Some(address) = query
+            if let Some(provider) = query.provider {
+                started
+                    .location
+                    .query_pairs_mut()
+                    .append_pair("provider", provider.name());
+            } else if let Some(address) = query
                 .resume
                 .as_deref()
                 .filter(|value| value.chars().count() <= 35 && value.parse::<PubDress>().is_ok())

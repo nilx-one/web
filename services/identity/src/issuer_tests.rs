@@ -514,6 +514,24 @@ async fn the_0x1_site_signs_in_through_the_issuer_and_gets_a_product_session() {
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("\"enabled\":true"), "{body}");
 
+    let provider = Request::get("/api/v1/auth/aiaiaiai/start?provider=discord")
+        .body(Body::empty())
+        .unwrap();
+    let (status, headers, _) = send(&site, provider).await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    let to_issuer = location(&headers);
+    assert_eq!(to_issuer.path(), "/0x1");
+    assert!(
+        to_issuer
+            .query_pairs()
+            .any(|(key, value)| key == "provider" && value == "discord")
+    );
+    assert!(
+        to_issuer
+            .query_pairs()
+            .any(|(key, value)| key == "code_challenge_method" && value == "S256")
+    );
+
     let start = Request::get("/api/v1/auth/aiaiaiai/start?return=/map&resume=0x0sky")
         .body(Body::empty())
         .unwrap();
