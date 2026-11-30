@@ -68,6 +68,7 @@ pub struct BrowserOAuthConfig {
     telegram: Option<OAuthClientCredentials>,
     discord: Option<OAuthClientCredentials>,
     github: Option<OAuthClientCredentials>,
+    ais_providers: AisBrowserProviders,
 }
 
 impl BrowserOAuthConfig {
@@ -82,7 +83,40 @@ impl BrowserOAuthConfig {
             telegram,
             discord,
             github,
+            ais_providers: AisBrowserProviders::default(),
         }
+    }
+
+    /// Discover the configured issuer capabilities before serving requests.
+    pub async fn with_ais_providers(mut self, issuer: &str) -> Self {
+        let discovered = async {
+            let http = reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(std::time::Duration::from_secs(4))
+                .build()
+                .ok()?;
+            let metadata = http
+                .get(format!("{issuer}/.well-known/openid-configuration"))
+                .send()
+                .await
+                .ok()?
+                .error_for_status()
+                .ok()?
+                .json::<AisDiscovery>()
+                .await
+                .ok()?;
+            (metadata.issuer == issuer).then_some(metadata.providers)
+        }
+        .await;
+        if let Some(providers) = discovered {
+            self.ais_providers = AisBrowserProviders {
+                telegram: providers.iter().any(|provider| provider == "telegram"),
+                discord: providers.iter().any(|provider| provider == "discord"),
+            };
+        } else {
+            tracing::warn!("Unable to read browser provider support from the configured AIS");
+        }
+        self
     }
 
     fn callback_url(&self, provider: BrowserProvider) -> Url {
@@ -90,6 +124,29 @@ impl BrowserOAuthConfig {
             .join(provider.callback_path())
             .expect("browser provider callback path must stay on the configured origin")
     }
+}
+
+#[derive(Clone, Debug, Default)]
+struct AisBrowserProviders {
+    telegram: bool,
+    discord: bool,
+}
+
+impl AisBrowserProviders {
+    fn supports(&self, provider: BrowserProvider) -> bool {
+        match provider {
+            BrowserProvider::Telegram => self.telegram,
+            BrowserProvider::Discord => self.discord,
+            BrowserProvider::Github => false,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct AisDiscovery {
+    issuer: String,
+    #[serde(default, rename = "0x1_providers_supported")]
+    providers: Vec<String>,
 }
 
 #[derive(Clone)]
@@ -308,6 +365,12 @@ async fn start_browser_auth(
             );
         }
     };
+    if intent == BrowserAuthIntent::SignIn && state.config.ais_providers.supports(provider) {
+        return redirect_with_cookies(
+            &format!("/api/v1/auth/aiaiaiai/start?provider={}", provider.as_str()),
+            [clear_cookie(PENDING_PROVIDER_COOKIE)],
+        );
+    }
     let client = match provider {
         BrowserProvider::Telegram => state.config.telegram.as_ref(),
         BrowserProvider::Discord => state.config.discord.as_ref(),
@@ -986,8 +1049,8 @@ async fn read_provider_context(
     headers: HeaderMap,
 ) -> Response {
     let available = BrowserProviderAvailability {
-        telegram: state.config.telegram.is_some(),
-        discord: state.config.discord.is_some(),
+        telegram: state.config.ais_providers.telegram || state.config.telegram.is_some(),
+        discord: state.config.ais_providers.discord || state.config.discord.is_some(),
         github: state.config.github.is_some(),
     };
     let Some(now) = now_unix_seconds() else {
@@ -1464,6 +1527,58 @@ mod tests {
             "test-password-pepper-that-is-at-least-thirty-two-bytes",
         )
         .expect("valid native auth configuration")
+    }
+
+    #[tokio::test]
+    async fn configured_ais_providers_use_oidc_only_for_sign_in() {
+        use axum::{
+            body::Body,
+            http::{Request, StatusCode, header},
+        };
+        use tower::ServiceExt as _;
+
+        let mut config =
+            BrowserOAuthConfig::new(Url::parse("https://nilx.one").unwrap(), None, None, None);
+        config.ais_providers.telegram = true;
+        config.ais_providers.discord = true;
+        let database = tempfile::NamedTempFile::new().unwrap();
+        let database_url = format!("sqlite://{}", database.path().display());
+        let app = super::router(
+            crate::IdentityRepository::connect(&database_url)
+                .await
+                .unwrap(),
+            crate::ProviderLinkRepository::connect(&database_url)
+                .await
+                .unwrap(),
+            native_auth(),
+            config,
+        );
+        for provider in ["telegram", "discord"] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::get(format!("/auth?provider={provider}"))
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::SEE_OTHER);
+            assert_eq!(
+                response.headers()[header::LOCATION],
+                format!("/api/v1/auth/aiaiaiai/start?provider={provider}"),
+            );
+            let connect = app
+                .clone()
+                .oneshot(
+                    Request::get(format!("/auth?provider={provider}&intent=connect"))
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert!(connect.headers().get(header::LOCATION).is_none());
+        }
     }
 
     #[test]
