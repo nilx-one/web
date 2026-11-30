@@ -381,12 +381,16 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
   const credentialHandoff = dependencies.host.credentialHandoff;
   const appearance = useAppearance();
   const browserHost = host.kind === "browser";
+  // The Telegram Mini App signs in and registers only through aiaiaiai: its
+  // identity is the AIS product session, read the way the browser reads it.
+  const aisOnlyHost = host.kind === "telegram";
+  const aisHost = browserHost || aisOnlyHost;
   const [selection, setSelection] = useState<PubDressSelection>({
     ...DEFAULT_AUTH_SELECTION,
   });
   // A return from aiaiaiai that did not sign the person in says why, once.
   const [aisFailure] = useState(() =>
-    browserHost ? readAisSignInFailure(window.location.search) : undefined,
+    aisHost ? readAisSignInFailure(window.location.search) : undefined,
   );
   useEffect(() => {
     if (aisFailure === undefined) return;
@@ -949,7 +953,7 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
         ? { kind: "anonymous" }
         : nativeContextQuery.data;
 
-  let identityState: IdentityViewState = browserHost
+  let identityState: IdentityViewState = aisHost
     ? nativeIdentityState
     : useNativeSignInForExistingBond
       ? createNativeIdentityViewState(
@@ -1556,7 +1560,14 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
 
   const aisSignIn = browserHost
     ? { href: aisSignInHref(), failure: aisFailure }
-    : undefined;
+    : aisOnlyHost
+      ? {
+          // Back to the Mini App's own path, inside the same Telegram view.
+          href: aisSignInHref(window.location.pathname),
+          failure: aisFailure,
+          legacy: false,
+        }
+      : undefined;
   const providerContext = browserProviderContextQuery.data;
   const browserProviderAuth = browserHost
     ? {

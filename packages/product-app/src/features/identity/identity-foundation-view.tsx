@@ -53,6 +53,11 @@ export interface AisSignInViewState {
   href: string;
   /** Why the last return from aiaiaiai did not sign the person in. */
   failure?: AisSignInFailure | undefined;
+  /**
+   * Whether the legacy 0x1 sign-in (moving an existing Bond) is offered
+   * beside it. `false` where aiaiaiai is the only way in, as in Telegram.
+   */
+  legacy?: boolean | undefined;
 }
 
 export interface IdentityFoundationViewProps {
@@ -449,7 +454,8 @@ export function IdentityFoundationView({
     aisSignIn !== undefined &&
     identity.kind === "form" &&
     browserProviderAuth?.pendingProvider === undefined;
-  const showLegacySignIn = !aisPrimary || legacySignInOpen;
+  const legacyOffered = aisSignIn?.legacy !== false;
+  const showLegacySignIn = !aisPrimary || (legacyOffered && legacySignInOpen);
   const error =
     identity.kind === "unavailable"
       ? identity.detail
@@ -520,7 +526,7 @@ export function IdentityFoundationView({
                 </div>
               </>
             ) : null}
-            {aisPrimary ? (
+            {aisPrimary && legacyOffered ? (
               <button
                 className="identity-legacy-toggle"
                 type="button"

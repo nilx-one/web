@@ -678,168 +678,38 @@ describe("ProductApp identity", () => {
     expect(forgetRememberedBond).not.toHaveBeenCalled();
   });
 
-  it("creates a Telegram password after address authorization without a recovery step", async () => {
-    window.history.replaceState({}, "", "/telegram/");
-    const user = userEvent.setup();
-    const setProviderPassword = vi
-      .fn<IdentityAccessPort["setProviderPassword"]>()
-      .mockResolvedValue({
-        kind: "authenticated",
-        identity: { pubDress: "0xaSky" },
-      });
-    const acknowledgeRecoveryKey = vi
-      .fn<IdentityAccessPort["acknowledgeRecoveryKey"]>()
-      .mockResolvedValue({
-        kind: "authenticated",
-        identity: { pubDress: "0xaSky" },
-      });
-    const registerProvider = vi
-      .fn<IdentityAccessPort["registerProvider"]>()
-      .mockResolvedValue({
-        kind: "registered",
-        outcome: "created",
-        identity: { pubDress: "0xaSky" },
-      });
+  it("signs a Telegram Mini App in only through aiaiaiai, back to its own path", async () => {
+    window.history.replaceState({}, "", "/?sheet=none");
+    const registerNative = vi.fn<IdentityAccessPort["registerNative"]>();
+    const authenticateNative =
+      vi.fn<IdentityAccessPort["authenticateNative"]>();
     render(
       <ProductApp
         core={readyCore}
         host={createTelegramHost()}
-        identity={createIdentity({
-          registerProvider,
-          setProviderPassword,
-          acknowledgeRecoveryKey,
-        })}
-        routerBasepath="/telegram"
+        identity={createIdentity({ registerNative, authenticateNative })}
       />,
     );
-
-    const discriminator = await screen.findByRole("combobox", {
-      name: "pub_dress hexadecimal discriminator",
+    const link = await screen.findByRole("link", {
+      name: "Sign in with aiaiaiai",
     });
-    await user.selectOptions(discriminator, "a");
-    await user.type(screen.getByLabelText("pub_dress"), "Sky");
-    await user.keyboard("{Enter}");
-    await screen.findByText(
-      "Available — create this identity",
-      {},
-      { timeout: 2_000 },
+    expect(link).toHaveAttribute(
+      "href",
+      "/api/v1/auth/aiaiaiai/start?return=%2F",
     );
-    const create = await screen.findByRole("button", { name: "Create 0xaSky" });
-    await waitFor(() => expect(create).toBeEnabled());
-    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
-    expect(screen.queryByText("Sign in with")).not.toBeInTheDocument();
-    await user.click(create);
-    expect(registerProvider).toHaveBeenCalledWith({
-      discriminator: "a",
-      slug: "Sky",
-    });
+    // No 0x1 identity form: no address, no password, no way to create a
+    // Bond here, and nothing folded away to move one.
+    expect(screen.queryByLabelText("pub_dress")).not.toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { name: "Create your password." }),
-    ).toBeVisible();
-    const save = screen.getByRole("button", { name: "Save password" });
-    await user.type(
-      screen.getByLabelText("Password"),
-      "a long Telegram password",
-    );
-    expect(save).toBeDisabled();
-    await user.type(
-      screen.getByLabelText("Confirm password"),
-      "different password",
-    );
-    expect(save).toBeDisabled();
-    expect(screen.getByText("Passwords don’t match.")).toBeVisible();
-    expect(setProviderPassword).not.toHaveBeenCalled();
-    await user.clear(screen.getByLabelText("Confirm password"));
-    await user.type(
-      screen.getByLabelText("Confirm password"),
-      "a long Telegram password",
-    );
-    await user.click(save);
-    expect(setProviderPassword).toHaveBeenCalledExactlyOnceWith(
-      "telegram",
-      "a long Telegram password",
-    );
-    expect(screen.queryByText(/recovery key/i)).not.toBeInTheDocument();
-    await screen.findByRole("heading", { name: "Choose your body." });
-    await user.click(screen.getByRole("button", { name: "Decide later" }));
-    expect(
-      await screen.findByRole("button", {
-        name: "Take the wheel as 0xaSky",
-      }),
-    ).toBeVisible();
-    expect(acknowledgeRecoveryKey).not.toHaveBeenCalled();
-  });
-
-  it.each([true, false])(
-    "handles an existing Telegram Bond with passwordRequired=%s",
-    async (passwordRequired) => {
-      const identity = createIdentity({
-        readProviderIdentity: async () => ({
-          kind: "registered",
-          identity: { pubDress: "0x0sky" },
-          passwordRequired,
-        }),
-      });
-      render(
-        <ProductApp
-          core={readyCore}
-          host={createTelegramHost()}
-          identity={identity}
-        />,
-      );
-      if (passwordRequired) {
-        expect(
-          await screen.findByRole("heading", { name: "Create your password." }),
-        ).toBeVisible();
-        expect(screen.getByLabelText("pub_dress")).toHaveValue("0x0sky");
-      } else {
-        expect(
-          await screen.findByRole("button", {
-            name: "Take the wheel as 0x0sky",
-          }),
-        ).toBeVisible();
-        expect(
-          screen.queryByLabelText("Confirm password"),
-        ).not.toBeInTheDocument();
-      }
-    },
-  );
-
-  it("never authorizes a Telegram host into a Bond an ambient native session names instead of the typed address", async () => {
-    // A Telegram host has no native session of its own: readNativeContext
-    // answering "authenticated" here is stale/ambient browser-cookie state
-    // this device happens to carry from an unrelated Bond, not proof of
-    // whatever pub_dress is currently typed. It must never be trusted as
-    // that Bond just because it happens to already be signed in.
-    const user = userEvent.setup();
-    const identity = createIdentity({
-      readProviderIdentity: async () => ({ kind: "not-registered" }),
-      readNativeContext: async () => ({
-        kind: "authenticated",
-        identity: { pubDress: "0xda-sha" },
-      }),
-      resolvePubDress: async (selection) =>
-        formatPubDress(selection) === "0x0sky"
-          ? { kind: "registered", pubDress: "0x0sky" }
-          : { kind: "available", pubDress: formatPubDress(selection) },
-    });
-    render(
-      <ProductApp
-        core={readyCore}
-        host={createTelegramHost()}
-        identity={identity}
-      />,
-    );
-
-    await user.type(await screen.findByLabelText("pub_dress"), "0x0sky");
-    await screen.findByText("Bond found — sign in", {}, { timeout: 2_000 });
-
-    expect(
-      screen.queryByRole("button", { name: "Take the wheel as 0xda-sha" }),
+      document.querySelector('input[type="password"]'),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /^Focus the world on /i }),
+      screen.queryByRole("button", {
+        name: "Have a Bond with a password here? Move it to aiaiaiai",
+      }),
     ).not.toBeInTheDocument();
+    expect(registerNative).not.toHaveBeenCalled();
+    expect(authenticateNative).not.toHaveBeenCalled();
   });
 
   it("creates a Discord password for an authorized Bond without a recovery step", async () => {

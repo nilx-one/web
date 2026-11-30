@@ -700,7 +700,11 @@ describe("sign in through aiaiaiai", () => {
   const view = (
     identity:
       { kind: "form"; mode: "sign-in"; busy: boolean; status: never } | object,
-    aisSignIn?: { href: string; failure?: "address-taken" | "other" },
+    aisSignIn?: {
+      href: string;
+      failure?: "address-taken" | "other";
+      legacy?: boolean;
+    },
   ) =>
     render(
       <IdentityFoundationView
@@ -776,6 +780,32 @@ describe("sign in through aiaiaiai", () => {
     expect(
       screen.getByRole("link", { name: "Увійти через aiaiaiai" }),
     ).toBeVisible();
+  });
+
+  it("is the only way in where the host offers no legacy sign-in, as in Telegram", () => {
+    for (const failure of [undefined, "address-taken"] as const) {
+      const { unmount } = view(form, {
+        href: "/api/v1/auth/aiaiaiai/start?return=%2Ftelegram%2F",
+        legacy: false,
+        ...(failure === undefined ? {} : { failure }),
+      });
+      expect(
+        screen.getByRole("link", { name: "Sign in with aiaiaiai" }),
+      ).toHaveAttribute(
+        "href",
+        "/api/v1/auth/aiaiaiai/start?return=%2Ftelegram%2F",
+      );
+      expect(
+        screen.queryByRole("button", {
+          name: "Have a Bond with a password here? Move it to aiaiaiai",
+        }),
+      ).not.toBeInTheDocument();
+      expect(
+        document.querySelector('input[type="password"]'),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("pub_dress")).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("is absent where the host cannot redirect (no prop)", () => {
