@@ -538,6 +538,25 @@ async fn a_sign_in_elsewhere_names_where_it_came_from_by_the_configured_edge() {
         state_of(&site, &phone).await["request"]["to_place"],
         "Bila Tserkva"
     );
+    // A place Core would not take is dropped; the sign-in still opens.
+    let long = "x".repeat(40);
+    let tablet = product_sign_in_from(
+        &fixture,
+        &site,
+        MAC,
+        None,
+        &[("cf-ipcity", &long), ("cf-ipcountry", &long)],
+    )
+    .await;
+    assert_eq!(
+        state_of(&site, &tablet).await["state"],
+        "activation_pending"
+    );
+    assert!(
+        state_of(&site, &phone).await["request"]
+            .get("to_place")
+            .is_none()
+    );
 }
 
 #[tokio::test]

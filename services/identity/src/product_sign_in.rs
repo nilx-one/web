@@ -90,11 +90,18 @@ impl PlaceHeaders {
                         && value != "T1"
                 })
         };
-        match (read(&self.city), read(&self.country)) {
+        let place = match (read(&self.city), read(&self.country)) {
             (Some(city), Some(country)) => format!("{city}, {country}"),
             (None, Some(country)) => country,
             (Some(city), None) => city,
             (None, None) => String::new(),
+        };
+        // Place is display data: one Core would not take never refuses a
+        // sign-in AIS already completed. It is dropped instead.
+        if nilxone_api::activation::is_client_place(&place) {
+            place
+        } else {
+            String::new()
         }
     }
 }
