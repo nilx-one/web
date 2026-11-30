@@ -107,6 +107,8 @@ interface IdentityHttpAdapterOptions {
 const ACTIVATION_STATE_PATH = "/api/v1/session/activation";
 const PARKED_PATH = "/api/v1/session/parked";
 const PARKED_ACK_PATH = "/api/v1/session/parked/ack";
+const MISSED_PATH = "/api/v1/session/activation/missed";
+const SIGN_IN_CONFIG_PATH = "/api/v1/auth/aiaiaiai/config";
 const ACTIVATION_REQUESTS_PATH = `${ACTIVATION_STATE_PATH}/requests`;
 
 function activationRequestPath(
@@ -1650,6 +1652,34 @@ class IdentityHttpAdapter
       contentType: "application/json",
       body: JSON.stringify({ digest }),
     });
+  }
+
+  public dismissMissedAttempt(attemptId: string): Promise<ActivationReading> {
+    return this.activation(
+      "POST",
+      `${MISSED_PATH}/${encodeURIComponent(attemptId)}/dismiss`,
+    );
+  }
+
+  /**
+   * The identity service's password change, as the host's sign-in
+   * configuration names it. Only an https URL is taken.
+   */
+  public async readPasswordChangeUrl(): Promise<string | null> {
+    try {
+      const response = await this.fetch(SIGN_IN_CONFIG_PATH, {
+        method: "GET",
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      if (!response.ok) return null;
+      const body: unknown = await response.json();
+      const url = isRecord(body) ? body.password_change_url : undefined;
+      if (typeof url !== "string") return null;
+      return new URL(url).protocol === "https:" ? url : null;
+    } catch {
+      return null;
+    }
   }
 
   private async activationBytes(

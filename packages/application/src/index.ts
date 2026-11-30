@@ -341,6 +341,7 @@ export {
   type ClientActivationState,
   type ClientActivationView,
   type ActivationParking,
+  type MissedAttemptView,
   type ParkedActivationView,
   type ParkedApplication,
 } from "./client-activation";

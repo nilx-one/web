@@ -13,6 +13,7 @@ import type {
   ActivationSyncPart,
   ClientActivationState,
   ClientActivationView,
+  MissedAttemptView,
   ParkedActivationView,
 } from "@nilx-one/application";
 
@@ -122,6 +123,9 @@ function decodeRequest(value: unknown): ActivationRequestView | null {
     status: member(STATUSES, request.status),
     fromLabel: text(request.from_label),
     toLabel: text(request.to_label),
+    ...(request.to_place === undefined || request.to_place === null
+      ? {}
+      : { toPlace: text(request.to_place) }),
     createdAt: count(request.created_at),
     ...(request.deadline === undefined || request.deadline === null
       ? {}
@@ -141,6 +145,19 @@ function decodeParked(value: unknown): ParkedActivationView | null {
   };
 }
 
+function decodeMissed(value: unknown): MissedAttemptView | null {
+  if (value === null || value === undefined) return null;
+  const missed = record(value);
+  return {
+    id: text(missed.id),
+    label: text(missed.label),
+    ...(missed.place === undefined || missed.place === null
+      ? {}
+      : { place: text(missed.place) }),
+    attemptedAt: count(missed.attempted_at),
+  };
+}
+
 function decodeView(reading: Record<string, unknown>): ClientActivationView {
   if (
     typeof reading.active !== "boolean" ||
@@ -155,6 +172,7 @@ function decodeView(reading: Record<string, unknown>): ClientActivationView {
     activeClientLabel: optionalText(reading.active_client_label),
     request: decodeRequest(reading.request),
     parked: decodeParked(reading.parked),
+    missedAttempt: decodeMissed(reading.missed_attempt),
   };
 }
 

@@ -193,6 +193,30 @@ production:
 
 Deploying AIS and the site's "Sign in" button are separate steps.
 
+### Sign-in attempts and password changes
+
+A sign-in while another client of the Bond is active asks that client at
+once. It shows "a sign-in attempt from {device — place} was noticed", with
+approve, decline and "not you?". An attempt nobody answered within fifteen
+minutes stays on the active client as a missed attempt, with "it was me"
+(`POST /api/v1/session/activation/missed/{id}/dismiss`) and "not you?". Core
+owns all of it (`nilx-one/core` `docs/client-activation.md`); the host only
+supplies the place and serves the routes.
+
+- **Place.** `PRODUCT_PLACE_HEADERS=city-header,country-header` names the
+  coarse location headers that the edge in front of this host sets, for
+  example `cf-ipcity,cf-ipcountry` behind Cloudflare. Name only headers that
+  edge overwrites on every request, because a browser can send any other
+  header itself. Without the setting no place is shown. The setting is not a
+  secret.
+- **"Not you?"** leads to AIS's password change. `/api/v1/auth/aiaiaiai/config`
+  answers its URL as `password_change_url`.
+- **Password change.** AIS delivers a signed security event to
+  `POST /api/v1/ais/events`. Core verifies it against the issuer's keys, with
+  no shared secret, and ends every session of the person. Register
+  `"events_uri":"https://nilx.one/api/v1/ais/events"` on the client in AIS
+  (`aiaiaiai-org/4x-ais` `docs/runtime.md`).
+
 ### AIS Bonds
 
 With AIS sign-in on (`AIAIAIAI_SIGN_IN_ISSUER`), a person's Bond comes from

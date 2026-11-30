@@ -49,6 +49,69 @@ pub struct ProductSignIn {
     service: PublicInfoService,
     digester: SecretDigester,
     session_ttl_seconds: u64,
+    /// The edge's coarse location headers, city then country, when the
+    /// deployment names them (`PRODUCT_PLACE_HEADERS`).
+    place_headers: Option<PlaceHeaders>,
+}
+
+/// The two request headers an edge proxy sets with the visitor's coarse
+/// location, such as Cloudflare's `cf-ipcity` and `cf-ipcountry`. Only the
+/// deployment knows which edge is in front of it, and only headers that edge
+/// overwrites can be read: anything else a browser could set itself.
+#[derive(Clone, Debug)]
+pub struct PlaceHeaders {
+    city: axum::http::HeaderName,
+    country: axum::http::HeaderName,
+}
+
+impl PlaceHeaders {
+    /// `city,country`, two header names. `None` for anything else.
+    pub fn parse(value: &str) -> Option<Self> {
+        let (city, country) = value.split_once(',')?;
+        Some(Self {
+            city: axum::http::HeaderName::from_bytes(city.trim().as_bytes()).ok()?,
+            country: axum::http::HeaderName::from_bytes(country.trim().as_bytes()).ok()?,
+        })
+    }
+
+    /// `Kyiv, UA`, `UA` or empty: what Core shows the owner's other clients.
+    fn place(&self, headers: &HeaderMap) -> String {
+        let read = |name: &axum::http::HeaderName| {
+            headers
+                .get(name)
+                .and_then(|value| value.to_str().ok())
+                .map(|value| percent_decoded(value.trim()))
+                .filter(|value| {
+                    !value.is_empty()
+                        && value.len() <= 40
+                        && !value.chars().any(char::is_control)
+                        // Edges answer "XX" or "T1" when they do not know.
+                        && value != "XX"
+                        && value != "T1"
+                })
+        };
+        let place = match (read(&self.city), read(&self.country)) {
+            (Some(city), Some(country)) => format!("{city}, {country}"),
+            (None, Some(country)) => country,
+            (Some(city), None) => city,
+            (None, None) => String::new(),
+        };
+        // Place is display data: one Core would not take never refuses a
+        // sign-in AIS already completed. It is dropped instead.
+        if nilxone_api::activation::is_client_place(&place) {
+            place
+        } else {
+            String::new()
+        }
+    }
+}
+
+/// Some edges percent-encode non-ASCII city names; others send UTF-8.
+fn percent_decoded(value: &str) -> String {
+    url::form_urlencoded::parse(format!("v={}", value.replace('+', "%2B")).as_bytes())
+        .next()
+        .map(|(_, value)| value.into_owned())
+        .unwrap_or_default()
 }
 
 impl ProductSignIn {
@@ -57,7 +120,15 @@ impl ProductSignIn {
             service,
             digester: native_auth.secret_digester(),
             session_ttl_seconds: native_auth.session_ttl_seconds,
+            place_headers: None,
         }
+    }
+
+    /// Reads where a sign-in came from out of these edge headers.
+    #[must_use]
+    pub fn with_place_headers(mut self, headers: Option<PlaceHeaders>) -> Self {
+        self.place_headers = headers;
+        self
     }
 
     /// Only this digest reaches the database, never the token.
@@ -120,6 +191,10 @@ pub fn router_with_bonds(
         .route("/api/v1/product/session/sign-out", post(sign_out))
         .route("/api/v1/product/experience", post(publish_experience))
         .route("/api/v1/product/profiles/{profile_id}", get(read_profile))
+        .route(
+            nilxone_api::security_events::EVENTS_PATH,
+            post(receive_security_event),
+        )
         .merge(activation::routes())
         .layer(DefaultBodyLimit::max(MAX_REQUEST_BYTES))
         .with_state(ProductState {
@@ -204,6 +279,11 @@ async fn config(State(state): State<ProductState>) -> Response {
         serde_json::json!({
             "enabled": state.sign_in.is_some(),
             "issuer": state.sign_in.as_ref().map(|sign_in| sign_in.service.issuer()),
+            // Where "not you?" after a noticed sign-in attempt leads.
+            "password_change_url": state
+                .sign_in
+                .as_ref()
+                .map(|sign_in| format!("{}/password?client_id=0x1", sign_in.service.issuer())),
             "legacy_migration": state.migration.is_some(),
         }),
     )
@@ -318,6 +398,11 @@ async fn callback(
         read_cookie(&headers, PRODUCT_SESSION_COOKIE).map(|previous| sign_in.token_hash(&previous));
     let client_label =
         crate::repository::session_client_label("Browser", request_user_agent(&headers));
+    let client_place = sign_in
+        .place_headers
+        .as_ref()
+        .map(|place| place.place(&headers))
+        .unwrap_or_default();
     if sign_in
         .service
         .repository()
@@ -325,6 +410,7 @@ async fn callback(
             &signed_in.owner,
             &sign_in.token_hash(&token),
             &client_label,
+            &client_place,
             previous.as_deref(),
             now,
             now.saturating_add(sign_in.session_ttl_seconds),
@@ -499,6 +585,36 @@ async fn read_profile(
     match sign_in.service.repository().read_public(&profile_id).await {
         Ok(Some(profile)) => profile_response(&profile),
         Ok(None) => not_found(),
+        Err(_) => unavailable(),
+    }
+}
+
+/// `POST /api/v1/ais/events`: AIS delivers a security event, such as a
+/// password change, as a signed token (`nilx-one/core`
+/// `docs/client-activation.md`). Core verifies it against the issuer's keys
+/// and applies it once; this route only forwards. No cookie, no CSRF: the
+/// token is its own authentication.
+async fn receive_security_event(State(state): State<ProductState>, body: String) -> Response {
+    let Some(sign_in) = state.sign_in.as_ref() else {
+        return not_configured();
+    };
+    let Some(now) = now_unix_seconds() else {
+        return unavailable();
+    };
+    if body.len() > nilxone_api::security_events::TOKEN_MAX_BYTES {
+        return no_store_error(
+            StatusCode::BAD_REQUEST,
+            "invalid_security_event",
+            "The security event does not verify.",
+        );
+    }
+    match sign_in.service.receive_security_event(&body, now).await {
+        Ok(()) => axum::response::IntoResponse::into_response(StatusCode::ACCEPTED),
+        Err(error) if error.http_status() == 400 => no_store_error(
+            StatusCode::BAD_REQUEST,
+            "invalid_security_event",
+            "The security event does not verify.",
+        ),
         Err(_) => unavailable(),
     }
 }

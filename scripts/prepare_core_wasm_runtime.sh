@@ -5,8 +5,8 @@
 set -Eeuo pipefail
 
 core_dir="$(cd "${1:?path to checked-out nilx-one/core is required}" && pwd)"
-expected_core_revision="6ea7dcc80c820b83004fe82a6cb53e42b3667011"
-expected_wasm_sha256="53e72838af2184f1eee1919e2d23b405a9ebe3b708d3f98a7539d376bf6ad400"
+expected_core_revision="8ee2f6e46e76d839c3b80e5fe75ee44f35001828"
+expected_wasm_sha256="648f80e50c9b06a31e5e95a6383ea8b8b023492bc2a6b7e81b56b1afb7d44c97"
 runtime_version="0.1.0"
 runtime_build="$PWD/.core-wasm-runtime"
 

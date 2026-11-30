@@ -80,6 +80,8 @@ export interface ActivationRequestView {
   readonly status: ActivationRequestStatus;
   readonly fromLabel: string;
   readonly toLabel: string;
+  /** Where the asking client signed in from, coarse, when the host knew. */
+  readonly toPlace?: string;
   readonly createdAt: number;
   /** Absent on a request that ended without a switch. */
   readonly deadline?: number;
@@ -98,6 +100,18 @@ export interface ParkedActivationView {
   readonly digest: string;
 }
 
+/**
+ * A sign-in attempt from another client that nobody answered in time. The
+ * active client shows it until the owner says it was them or changes the
+ * password.
+ */
+export interface MissedAttemptView {
+  readonly id: string;
+  readonly label: string;
+  readonly place?: string;
+  readonly attemptedAt: number;
+}
+
 export interface ClientActivationView {
   readonly state: ClientActivationState;
   readonly active: boolean;
@@ -108,6 +122,8 @@ export interface ClientActivationView {
   readonly request: ActivationRequestView | null;
   /** Parked data this active client must apply, or none. */
   readonly parked: ParkedActivationView | null;
+  /** The latest unanswered sign-in attempt, shown to the active client. */
+  readonly missedAttempt: MissedAttemptView | null;
 }
 
 export type ActivationReading =
@@ -162,6 +178,13 @@ export interface ClientActivationAccessPort {
   downloadParkedPart(offset: number): Promise<ActivationDownload>;
   /** `POST /api/v1/session/parked/ack`: the parked data is applied. */
   acknowledgeParked(digest: string): Promise<ActivationReading>;
+  /** `POST …/activation/missed/{id}/dismiss`: "it was me". */
+  dismissMissedAttempt(attemptId: string): Promise<ActivationReading>;
+  /**
+   * Where "not you?" leads: the identity service's password change, from
+   * the host's sign-in configuration. `null` when it is not known.
+   */
+  readPasswordChangeUrl?(): Promise<string | null>;
 }
 
 export function hasClientActivationAccess(

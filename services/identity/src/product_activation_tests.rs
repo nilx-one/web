@@ -19,6 +19,13 @@ const IPHONE: &str = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Tel
 const MAC: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Version/18.0 Safari/605.1.15";
 
 async fn product_site(fixture: &Fixture) -> Router {
+    product_site_with(fixture, None).await
+}
+
+async fn product_site_with(
+    fixture: &Fixture,
+    place: Option<crate::product_sign_in::PlaceHeaders>,
+) -> Router {
     let product = PublicInfoRepository::connect(&fixture.url)
         .await
         .expect("product repository");
@@ -27,7 +34,9 @@ async fn product_site(fixture: &Fixture) -> Router {
         product,
     )
     .expect("0x1 client");
-    crate::product_sign_in::router(Some(ProductSignIn::new(service, &native_auth())))
+    crate::product_sign_in::router(Some(
+        ProductSignIn::new(service, &native_auth()).with_place_headers(place),
+    ))
 }
 
 /// Signs `0x0sky` in on a browser with `user_agent`, presenting `previous`
@@ -37,6 +46,17 @@ async fn product_sign_in(
     site: &Router,
     user_agent: &str,
     previous: Option<&str>,
+) -> String {
+    product_sign_in_from(fixture, site, user_agent, previous, &[]).await
+}
+
+/// [`product_sign_in`] with the edge's headers on the callback.
+async fn product_sign_in_from(
+    fixture: &Fixture,
+    site: &Router,
+    user_agent: &str,
+    previous: Option<&str>,
+    edge: &[(&str, &str)],
 ) -> String {
     let start = Request::get("/api/v1/auth/aiaiaiai/start?return=/")
         .body(Body::empty())
@@ -65,11 +85,13 @@ async fn product_sign_in(
         Some(previous) => format!("{transaction_cookie}; {previous}"),
         None => transaction_cookie,
     };
-    let callback = Request::get(path_and_query(&location(&headers)))
+    let mut callback = Request::get(path_and_query(&location(&headers)))
         .header(header::COOKIE, cookies)
-        .header(header::USER_AGENT, user_agent)
-        .body(Body::empty())
-        .unwrap();
+        .header(header::USER_AGENT, user_agent);
+    for (name, value) in edge {
+        callback = callback.header(*name, *value);
+    }
+    let callback = callback.body(Body::empty()).unwrap();
     let (status, headers, body) = send(site, callback).await;
     assert_eq!(status, StatusCode::SEE_OTHER, "{body}");
     cookie_pair(&headers, PRODUCT_SESSION_COOKIE)
@@ -250,19 +272,23 @@ async fn the_active_client_moves_only_after_a_completed_sync() {
     let mac = product_sign_in(&fixture, &site, MAC, None).await;
     let phone_label = crate::repository::session_client_label("Browser", Some(IPHONE));
 
+    // Signing in on the Mac already asked the active phone.
     let state = state_of(&site, &mac).await;
-    assert_eq!(state["state"], "active_elsewhere");
+    assert_eq!(state["state"], "activation_pending");
     assert_eq!(state["may_act"], false);
     assert_eq!(state["active_client_label"], phone_label);
     assert_eq!(
         publish(&site, &mac).await,
         (StatusCode::FORBIDDEN, "session_inactive".to_owned())
     );
+    let asked = state["request"]["id"].as_str().unwrap().to_owned();
 
+    // Asking again resumes that same request.
     let (status, value) = step(&site, &mac, "/api/v1/session/activation/requests").await;
     assert_eq!(status, StatusCode::CREATED, "{value}");
     assert_eq!(value["state"], "activation_pending");
     let id = value["request"]["id"].as_str().unwrap().to_owned();
+    assert_eq!(id, asked);
     let requests = format!("/api/v1/session/activation/requests/{id}");
 
     assert_eq!(state_of(&site, &phone).await["state"], "approval_requested");
@@ -476,4 +502,182 @@ async fn the_active_browser_parks_before_it_signs_out_and_the_next_one_applies_i
     .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(error_code(&body), "parked_data_not_found");
+}
+
+#[tokio::test]
+async fn a_sign_in_elsewhere_names_where_it_came_from_by_the_configured_edge() {
+    let fixture = fixture().await;
+    let edge = crate::product_sign_in::PlaceHeaders::parse("cf-ipcity, cf-ipcountry");
+    let site = product_site_with(&fixture, edge).await;
+    let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
+    product_sign_in_from(
+        &fixture,
+        &site,
+        MAC,
+        None,
+        &[("cf-ipcity", "Kyiv"), ("cf-ipcountry", "UA")],
+    )
+    .await;
+    let asked = state_of(&site, &phone).await;
+    assert_eq!(asked["state"], "approval_requested");
+    assert_eq!(
+        asked["request"]["to_label"],
+        crate::repository::session_client_label("Browser", Some(MAC))
+    );
+    assert_eq!(asked["request"]["to_place"], "Kyiv, UA");
+    // A percent-encoded city and an unknown country.
+    product_sign_in_from(
+        &fixture,
+        &site,
+        MAC,
+        None,
+        &[("cf-ipcity", "Bila%20Tserkva"), ("cf-ipcountry", "XX")],
+    )
+    .await;
+    assert_eq!(
+        state_of(&site, &phone).await["request"]["to_place"],
+        "Bila Tserkva"
+    );
+    // A place Core would not take is dropped; the sign-in still opens.
+    let long = "x".repeat(40);
+    let tablet = product_sign_in_from(
+        &fixture,
+        &site,
+        MAC,
+        None,
+        &[("cf-ipcity", &long), ("cf-ipcountry", &long)],
+    )
+    .await;
+    assert_eq!(
+        state_of(&site, &tablet).await["state"],
+        "activation_pending"
+    );
+    assert!(
+        state_of(&site, &phone).await["request"]
+            .get("to_place")
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn without_a_configured_edge_no_header_names_a_place() {
+    let fixture = fixture().await;
+    let site = product_site(&fixture).await;
+    let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
+    product_sign_in_from(
+        &fixture,
+        &site,
+        MAC,
+        None,
+        &[("cf-ipcity", "Kyiv"), ("cf-ipcountry", "UA")],
+    )
+    .await;
+    let asked = state_of(&site, &phone).await;
+    assert_eq!(asked["state"], "approval_requested");
+    assert!(asked["request"].get("to_place").is_none(), "{asked}");
+}
+
+#[tokio::test]
+async fn dismissing_a_missed_attempt_needs_the_session_and_csrf() {
+    let fixture = fixture().await;
+    let site = product_site(&fixture).await;
+    let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
+    let path = format!(
+        "/api/v1/session/activation/missed/{}/dismiss",
+        "0".repeat(32)
+    );
+    let (status, _, body) = send(
+        &site,
+        activation("POST", &path, Some(&phone), false, Body::empty()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(error_code(&body), "csrf_protection_required");
+    let (status, value) = step(&site, &phone, &path).await;
+    assert_eq!(status, StatusCode::OK, "{value}");
+    assert!(value.get("missed_attempt").is_none());
+    let (status, _, body) = send(
+        &site,
+        activation(
+            "POST",
+            "/api/v1/session/activation/missed/nope/dismiss",
+            Some(&phone),
+            true,
+            Body::empty(),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(error_code(&body), "activation_request_not_found");
+}
+
+fn security_event(subject: &str, jti: &str) -> String {
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use ed25519_dalek::Signer as _;
+    let key = ed25519_dalek::SigningKey::from_bytes(&[3_u8; 32]);
+    let now = crate::browser_web_auth::now_unix_seconds().unwrap();
+    let header = serde_json::json!({ "alg": "EdDSA", "typ": "secevent+jwt" });
+    let claims = serde_json::json!({
+        "iss": ORIGIN, "aud": "0x1", "iat": now, "jti": jti, "sub": subject,
+        "events": { nilxone_api::security_events::PASSWORD_CHANGED: {} },
+    });
+    let signed = format!(
+        "{}.{}",
+        URL_SAFE_NO_PAD.encode(header.to_string()),
+        URL_SAFE_NO_PAD.encode(claims.to_string())
+    );
+    let signature = key.sign(signed.as_bytes());
+    format!("{signed}.{}", URL_SAFE_NO_PAD.encode(signature.to_bytes()))
+}
+
+async fn deliver(site: &Router, token: &str) -> (StatusCode, String) {
+    let request = Request::post(nilxone_api::security_events::EVENTS_PATH)
+        .header(header::CONTENT_TYPE, "application/secevent+jwt")
+        .body(Body::from(token.to_owned()))
+        .unwrap();
+    let (status, _, body) = send(site, request).await;
+    (status, body)
+}
+
+#[tokio::test]
+async fn a_password_change_from_ais_signs_the_bond_out_everywhere() {
+    let fixture = fixture().await;
+    let site = product_site(&fixture).await;
+    let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
+    let mac = product_sign_in(&fixture, &site, MAC, None).await;
+    let pool = sqlx::SqlitePool::connect(&fixture.url).await.unwrap();
+    let subject: String = sqlx::query_scalar("SELECT DISTINCT subject FROM product_sessions")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+
+    // Anything that does not verify changes nothing.
+    let (status, body) = deliver(&site, "not.a.token").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    let (status, _) = deliver(&site, &security_event("someone-else", "evt-0")).await;
+    assert_eq!(status, StatusCode::ACCEPTED, "another subject is a no-op");
+    assert_eq!(state_of(&site, &phone).await["active"], true);
+
+    let (status, body) = deliver(&site, &security_event(&subject, "evt-1")).await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{body}");
+    for cookie in [&phone, &mac] {
+        let (status, _, body) = send(
+            &site,
+            activation(
+                "GET",
+                "/api/v1/session/activation",
+                Some(cookie),
+                false,
+                Body::empty(),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(error_code(&body), "provider_authentication_required");
+    }
+    // The next sign-in is the active client; the same event again is a no-op.
+    let fresh = product_sign_in(&fixture, &site, MAC, None).await;
+    let (status, _) = deliver(&site, &security_event(&subject, "evt-1")).await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    assert_eq!(state_of(&site, &fresh).await["active"], true);
 }

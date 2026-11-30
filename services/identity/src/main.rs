@@ -499,7 +499,15 @@ async fn product_sign_in_from_environment(
     let service = public_info::PublicInfoService::new(flow, repository)
         .expect("the product service accepts the 0x1 client");
     info!(issuer = %issuer, "aiaiaiai sign-in enabled for the 0x1 site");
-    Some(product_sign_in::ProductSignIn::new(service, native_auth))
+    // `city,country` header names the edge in front of this host sets, such
+    // as `cf-ipcity,cf-ipcountry`. Not a secret; unset shows no place.
+    let place_headers = read("PRODUCT_PLACE_HEADERS").map(|value| {
+        product_sign_in::PlaceHeaders::parse(&value)
+            .unwrap_or_else(|| panic!("PRODUCT_PLACE_HEADERS must be two header names"))
+    });
+    Some(
+        product_sign_in::ProductSignIn::new(service, native_auth).with_place_headers(place_headers),
+    )
 }
 
 /// The AIS Bond features that come with AIS sign-in: attaching an AIS identity
