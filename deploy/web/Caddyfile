@@ -106,6 +106,15 @@
 			file_server
 		}
 
+		@discord_root path /discord
+		redir @discord_root /discord/ 308
+
+		handle_path /discord/* {
+			root * /srv/discord-activity
+			try_files {path} /index.html
+			file_server
+		}
+
 		handle {
 			root * {$CLIENT_ROOT:/srv/site}
 			try_files {path} /index.html
