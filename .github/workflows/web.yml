@@ -297,6 +297,17 @@ jobs:
             test "$ready" = true
             curl --fail --silent --show-error "http://127.0.0.1:$port/" >/dev/null
             docker exec "$container_id" test -f "$root/index.html"
+            if [[ "$target" == web ]]; then
+              for client in telegram discord; do
+                expected_title="0x1 · ${client^}"
+                html="$(curl --fail --silent --show-error "http://127.0.0.1:$port/$client/")"
+                grep -Fq "<title>$expected_title</title>" <<< "$html"
+                asset="$(sed -nE 's/.*<script type="module"[^>]*src="\.\/(assets\/[A-Za-z0-9._-]+\.js)".*/\1/p' <<< "$html")"
+                test -n "$asset"
+                mime="$(curl --fail --silent --show-error --output /dev/null --write-out '%{content_type}' "http://127.0.0.1:$port/$client/$asset")"
+                [[ "$mime" == text/javascript* || "$mime" == application/javascript* ]]
+              done
+            fi
             docker rm --force "$container_id" >/dev/null
             trap - RETURN
             port=$((port + 1))
