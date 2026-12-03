@@ -1204,6 +1204,7 @@ dependencies = [
  "nilxone-api",
  "nilxone-contracts",
  "nilxone-kernel",
+ "nilxone-procedural-map",
  "uniffi",
 ]
 
