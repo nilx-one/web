@@ -567,8 +567,10 @@ async fn the_0x1_site_signs_in_through_the_issuer_and_gets_a_product_session() {
     assert_eq!(status, StatusCode::SEE_OTHER);
     let back = location(&headers);
 
+    let legacy_cookie = crate::api::SESSION_COOKIE;
+    let callback_cookies = format!("{transaction_cookie}; {legacy_cookie}=previous-session");
     let callback = Request::get(path_and_query(&back))
-        .header(header::COOKIE, &transaction_cookie)
+        .header(header::COOKIE, &callback_cookies)
         .body(Body::empty())
         .unwrap();
     let (status, headers, body) = send(&site, callback).await;
@@ -581,10 +583,13 @@ async fn the_0x1_site_signs_in_through_the_issuer_and_gets_a_product_session() {
         .filter_map(|value| value.to_str().ok())
         .collect();
     assert!(
-        !cookies
+        cookies
             .iter()
-            .any(|cookie| cookie.starts_with("__Host-0x1_session=")),
-        "an AIS sign-in must not open a native session: {cookies:?}"
+            .find(|cookie| cookie.starts_with(&format!("{legacy_cookie}=")))
+            .is_some_and(|cookie| {
+                cookie.starts_with(&format!("{legacy_cookie}=;")) && cookie.contains("Max-Age=0")
+            }),
+        "an AIS sign-in clears the previous native cookie: {cookies:?}"
     );
     assert!(
         cookies
@@ -615,7 +620,7 @@ async fn the_0x1_site_signs_in_through_the_issuer_and_gets_a_product_session() {
 
     // The code was spent: replaying the callback opens nothing.
     let replay = Request::get(path_and_query(&back))
-        .header(header::COOKIE, &transaction_cookie)
+        .header(header::COOKIE, &callback_cookies)
         .body(Body::empty())
         .unwrap();
     let (_, headers, _) = send(&site, replay).await;
@@ -626,6 +631,15 @@ async fn the_0x1_site_signs_in_through_the_issuer_and_gets_a_product_session() {
             .to_str()
             .unwrap()
             .starts_with("/?auth_error="),
+    );
+
+    assert!(
+        headers
+            .get_all(header::SET_COOKIE)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .all(|cookie| !cookie.starts_with(&format!("{legacy_cookie}="))),
+        "a failed callback leaves the native cookie alone"
     );
 
     // Mutations need the CSRF header and the session, in that order.

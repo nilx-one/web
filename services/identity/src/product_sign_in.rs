@@ -28,7 +28,7 @@ use nilxone_identity::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    api::{request_source, request_user_agent},
+    api::{SESSION_COOKIE, request_source, request_user_agent},
     browser_web_auth::{
         append_cookie, clear_cookie, no_store_error, no_store_json, now_unix_seconds, read_cookie,
         redirect_with_cookies, secure_cookie,
@@ -458,13 +458,18 @@ async fn callback(
     {
         return failed("aiaiaiai_sign_in_unavailable", finished.clear_cookie);
     }
-    redirect_with_cookies(
+    let mut response = redirect_with_cookies(
         &signed_in.return_path,
         [
             secure_cookie(PRODUCT_SESSION_COOKIE, &token, sign_in.session_ttl_seconds),
             finished.clear_cookie,
         ],
-    )
+    );
+    // Shared API routes prefer the native cookie when both cookies are present.
+    if read_cookie(&headers, SESSION_COOKIE).is_some() {
+        append_cookie(&mut response, clear_cookie(SESSION_COOKIE));
+    }
+    response
 }
 
 /// The owner of the request's product session, re-proved by Core in SQL.

@@ -36,7 +36,7 @@ const DISCORD_AUTH_SCHEME: &str = "discord ";
 /// so an ambient cookie never authenticates a request that did not ask.
 const DISCORD_HANDOFF_AUTHORIZATION: &str = "discord-handoff";
 const MAX_REQUEST_BYTES: usize = 8 * 1024;
-const SESSION_COOKIE: &str = "__Host-0x1_session";
+pub(crate) const SESSION_COOKIE: &str = "__Host-0x1_session";
 const REMEMBERED_BOND_COOKIE: &str = "__Host-0x1_bond";
 const CSRF_HEADER: &str = "x-0x1-csrf";
 const PUBLIC_ZONE: &str = "nilx.one";
