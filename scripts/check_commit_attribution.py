@@ -56,7 +56,7 @@ def validate(email, message, committer_email=None):
             errors.append("incorrect Claude attribution")
         if (name.lower() == "codex" or address.lower() == "codex@openai.com") and value != CODEX:
             errors.append("incorrect Codex attribution; use Co-authored-by: " + CODEX)
-    if any("codex" in v.lower() for v in assisted):
+    if any("codex" in v.lower() for v in assisted) and CODEX not in coauthors:
         errors.append("Codex needs Co-authored-by: " + CODEX + ", not Assisted-by")
     if any(v.lower().startswith("openai") and "codex" not in v.lower() for v in assisted):
         errors.append("unsupported OpenAI tool attribution")

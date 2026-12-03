@@ -20,7 +20,7 @@ use axum::{
     routing::{get, post},
 };
 use nilxone_identity::{
-    NativeAuthConfig, SecretDigester, TokenFactory,
+    NativeAuthConfig, PubDress, SecretDigester, TokenFactory,
     aiaiaiai_sign_in::Callback,
     public_info::{AuthenticatedProfile, PublicInfoError, PublicInfoService, PublicProfile},
     rate_limit::AttemptLimiter,
@@ -28,7 +28,7 @@ use nilxone_identity::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    api::{request_source, request_user_agent},
+    api::{SESSION_COOKIE, request_source, request_user_agent},
     browser_web_auth::{
         append_cookie, clear_cookie, no_store_error, no_store_json, now_unix_seconds, read_cookie,
         redirect_with_cookies, secure_cookie,
@@ -115,6 +115,10 @@ fn percent_decoded(value: &str) -> String {
 }
 
 impl ProductSignIn {
+    pub fn issuer(&self) -> &str {
+        self.service.issuer()
+    }
+
     pub fn new(service: PublicInfoService, native_auth: &NativeAuthConfig) -> Self {
         Self {
             service,
@@ -293,6 +297,24 @@ async fn config(State(state): State<ProductState>) -> Response {
 struct StartQuery {
     #[serde(rename = "return")]
     return_path: Option<String>,
+    resume: Option<String>,
+    provider: Option<AisBrowserProvider>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum AisBrowserProvider {
+    Telegram,
+    Discord,
+}
+
+impl AisBrowserProvider {
+    fn name(&self) -> &'static str {
+        match self {
+            Self::Telegram => "telegram",
+            Self::Discord => "discord",
+        }
+    }
 }
 
 async fn start(
@@ -314,7 +336,23 @@ async fn start(
         return rate_limited(retry_after);
     }
     match sign_in.service.start(query.return_path.as_deref(), now) {
-        Ok(started) => {
+        Ok(mut started) => {
+            started.location.set_path("/0x1");
+            if let Some(provider) = query.provider {
+                started
+                    .location
+                    .query_pairs_mut()
+                    .append_pair("provider", provider.name());
+            } else if let Some(address) = query
+                .resume
+                .as_deref()
+                .filter(|value| value.chars().count() <= 35 && value.parse::<PubDress>().is_ok())
+            {
+                started
+                    .location
+                    .query_pairs_mut()
+                    .append_pair("resume", address);
+            }
             let mut response =
                 redirect_with_cookies(started.location.as_str(), [started.set_cookie]);
             if state.migration.is_some() {
@@ -420,13 +458,18 @@ async fn callback(
     {
         return failed("aiaiaiai_sign_in_unavailable", finished.clear_cookie);
     }
-    redirect_with_cookies(
+    let mut response = redirect_with_cookies(
         &signed_in.return_path,
         [
             secure_cookie(PRODUCT_SESSION_COOKIE, &token, sign_in.session_ttl_seconds),
             finished.clear_cookie,
         ],
-    )
+    );
+    // Shared API routes prefer the native cookie when both cookies are present.
+    if read_cookie(&headers, SESSION_COOKIE).is_some() {
+        append_cookie(&mut response, clear_cookie(SESSION_COOKIE));
+    }
+    response
 }
 
 /// The owner of the request's product session, re-proved by Core in SQL.

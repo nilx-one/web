@@ -53,6 +53,7 @@ export interface AisSignInViewState {
   href: string;
   /** Why the last return from aiaiaiai did not sign the person in. */
   failure?: AisSignInFailure | undefined;
+  resumePubDress?: string | undefined;
 }
 
 export interface IdentityFoundationViewProps {
@@ -77,6 +78,7 @@ export interface IdentityFoundationViewProps {
   onSkipAvatarChoice?(): void;
   onCredentialAutofill(selection: PubDressSelection, password: string): void;
   onForgetRemembered(): void;
+  onRetryContext?(): void;
   onLogout(): void;
   /**
    * Present when password setup belongs to another origin than this host's;
@@ -167,11 +169,17 @@ function AisSignIn({ ais }: { ais: AisSignInViewState }) {
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
         </svg>
-        <span>{t("identity.ais.signIn")}</span>
+        <span>
+          {ais.resumePubDress === undefined
+            ? t("identity.ais.signIn")
+            : t("identity.ais.resume").replace("{address}", ais.resumePubDress)}
+        </span>
       </a>
-      <p className="identity-status" id="ais-sign-in-note">
-        {t("identity.ais.note")}
-      </p>
+      {ais.resumePubDress === undefined ? (
+        <p className="identity-status" id="ais-sign-in-note">
+          {t("identity.ais.note")}
+        </p>
+      ) : null}
       {ais.failure === undefined ? null : (
         <p className="identity-status identity-status--error" role="alert">
           {t(AIS_FAILURE_COPY[ais.failure])}
@@ -430,6 +438,7 @@ export function IdentityFoundationView({
   onSkipAvatarChoice,
   onCredentialAutofill,
   onForgetRemembered,
+  onRetryContext,
   onLogout,
   onPasswordChange,
   onResolvePubDress,
@@ -442,7 +451,8 @@ export function IdentityFoundationView({
   const legacySignInId = useId();
   const [legacySignInOpen, setLegacySignInOpen] = useState(
     aisSignIn?.failure === "address-taken" ||
-      (identity.kind === "form" &&
+      (aisSignIn?.resumePubDress === undefined &&
+        identity.kind === "form" &&
         (identity.mode === "remembered" || identity.error !== undefined)),
   );
   const aisPrimary =
@@ -504,6 +514,11 @@ export function IdentityFoundationView({
           </div>
 
           <div className="identity-surface">
+            {onRetryContext === undefined ? null : (
+              <button type="button" onClick={onRetryContext}>
+                {t("failure.retry")}
+              </button>
+            )}
             {aisSignIn !== undefined && viewModel.identity.kind === "form" ? (
               <AisSignIn ais={aisSignIn} />
             ) : null}

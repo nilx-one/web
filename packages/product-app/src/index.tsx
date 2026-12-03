@@ -74,7 +74,13 @@ import {
   useLocation,
   useNavigate,
 } from "@tanstack/react-router";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import type { SubscriptionStatusPort } from "@nilx-one/application";
 import "./product.css";
@@ -381,6 +387,32 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
   const credentialHandoff = dependencies.host.credentialHandoff;
   const appearance = useAppearance();
   const browserHost = host.kind === "browser";
+  const [lastActiveAddress, setLastActiveAddress] = useState(() => {
+    if (!browserHost) return undefined;
+    try {
+      return (
+        window.localStorage.getItem("nilx-one.last-active-ais-address") ??
+        undefined
+      );
+    } catch {
+      return undefined;
+    }
+  });
+  const rememberActiveAddress = useCallback((address: string | undefined) => {
+    setLastActiveAddress(address);
+    try {
+      if (address === undefined) {
+        window.localStorage.removeItem("nilx-one.last-active-ais-address");
+      } else {
+        window.localStorage.setItem(
+          "nilx-one.last-active-ais-address",
+          address,
+        );
+      }
+    } catch {
+      // This browser may disable storage. A normal AIS sign-in still works.
+    }
+  }, []);
   const [selection, setSelection] = useState<PubDressSelection>({
     ...DEFAULT_AUTH_SELECTION,
   });
@@ -493,6 +525,24 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
     retry: false,
     staleTime: 0,
   });
+  const aisBrowserSession =
+    browserHost &&
+    nativeContextQuery.data?.kind === "authenticated" &&
+    nativeContextQuery.data.sessionAuthority === "ais"
+      ? nativeContextQuery.data.identity.pubDress
+      : undefined;
+  const onBrowserSessionState = useCallback(
+    (active: boolean | null) => {
+      if (active !== null)
+        rememberActiveAddress(active ? aisBrowserSession : undefined);
+    },
+    [aisBrowserSession, rememberActiveAddress],
+  );
+  const onBrowserSessionLost = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: ["native-identity-context"],
+    });
+  }, [queryClient]);
   const browserProviderContextQuery = useQuery({
     queryKey: ["browser-provider-context"],
     queryFn: () =>
@@ -758,6 +808,7 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
       queryClient.setQueryData(["native-identity-context"], {
         kind: "anonymous",
       });
+      if (browserHost) rememberActiveAddress(undefined);
       nativeRegistration.reset();
       nativeAuthentication.reset();
 
@@ -862,7 +913,9 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
   const nativeIdentityState = createNativeIdentityViewState(
     nativeContextQuery.data?.kind === "remembered" && !useRememberedHint
       ? { kind: "anonymous" }
-      : nativeContextQuery.data,
+      : nativeContextQuery.isError
+        ? { kind: "service-unavailable" }
+        : nativeContextQuery.data,
     status,
     nativeRegistration.data,
     latestAuthentication,
@@ -1305,6 +1358,9 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
         identity={dependencies.identity}
         core={dependencies.core}
         owner={viewModel.identity.pubDress}
+        {...(aisBrowserSession === undefined
+          ? {}
+          : { onBrowserSessionState, onBrowserSessionLost })}
       >
         <SubscriptionStatusProvider
           previewCycle={
@@ -1554,8 +1610,19 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
     );
   }
 
+  const resumePubDress =
+    browserHost &&
+    pendingBrowserProvider === undefined &&
+    (nativeContextQuery.data?.kind === "anonymous" ||
+      nativeContextQuery.data?.kind === "remembered")
+      ? lastActiveAddress
+      : undefined;
   const aisSignIn = browserHost
-    ? { href: aisSignInHref(), failure: aisFailure }
+    ? {
+        href: aisSignInHref("/", resumePubDress),
+        failure: aisFailure,
+        resumePubDress,
+      }
     : undefined;
   const providerContext = browserProviderContextQuery.data;
   const browserProviderAuth = browserHost
@@ -1600,6 +1667,9 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
       viewModel={viewModel}
       browserProviderAuth={browserProviderAuth}
       aisSignIn={aisSignIn}
+      {...(browserHost && identityState.kind === "unavailable"
+        ? { onRetryContext: () => void nativeContextQuery.refetch() }
+        : {})}
       onCredentialAutofill={applyAutofilledCredential}
       onAvatarChoice={(model) => {
         if (!chooseAvatar.isPending) chooseAvatar.mutate(model);

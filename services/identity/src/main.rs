@@ -215,6 +215,10 @@ async fn main() {
     );
     let product_sign_in =
         product_sign_in_from_environment(&public_origin, &database_url, &native_auth).await;
+    let browser_oauth = match product_sign_in.as_ref() {
+        Some(sign_in) => browser_oauth.with_ais_providers(sign_in.issuer()).await,
+        None => browser_oauth,
+    };
     let (legacy_migration, product_bonds) = match product_sign_in {
         Some(_) => {
             product_bonds_from_environment(&public_origin, &database_url, &native_auth).await

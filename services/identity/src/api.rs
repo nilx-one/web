@@ -36,7 +36,7 @@ const DISCORD_AUTH_SCHEME: &str = "discord ";
 /// so an ambient cookie never authenticates a request that did not ask.
 const DISCORD_HANDOFF_AUTHORIZATION: &str = "discord-handoff";
 const MAX_REQUEST_BYTES: usize = 8 * 1024;
-const SESSION_COOKIE: &str = "__Host-0x1_session";
+pub(crate) const SESSION_COOKIE: &str = "__Host-0x1_session";
 const REMEMBERED_BOND_COOKIE: &str = "__Host-0x1_bond";
 const CSRF_HEADER: &str = "x-0x1-csrf";
 const PUBLIC_ZONE: &str = "nilx.one";
@@ -292,7 +292,7 @@ async fn read_native_context(State(state): State<ApiState>, headers: HeaderMap) 
         }
     }
 
-    // A person signed in through aiaiaiai is signed in here too.
+    // The context tells the browser which activation API governs this session.
     if let Some(product) = state.product.as_ref() {
         match product.bond(&state.repository, &headers, now).await {
             Ok(Some((identity, _))) => {
@@ -302,7 +302,7 @@ async fn read_native_context(State(state): State<ApiState>, headers: HeaderMap) 
                 };
                 return no_store_json(
                     StatusCode::OK,
-                    NativeContextResponse::authenticated(identity, avatar_model),
+                    NativeContextResponse::ais_authenticated(identity, avatar_model),
                 );
             }
             Ok(None) => {}
@@ -2082,6 +2082,8 @@ enum PubDressResolutionKind {
 struct NativeContextResponse {
     state: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
+    session_authority: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     identity: Option<IdentityProjection>,
     #[serde(skip_serializing_if = "Option::is_none")]
     remembered_pub_dress: Option<String>,
@@ -2091,6 +2093,7 @@ impl NativeContextResponse {
     fn anonymous() -> Self {
         Self {
             state: "anonymous",
+            session_authority: None,
             identity: None,
             remembered_pub_dress: None,
         }
@@ -2099,14 +2102,23 @@ impl NativeContextResponse {
     fn remembered(pub_dress: String) -> Self {
         Self {
             state: "remembered",
+            session_authority: None,
             identity: None,
             remembered_pub_dress: Some(pub_dress),
+        }
+    }
+
+    fn ais_authenticated(identity: IdentityRecord, avatar_model: Option<String>) -> Self {
+        Self {
+            session_authority: Some("ais"),
+            ..Self::authenticated(identity, avatar_model)
         }
     }
 
     fn authenticated(identity: IdentityRecord, avatar_model: Option<String>) -> Self {
         Self {
             state: "authenticated",
+            session_authority: None,
             identity: Some(IdentityProjection::with_avatar(identity, avatar_model)),
             remembered_pub_dress: None,
         }
