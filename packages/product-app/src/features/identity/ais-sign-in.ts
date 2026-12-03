@@ -20,7 +20,10 @@ export type AisSignInFailure =
  * The host route that begins the sign-in. `returnPath` must be a same-origin
  * path; anything else falls back to `/`, as the host does.
  */
-export function aisSignInHref(returnPath = "/"): string {
+export function aisSignInHref(
+  returnPath = "/",
+  resumePubDress?: string,
+): string {
   const safe =
     returnPath.startsWith("/") &&
     !returnPath.startsWith("//") &&
@@ -28,7 +31,10 @@ export function aisSignInHref(returnPath = "/"): string {
     returnPath.length <= 512
       ? returnPath
       : "/";
-  return `${START_PATH}?return=${encodeURIComponent(safe)}`;
+  const href = `${START_PATH}?return=${encodeURIComponent(safe)}`;
+  return resumePubDress === undefined
+    ? href
+    : `${href}&resume=${encodeURIComponent(resumePubDress)}`;
 }
 
 /** The failure a return from aiaiaiai reported, if any. */

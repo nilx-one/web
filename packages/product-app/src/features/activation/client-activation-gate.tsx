@@ -69,6 +69,9 @@ export interface ClientActivationGateProps {
   readonly payload?: ActivationPayloadPort;
   /** Starts a fresh sign-in when no client is active. */
   readonly onSignIn?: () => void;
+  /** Browser world startup waits for a verified active product session. */
+  readonly onBrowserSessionState?: (active: boolean | null) => void;
+  readonly onBrowserSessionLost?: () => void;
   readonly children: ReactNode;
 }
 
@@ -76,17 +79,21 @@ export interface ClientActivationGateProps {
  * Draws Core's client activation state over the game. `may_act` is the only
  * gate: while it is false the game below is inert and sends nothing. Until
  * Core has answered with a state (or when it never does), the game renders as
- * it would without this gate.
+ * it would without this gate on legacy hosts. AIS browser sessions wait for
+ * the first authoritative activation response before mounting the world.
  */
 export function ClientActivationGate({
   access,
   core,
   payload,
   onSignIn,
+  onBrowserSessionState,
+  onBrowserSessionLost,
   children,
 }: ClientActivationGateProps) {
   const { t } = useLocalization();
   const [view, setView] = useState<ClientActivationView | null>(null);
+  const [initialReadFailed, setInitialReadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [limited, setLimited] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -121,32 +128,41 @@ export function ClientActivationGate({
     };
   }, [access]);
 
-  const apply = useCallback((reading: ActivationReading) => {
-    if (reading.kind === "state") {
-      const next = reading.view;
-      const request = next.request;
-      if (request !== null && requestOpen(next))
-        openRequests.current.add(request.id);
-      if (
-        next.state === "authenticated_active" &&
-        request?.status === "completed" &&
-        openRequests.current.delete(request.id)
-      )
-        setFinished(request);
-      viewRef.current = next;
-      setView(next);
-      if (next.state !== "active_elsewhere") setLimited(false);
-    } else if (reading.kind === "authentication-required") {
-      viewRef.current = null;
-      setView(null);
-    } else if (
-      reading.kind === "refused" &&
-      reading.reason === "activation_request_limit"
-    ) {
-      setLimited(true);
-    }
-    if (reading.kind === "refused") readSoon.current();
-  }, []);
+  const apply = useCallback(
+    (reading: ActivationReading) => {
+      if (reading.kind === "state") {
+        setInitialReadFailed(false);
+        onBrowserSessionState?.(reading.view.active);
+        const next = reading.view;
+        const request = next.request;
+        if (request !== null && requestOpen(next))
+          openRequests.current.add(request.id);
+        if (
+          next.state === "authenticated_active" &&
+          request?.status === "completed" &&
+          openRequests.current.delete(request.id)
+        )
+          setFinished(request);
+        viewRef.current = next;
+        setView(next);
+        if (next.state !== "active_elsewhere") setLimited(false);
+      } else if (reading.kind === "authentication-required") {
+        viewRef.current = null;
+        setView(null);
+        onBrowserSessionState?.(null);
+        onBrowserSessionLost?.();
+      } else if (
+        reading.kind === "refused" &&
+        reading.reason === "activation_request_limit"
+      ) {
+        setLimited(true);
+      }
+      if (reading.kind === "unavailable" && viewRef.current === null)
+        setInitialReadFailed(true);
+      if (reading.kind === "refused") readSoon.current();
+    },
+    [onBrowserSessionState, onBrowserSessionLost],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -313,7 +329,26 @@ export function ClientActivationGate({
         inert={frozen}
         aria-hidden={frozen ? true : undefined}
       >
-        {children}
+        {onBrowserSessionState === undefined || view?.active === true ? (
+          children
+        ) : view === null ? (
+          <div className="client-activation__overlay">
+            <ActivationNotice
+              title={t(
+                initialReadFailed
+                  ? "activation.checkFailed"
+                  : "activation.checking",
+              )}
+              actions={
+                initialReadFailed ? (
+                  <button type="button" onClick={() => readSoon.current()}>
+                    {t("failure.retry")}
+                  </button>
+                ) : undefined
+              }
+            />
+          </div>
+        ) : null}
       </div>
       {overlay === null ? null : (
         <div className="client-activation__overlay" data-frozen={frozen}>

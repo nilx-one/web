@@ -94,7 +94,11 @@ export type PubDressResolutionResult =
 export type NativeIdentityContextResult =
   | { kind: "anonymous" }
   | { kind: "remembered"; pubDress: string }
-  | { kind: "authenticated"; identity: IdentityProjection }
+  | {
+      kind: "authenticated";
+      identity: IdentityProjection;
+      sessionAuthority?: "ais";
+    }
   | { kind: "service-unavailable" };
 
 export type NativeRegistrationResult =

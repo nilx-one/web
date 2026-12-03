@@ -102,6 +102,15 @@ export const STATE_PLACEMENT: readonly PlacedState[] = [
     perOwner: false,
     what: "This tab's bounded manual Market collection retry references (opaque visit and order ids). Never entitlement, paid status, seeds, identity secret, or a forged courier route.",
   },
+  {
+    id: "identity.lastActiveAisAddress",
+    placement: "device",
+    mobility: "resident",
+    medium: "local-storage",
+    key: "nilx-one.last-active-ais-address",
+    perOwner: false,
+    what: "The public address last confirmed active in this browser. It is a reauthentication hint and carries no session authority.",
+  },
   // ─── server: identity-service tables ───────────────────────────────────
   {
     id: "identity.pubDress",

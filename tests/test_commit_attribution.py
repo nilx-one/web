@@ -41,6 +41,12 @@ class AttributionTests(unittest.TestCase):
     def test_codex_credit(self):
         self.assertEqual(module.validate(ZERO, "fix: example\n\nCo-authored-by: Codex <codex@openai.com>\n"), [])
 
+    def test_codex_assisted_by_and_coauthor_are_allowed_together(self):
+        self.assertEqual(module.validate(
+            ZERO,
+            "fix: example\n\nAssisted-by: OpenAI Codex\nCo-authored-by: Codex <codex@openai.com>\n",
+        ), [])
+
     def test_assisted_by_does_not_count_as_codex_coauthor(self):
         self.assertTrue(module.validate(ZERO, "fix: example\n\nAssisted-by: OpenAI Codex\n"))
 

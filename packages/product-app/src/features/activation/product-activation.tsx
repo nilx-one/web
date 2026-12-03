@@ -67,6 +67,8 @@ export interface ProductActivationProps {
   readonly core: CoreRuntimePort;
   /** The signed-in Bond whose records a handoff carries. */
   readonly owner: string;
+  readonly onBrowserSessionState?: (active: boolean | null) => void;
+  readonly onBrowserSessionLost?: () => void;
   readonly children: ReactNode;
 }
 
@@ -75,6 +77,8 @@ export function ProductActivation({
   identity,
   core,
   owner,
+  onBrowserSessionState,
+  onBrowserSessionLost,
   children,
 }: ProductActivationProps) {
   const payload = useMemo(() => browserPayload(owner), [owner]);
@@ -83,6 +87,10 @@ export function ProductActivation({
   return (
     <ClientActivationGate
       access={identity}
+      {...(onBrowserSessionState === undefined
+        ? {}
+        : { onBrowserSessionState })}
+      {...(onBrowserSessionLost === undefined ? {} : { onBrowserSessionLost })}
       {...(sync === undefined ? {} : { core: sync })}
       {...(payload === undefined ? {} : { payload })}
     >

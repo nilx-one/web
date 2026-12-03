@@ -148,6 +148,31 @@ describe("TransferCard", () => {
 });
 
 describe("ClientActivationGate", () => {
+  it("waits for an active browser session before mounting the game", async () => {
+    const access = port({ kind: "unavailable" });
+    const rememberActive = vi.fn();
+    render(
+      <ClientActivationGate
+        access={access}
+        onBrowserSessionState={rememberActive}
+      >
+        <button type="button">Walk</button>
+      </ClientActivationGate>,
+    );
+    expect(screen.queryByRole("button", { name: "Walk" })).toBeNull();
+    await screen.findByRole("heading", {
+      name: "Could not check your game session",
+    });
+    expect(rememberActive).not.toHaveBeenCalled();
+    vi.mocked(access.readActivationState).mockResolvedValueOnce(
+      reading("active_elsewhere", false, null),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByRole("heading", { name: "Active on iPhone · Telegram" });
+    expect(screen.queryByRole("button", { name: "Walk" })).toBeNull();
+    expect(rememberActive).toHaveBeenCalledWith(false);
+  });
+
   it("leaves the game alone while Core has no state to draw", async () => {
     await renderGate(port({ kind: "unavailable" }));
     expect(screen.getByRole("button", { name: "Walk" })).toBeVisible();
