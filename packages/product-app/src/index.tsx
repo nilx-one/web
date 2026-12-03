@@ -387,6 +387,10 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
   const credentialHandoff = dependencies.host.credentialHandoff;
   const appearance = useAppearance();
   const browserHost = host.kind === "browser";
+  // The Telegram Mini App signs in and registers only through aiaiaiai: its
+  // identity is the AIS product session, read the way the browser reads it.
+  const aisOnlyHost = host.kind === "telegram";
+  const aisHost = browserHost || aisOnlyHost;
   const [lastActiveAddress, setLastActiveAddress] = useState(() => {
     if (!browserHost) return undefined;
     try {
@@ -418,7 +422,7 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
   });
   // A return from aiaiaiai that did not sign the person in says why, once.
   const [aisFailure] = useState(() =>
-    browserHost ? readAisSignInFailure(window.location.search) : undefined,
+    aisHost ? readAisSignInFailure(window.location.search) : undefined,
   );
   useEffect(() => {
     if (aisFailure === undefined) return;
@@ -525,18 +529,21 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
     retry: false,
     staleTime: 0,
   });
+  // An AIS product session, in the browser or in the Telegram Mini App: the
+  // game waits for Core to confirm this client is the active one.
   const aisBrowserSession =
-    browserHost &&
+    aisHost &&
     nativeContextQuery.data?.kind === "authenticated" &&
     nativeContextQuery.data.sessionAuthority === "ais"
       ? nativeContextQuery.data.identity.pubDress
       : undefined;
   const onBrowserSessionState = useCallback(
     (active: boolean | null) => {
-      if (active !== null)
+      // The reauthentication hint belongs to the browser alone.
+      if (active !== null && browserHost)
         rememberActiveAddress(active ? aisBrowserSession : undefined);
     },
-    [aisBrowserSession, rememberActiveAddress],
+    [aisBrowserSession, browserHost, rememberActiveAddress],
   );
   const onBrowserSessionLost = useCallback(() => {
     void queryClient.invalidateQueries({
@@ -1002,7 +1009,7 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
         ? { kind: "anonymous" }
         : nativeContextQuery.data;
 
-  let identityState: IdentityViewState = browserHost
+  let identityState: IdentityViewState = aisHost
     ? nativeIdentityState
     : useNativeSignInForExistingBond
       ? createNativeIdentityViewState(
@@ -1623,7 +1630,14 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
         failure: aisFailure,
         resumePubDress,
       }
-    : undefined;
+    : aisOnlyHost
+      ? {
+          // Back to the Mini App's own path, inside the same Telegram view.
+          href: aisSignInHref(window.location.pathname),
+          failure: aisFailure,
+          legacy: false,
+        }
+      : undefined;
   const providerContext = browserProviderContextQuery.data;
   const browserProviderAuth = browserHost
     ? {
@@ -1667,7 +1681,7 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
       viewModel={viewModel}
       browserProviderAuth={browserProviderAuth}
       aisSignIn={aisSignIn}
-      {...(browserHost && identityState.kind === "unavailable"
+      {...(aisHost && identityState.kind === "unavailable"
         ? { onRetryContext: () => void nativeContextQuery.refetch() }
         : {})}
       onCredentialAutofill={applyAutofilledCredential}
