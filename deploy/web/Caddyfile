@@ -62,7 +62,9 @@
 		@basemap_archive path /map/0.1.0/basemap.pmtiles
 		handle @basemap_archive {
 			root * /srv/map-data
-			header Cache-Control "public, max-age=86400"
+			# The archive can be restored or replaced at this stable contract URL.
+			# Revalidate even a cached 404 instead of preserving it for a day.
+			header Cache-Control "no-cache, must-revalidate"
 			rewrite * /basemap.pmtiles
 			file_server
 		}
