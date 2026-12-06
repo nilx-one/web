@@ -1,5 +1,6 @@
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
+/* global Blob, RTCPeerConnection, URL, window */
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
