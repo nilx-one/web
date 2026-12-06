@@ -24,6 +24,11 @@ export {
 } from "./haptics";
 export { createBrowserSound, type BrowserSoundEnvironment } from "./sound";
 
+export {
+  acceptProceduralChannel,
+  offerProceduralChannel,
+} from "./procedural-peer";
+
 export interface BrowserHostEnvironment {
   matchMedia(query: string): MediaQueryList;
   open(url: string, target: string, features: string): Window | null;
