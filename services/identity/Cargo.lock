@@ -1442,7 +1442,7 @@ dependencies = [
 [[package]]
 name = "nilxone-api"
 version = "0.1.0"
-source = "git+https://github.com/nilx-one/core?rev=f653461eaf01a0a4968dc35e7556686238043529#f653461eaf01a0a4968dc35e7556686238043529"
+source = "git+https://github.com/nilx-one/core?rev=1680a7379f9e63d8937e6f31afc6834c7589a62c#1680a7379f9e63d8937e6f31afc6834c7589a62c"
 dependencies = [
  "hmac",
  "serde",
@@ -1453,7 +1453,7 @@ dependencies = [
 [[package]]
 name = "nilxone-contracts"
 version = "0.1.0"
-source = "git+https://github.com/nilx-one/core?rev=f653461eaf01a0a4968dc35e7556686238043529#f653461eaf01a0a4968dc35e7556686238043529"
+source = "git+https://github.com/nilx-one/core?rev=1680a7379f9e63d8937e6f31afc6834c7589a62c#1680a7379f9e63d8937e6f31afc6834c7589a62c"
 dependencies = [
  "idna",
  "idna_adapter",
@@ -1471,7 +1471,7 @@ dependencies = [
 [[package]]
 name = "nilxone-identity"
 version = "0.1.0"
-source = "git+https://github.com/nilx-one/core?rev=f653461eaf01a0a4968dc35e7556686238043529#f653461eaf01a0a4968dc35e7556686238043529"
+source = "git+https://github.com/nilx-one/core?rev=1680a7379f9e63d8937e6f31afc6834c7589a62c#1680a7379f9e63d8937e6f31afc6834c7589a62c"
 dependencies = [
  "argon2",
  "base64 0.22.1",
