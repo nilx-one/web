@@ -10,7 +10,11 @@ const LIMIT = 16 * 1024;
 const encoder = new TextEncoder();
 
 function fits(wire: string): boolean {
-  return wire.length > 0 && wire.length <= LIMIT && encoder.encode(wire).length <= LIMIT;
+  return (
+    wire.length > 0 &&
+    wire.length <= LIMIT &&
+    encoder.encode(wire).length <= LIMIT
+  );
 }
 
 function attach(channel: RTCDataChannel, receive: (wire: string) => void) {
@@ -22,7 +26,12 @@ function attach(channel: RTCDataChannel, receive: (wire: string) => void) {
   return {
     /** False means the host should retain its latest full snapshot for retry. */
     send(wire: string): boolean {
-      if (closed || channel.readyState !== "open" || channel.bufferedAmount > LIMIT || !fits(wire))
+      if (
+        closed ||
+        channel.readyState !== "open" ||
+        channel.bufferedAmount > LIMIT ||
+        !fits(wire)
+      )
         return false;
       try {
         channel.send(wire);
@@ -42,12 +51,26 @@ function attach(channel: RTCDataChannel, receive: (wire: string) => void) {
 /** Called by the offerer before creating its SDP offer. Full snapshots may
  * overtake one another; Core owns replay and epoch checks.
  */
-export function offerProceduralChannel(peer: RTCPeerConnection, receive: (wire: string) => void) {
-  return attach(peer.createDataChannel(LABEL, { ordered: false, maxRetransmits: 0 }), receive);
+export function offerProceduralChannel(
+  peer: RTCPeerConnection,
+  receive: (wire: string) => void,
+) {
+  return attach(
+    peer.createDataChannel(LABEL, { ordered: false, maxRetransmits: 0 }),
+    receive,
+  );
 }
 
 /** Called by the answerer's datachannel dispatcher on the authenticated peer. */
-export function acceptProceduralChannel(channel: RTCDataChannel, receive: (wire: string) => void) {
-  if (channel.label !== LABEL || channel.ordered || channel.maxRetransmits !== 0) return null;
+export function acceptProceduralChannel(
+  channel: RTCDataChannel,
+  receive: (wire: string) => void,
+) {
+  if (
+    channel.label !== LABEL ||
+    channel.ordered ||
+    channel.maxRetransmits !== 0
+  )
+    return null;
   return attach(channel, receive);
 }
