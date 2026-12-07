@@ -264,46 +264,159 @@ async fn every_route_needs_the_session_and_every_write_needs_csrf() {
     assert_eq!(value["error"]["code"], "activation_request_not_found");
 }
 
+/// Opens a session of `0x0sky` on the native device `device`, as a native
+/// client will once one exists. No host route opens one: Core names the
+/// device, and the routes below serve that session through its cookie like
+/// any other. Returns the cookie pair.
+async fn native_sign_in(fixture: &Fixture, owner_cookie: &str, device: &str) -> String {
+    let digest = |token: &str| -> String {
+        native_auth()
+            .secret_digester()
+            .digest(crate::product_sign_in::PRODUCT_SESSION_DOMAIN, token)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect()
+    };
+    let product = PublicInfoRepository::connect(&fixture.url)
+        .await
+        .expect("product repository");
+    let now = crate::browser_web_auth::now_unix_seconds().unwrap();
+    let held = owner_cookie
+        .strip_prefix(&format!("{PRODUCT_SESSION_COOKIE}="))
+        .expect("product cookie");
+    let owner = product
+        .restore_session(&digest(held), now)
+        .await
+        .unwrap()
+        .expect("signed-in owner");
+    let token = format!("native-{device}-{now}");
+    product
+        .open_session_on_device(
+            &owner,
+            &digest(&token),
+            device,
+            "Desktop · native",
+            "",
+            None,
+            now,
+            now + 3600,
+        )
+        .await
+        .expect("native session");
+    format!("{PRODUCT_SESSION_COOKIE}={token}")
+}
+
+const NATIVE: &str = "native:desk-1";
+
+/// Moves `0x0sky`'s active key to [`NATIVE`]: the native session asks and
+/// the hosted `phone` agrees, which is the switch. Returns the native cookie.
+async fn native_takes_the_key(fixture: &Fixture, site: &Router, phone: &str) -> String {
+    let desk = native_sign_in(fixture, phone, NATIVE).await;
+    let asking = state_of(site, &desk).await;
+    assert_eq!(asking["state"], "activation_pending", "{asking}");
+    let id = asking["request"]["id"].as_str().unwrap().to_owned();
+    let (status, value) = step(
+        site,
+        phone,
+        &format!("/api/v1/session/activation/requests/{id}/approve"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{value}");
+    assert_eq!(state_of(site, &desk).await["state"], "authenticated_active");
+    desk
+}
+
 #[tokio::test]
-async fn the_active_client_moves_only_after_a_completed_sync() {
+async fn browsers_are_one_hosted_client_active_together_that_ask_nobody() {
     let fixture = fixture().await;
     let site = product_site(&fixture).await;
     let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
     let mac = product_sign_in(&fixture, &site, MAC, None).await;
-    let phone_label = crate::repository::session_client_label("Browser", Some(IPHONE));
+    for cookie in [&phone, &mac] {
+        let state = state_of(&site, cookie).await;
+        assert_eq!(state["state"], "authenticated_active", "{state}");
+        assert_eq!(state["may_act"], true);
+        assert!(state["request"].is_null(), "{state}");
+        assert_eq!(publish(&site, cookie).await.0, StatusCode::OK);
+    }
+}
 
-    // Signing in on the Mac already asked the active phone.
-    let state = state_of(&site, &mac).await;
-    assert_eq!(state["state"], "activation_pending");
+#[tokio::test]
+async fn a_hosted_agreement_is_the_switch_to_a_native_device() {
+    let fixture = fixture().await;
+    let site = product_site(&fixture).await;
+    let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
+    let mac = product_sign_in(&fixture, &site, MAC, None).await;
+    let desk = native_sign_in(&fixture, &phone, NATIVE).await;
+
+    let state = state_of(&site, &desk).await;
+    assert_eq!(state["state"], "activation_pending", "{state}");
     assert_eq!(state["may_act"], false);
-    assert_eq!(state["active_client_label"], phone_label);
     assert_eq!(
-        publish(&site, &mac).await,
+        publish(&site, &desk).await,
         (StatusCode::FORBIDDEN, "session_inactive".to_owned())
     );
     let asked = state["request"]["id"].as_str().unwrap().to_owned();
 
     // Asking again resumes that same request.
-    let (status, value) = step(&site, &mac, "/api/v1/session/activation/requests").await;
+    let (status, value) = step(&site, &desk, "/api/v1/session/activation/requests").await;
     assert_eq!(status, StatusCode::CREATED, "{value}");
-    assert_eq!(value["state"], "activation_pending");
-    let id = value["request"]["id"].as_str().unwrap().to_owned();
-    assert_eq!(id, asked);
-    let requests = format!("/api/v1/session/activation/requests/{id}");
+    assert_eq!(value["request"]["id"], asked.as_str());
 
-    assert_eq!(state_of(&site, &phone).await["state"], "approval_requested");
-    let (status, value) = step(&site, &phone, &format!("{requests}/approve")).await;
+    // Every hosted session is asked, and either one's agreement is the switch.
+    for cookie in [&phone, &mac] {
+        assert_eq!(state_of(&site, cookie).await["state"], "approval_requested");
+    }
+    let (status, value) = step(
+        &site,
+        &mac,
+        &format!("/api/v1/session/activation/requests/{asked}/approve"),
+    )
+    .await;
     assert_eq!(status, StatusCode::OK, "{value}");
-    assert_eq!(value["state"], "upload_required");
-    assert_eq!(value["may_act"], false);
-
     assert_eq!(
-        publish(&site, &phone).await,
-        (StatusCode::CONFLICT, "activation_frozen".to_owned())
+        state_of(&site, &desk).await["state"],
+        "authenticated_active"
     );
+    assert_eq!(publish(&site, &desk).await.0, StatusCode::OK);
+    for cookie in [&phone, &mac] {
+        assert_eq!(state_of(&site, cookie).await["state"], "active_elsewhere");
+        assert_eq!(
+            publish(&site, cookie).await,
+            (StatusCode::FORBIDDEN, "session_inactive".to_owned())
+        );
+    }
+}
+
+#[tokio::test]
+async fn the_hosted_client_comes_back_only_after_a_completed_sync() {
+    let fixture = fixture().await;
+    let site = product_site(&fixture).await;
+    let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
+    let desk = native_takes_the_key(&fixture, &site, &phone).await;
+    let desk_label = "Desktop · native";
+
+    // A browser sign-in while the native device holds the key asks it.
+    let mac = product_sign_in(&fixture, &site, MAC, None).await;
+    let state = state_of(&site, &mac).await;
+    assert_eq!(state["state"], "activation_pending", "{state}");
+    assert_eq!(state["may_act"], false);
+    assert_eq!(state["active_client_label"], desk_label);
     assert_eq!(
         publish(&site, &mac).await,
         (StatusCode::FORBIDDEN, "session_inactive".to_owned())
+    );
+    let id = state["request"]["id"].as_str().unwrap().to_owned();
+    let requests = format!("/api/v1/session/activation/requests/{id}");
+
+    assert_eq!(state_of(&site, &desk).await["state"], "approval_requested");
+    let (status, value) = step(&site, &desk, &format!("{requests}/approve")).await;
+    assert_eq!(status, StatusCode::OK, "{value}");
+    assert_eq!(value["state"], "upload_required");
+    assert_eq!(value["may_act"], false);
+    assert_eq!(
+        publish(&site, &desk).await,
+        (StatusCode::CONFLICT, "activation_frozen".to_owned())
     );
 
     // Two parts: the first is a whole SYNC_PART_BYTES, far over the 1 KiB the
@@ -316,7 +429,7 @@ async fn the_active_client_moves_only_after_a_completed_sync() {
             "{requests}/sync?offset={offset}&total_bytes={total}"
         ))
         .header(header::CONTENT_TYPE, "application/octet-stream")
-        .header(header::COOKIE, &phone)
+        .header(header::COOKIE, &desk)
         .header("x-0x1-csrf", "1")
         .body(Body::from(bytes))
         .unwrap()
@@ -332,10 +445,6 @@ async fn the_active_client_moves_only_after_a_completed_sync() {
     assert_eq!(status, StatusCode::OK, "{body}");
     let value: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(value["state"], "handoff_syncing");
-    assert_eq!(
-        publish(&site, &phone).await,
-        (StatusCode::CONFLICT, "activation_frozen".to_owned())
-    );
 
     let state = state_of(&site, &mac).await;
     assert_eq!(state["state"], "activation_syncing");
@@ -378,7 +487,7 @@ async fn the_active_client_moves_only_after_a_completed_sync() {
     let (status, _, body) = send(&site, complete("not-a-digest")).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(error_code(&body), "invalid_sync_digest");
-    assert_eq!(state_of(&site, &phone).await["state"], "handoff_syncing");
+    assert_eq!(state_of(&site, &desk).await["state"], "handoff_syncing");
 
     let (status, _, body) = send(&site, complete(&sync_digest(&fetched))).await;
     assert_eq!(status, StatusCode::OK, "{body}");
@@ -386,28 +495,49 @@ async fn the_active_client_moves_only_after_a_completed_sync() {
     assert_eq!(value["state"], "authenticated_active");
     assert_eq!(value["may_act"], true);
 
-    assert_eq!(state_of(&site, &phone).await["state"], "active_elsewhere");
+    // Back on hosted, every live hosted session is active again.
+    assert_eq!(state_of(&site, &desk).await["state"], "active_elsewhere");
     assert_eq!(
-        publish(&site, &phone).await,
+        publish(&site, &desk).await,
         (StatusCode::FORBIDDEN, "session_inactive".to_owned())
     );
-    assert_eq!(publish(&site, &mac).await.0, StatusCode::OK);
+    for cookie in [&mac, &phone] {
+        assert_eq!(
+            state_of(&site, cookie).await["state"],
+            "authenticated_active"
+        );
+        assert_eq!(publish(&site, cookie).await.0, StatusCode::OK);
+    }
 }
 
 #[tokio::test]
-async fn the_active_browser_parks_before_it_signs_out_and_the_next_one_applies_it() {
+async fn the_native_device_parks_before_it_signs_out_and_its_next_session_applies_it() {
     let fixture = fixture().await;
     let site = product_site(&fixture).await;
-    let mac = product_sign_in(&fixture, &site, MAC, None).await;
+    let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
+    let desk = native_takes_the_key(&fixture, &site, &phone).await;
     let data = vec![7_u8; SYNC_PART_BYTES as usize + 10];
     let total = data.len();
+    // A hosted session keeps no device state, so it has nothing to park.
+    let (status, _, body) = send(
+        &site,
+        activation(
+            "PUT",
+            &format!("/api/v1/session/parked?offset=0&total_bytes={total}"),
+            Some(&phone),
+            true,
+            Body::from(data[..SYNC_PART_BYTES as usize].to_vec()),
+        ),
+    )
+    .await;
+    assert!(status.is_client_error(), "{status} {body}");
     // Parking writes, so it needs CSRF like every write.
     let (status, _, body) = send(
         &site,
         activation(
             "PUT",
             &format!("/api/v1/session/parked?offset=0&total_bytes={total}"),
-            Some(&mac),
+            Some(&desk),
             false,
             Body::from(data[..SYNC_PART_BYTES as usize].to_vec()),
         ),
@@ -422,7 +552,7 @@ async fn the_active_browser_parks_before_it_signs_out_and_the_next_one_applies_i
             activation(
                 "PUT",
                 &format!("/api/v1/session/parked?offset={offset}&total_bytes={total}"),
-                Some(&mac),
+                Some(&desk),
                 true,
                 Body::from(data[offset..end].to_vec()),
             ),
@@ -439,7 +569,7 @@ async fn the_active_browser_parks_before_it_signs_out_and_the_next_one_applies_i
         activation(
             "POST",
             "/api/v1/product/session/sign-out",
-            Some(&mac),
+            Some(&desk),
             true,
             Body::empty(),
         ),
@@ -447,34 +577,27 @@ async fn the_active_browser_parks_before_it_signs_out_and_the_next_one_applies_i
     .await;
     assert!(status.is_success() || status.is_redirection(), "{status}");
 
-    // The next sign-in is active and finds the parked data.
-    let iphone = product_sign_in(&fixture, &site, IPHONE, None).await;
-    let state = state_of(&site, &iphone).await;
+    // The key stays on the device, so its next session is active and finds
+    // the parked data.
+    let again = native_sign_in(&fixture, &phone, NATIVE).await;
+    let state = state_of(&site, &again).await;
     assert_eq!(state["state"], "authenticated_active", "{state}");
     assert_eq!(state["parked"], parked);
     let mut fetched = Vec::new();
     for offset in [0, SYNC_PART_BYTES as usize] {
-        let (status, headers, _) = send(
-            &site,
-            activation(
-                "GET",
-                &format!("/api/v1/session/parked?offset={offset}"),
-                Some(&iphone),
-                false,
-                Body::empty(),
-            ),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK);
-        assert_eq!(headers.get(header::CACHE_CONTROL).unwrap(), "no-store");
         let request = activation(
             "GET",
             &format!("/api/v1/session/parked?offset={offset}"),
-            Some(&iphone),
+            Some(&again),
             false,
             Body::empty(),
         );
         let response = site.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get(header::CACHE_CONTROL).unwrap(),
+            "no-store"
+        );
         fetched.extend(
             axum::body::to_bytes(response.into_body(), usize::MAX)
                 .await
@@ -486,7 +609,7 @@ async fn the_active_browser_parks_before_it_signs_out_and_the_next_one_applies_i
         let mut request = activation(
             "POST",
             "/api/v1/session/parked/ack",
-            Some(&iphone),
+            Some(&again),
             true,
             Body::from(format!(r#"{{"digest":"{digest}"}}"#)),
         );
@@ -507,7 +630,7 @@ async fn the_active_browser_parks_before_it_signs_out_and_the_next_one_applies_i
         activation(
             "GET",
             "/api/v1/session/parked?offset=0",
-            Some(&iphone),
+            Some(&again),
             false,
             Body::empty(),
         ),
@@ -523,6 +646,7 @@ async fn a_sign_in_elsewhere_names_where_it_came_from_by_the_configured_edge() {
     let edge = crate::product_sign_in::PlaceHeaders::parse("cf-ipcity, cf-ipcountry");
     let site = product_site_with(&fixture, edge).await;
     let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
+    let desk = native_takes_the_key(&fixture, &site, &phone).await;
     product_sign_in_from(
         &fixture,
         &site,
@@ -531,7 +655,7 @@ async fn a_sign_in_elsewhere_names_where_it_came_from_by_the_configured_edge() {
         &[("cf-ipcity", "Kyiv"), ("cf-ipcountry", "UA")],
     )
     .await;
-    let asked = state_of(&site, &phone).await;
+    let asked = state_of(&site, &desk).await;
     assert_eq!(asked["state"], "approval_requested");
     assert_eq!(
         asked["request"]["to_label"],
@@ -548,7 +672,7 @@ async fn a_sign_in_elsewhere_names_where_it_came_from_by_the_configured_edge() {
     )
     .await;
     assert_eq!(
-        state_of(&site, &phone).await["request"]["to_place"],
+        state_of(&site, &desk).await["request"]["to_place"],
         "Bila Tserkva"
     );
     // A place Core would not take is dropped; the sign-in still opens.
@@ -566,7 +690,7 @@ async fn a_sign_in_elsewhere_names_where_it_came_from_by_the_configured_edge() {
         "activation_pending"
     );
     assert!(
-        state_of(&site, &phone).await["request"]
+        state_of(&site, &desk).await["request"]
             .get("to_place")
             .is_none()
     );
@@ -577,6 +701,7 @@ async fn without_a_configured_edge_no_header_names_a_place() {
     let fixture = fixture().await;
     let site = product_site(&fixture).await;
     let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
+    let desk = native_takes_the_key(&fixture, &site, &phone).await;
     product_sign_in_from(
         &fixture,
         &site,
@@ -585,7 +710,7 @@ async fn without_a_configured_edge_no_header_names_a_place() {
         &[("cf-ipcity", "Kyiv"), ("cf-ipcountry", "UA")],
     )
     .await;
-    let asked = state_of(&site, &phone).await;
+    let asked = state_of(&site, &desk).await;
     assert_eq!(asked["state"], "approval_requested");
     assert!(asked["request"].get("to_place").is_none(), "{asked}");
 }
