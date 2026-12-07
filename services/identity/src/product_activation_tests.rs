@@ -297,6 +297,15 @@ async fn the_active_client_moves_only_after_a_completed_sync() {
     assert_eq!(value["state"], "upload_required");
     assert_eq!(value["may_act"], false);
 
+    assert_eq!(
+        publish(&site, &phone).await,
+        (StatusCode::CONFLICT, "activation_frozen".to_owned())
+    );
+    assert_eq!(
+        publish(&site, &mac).await,
+        (StatusCode::FORBIDDEN, "session_inactive".to_owned())
+    );
+
     // Two parts: the first is a whole SYNC_PART_BYTES, far over the 1 KiB the
     // other product routes accept.
     let part = usize::try_from(SYNC_PART_BYTES).unwrap();
@@ -323,6 +332,10 @@ async fn the_active_client_moves_only_after_a_completed_sync() {
     assert_eq!(status, StatusCode::OK, "{body}");
     let value: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(value["state"], "handoff_syncing");
+    assert_eq!(
+        publish(&site, &phone).await,
+        (StatusCode::CONFLICT, "activation_frozen".to_owned())
+    );
 
     let state = state_of(&site, &mac).await;
     assert_eq!(state["state"], "activation_syncing");
