@@ -36,6 +36,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: node scripts/check-fog-browser.mjs
       - run: node scripts/check-dock-glass-browser.mjs
+      - run: node scripts/check-procedural-peer.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
