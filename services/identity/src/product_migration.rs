@@ -126,6 +126,11 @@ fn failure(error: &LegacyMigrationError) -> Response {
             "identity_conflict",
             "This aiaiaiai account already has a 0x1 profile. Nothing was changed.",
         ),
+        LegacyMigrationError::ActivationFrozen => (
+            StatusCode::CONFLICT,
+            "activation_frozen",
+            "An approved activation transfer is in progress.",
+        ),
         LegacyMigrationError::InvalidAisProof => (
             StatusCode::UNAUTHORIZED,
             "aiaiaiai_proof_invalid",
