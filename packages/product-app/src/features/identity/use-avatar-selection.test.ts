@@ -4,7 +4,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { forgetAvatarChoices } from "./avatar-wardrobe-store";
+import {
+  forgetAvatarChoices,
+  readAvatarChoice,
+  writeAvatarChoice,
+} from "./avatar-wardrobe-store";
 import {
   useAvatarSelection,
   useCommitAvatarSelection,
@@ -37,15 +41,7 @@ describe("useAvatarSelection", () => {
   // fallback on every subsequent render — that fallback is a default, not an
   // authority, and it must not silently outrank a real choice.
   it("prefers a remembered choice over the default it was handed", () => {
-    const commit = renderHook(() => useCommitAvatarSelection());
-    act(() =>
-      commit.result.current({
-        subject: "avaia",
-        address: "x0skai",
-        selection: { modelId: "kai-study", appearance: {} },
-        modelIsLocal: true,
-      }),
-    );
+    writeAvatarChoice("x0skai", { modelId: "kai-study" });
 
     // The same deterministic default this address would ambiently get is
     // still handed in on every render — the point is that it must lose.
@@ -57,19 +53,8 @@ describe("useAvatarSelection", () => {
   });
 
   it("ignores a stored model this client no longer publishes", () => {
-    const commit = renderHook(() => useCommitAvatarSelection());
-    act(() =>
-      commit.result.current({
-        subject: "avaia",
-        address: "x0skai",
-        selection: {
-          // @ts-expect-error — simulating a model an older client stored.
-          modelId: "retired-study",
-          appearance: {},
-        },
-        modelIsLocal: true,
-      }),
-    );
+    // A model an older client stored.
+    writeAvatarChoice("x0skai", { modelId: "retired-study" });
 
     const { result } = renderHook(() =>
       useAvatarSelection("x0skai", "sky-study"),
@@ -79,15 +64,7 @@ describe("useAvatarSelection", () => {
   });
 
   it("keeps each address's remembered choice separate", () => {
-    const commit = renderHook(() => useCommitAvatarSelection());
-    act(() =>
-      commit.result.current({
-        subject: "avaia",
-        address: "x0skai",
-        selection: { modelId: "kai-study", appearance: {} },
-        modelIsLocal: true,
-      }),
-    );
+    writeAvatarChoice("x0skai", { modelId: "kai-study" });
 
     const { result } = renderHook(() =>
       useAvatarSelection("x0other-ai", "dasha-study"),
@@ -102,10 +79,8 @@ describe("useCommitAvatarSelection", () => {
     const commit = renderHook(() => useCommitAvatarSelection());
     act(() =>
       commit.result.current({
-        subject: "bond",
         address: "0x0sky",
         selection: { modelId: "dasha-study", appearance: {} },
-        modelIsLocal: false,
       }),
     );
 
@@ -117,30 +92,21 @@ describe("useCommitAvatarSelection", () => {
     expect(result.current).toBeUndefined();
   });
 
-  it("switches which body is chosen without losing the choice on a later read", () => {
+  it("keeps a model this device noted earlier, and adds only the outfit", () => {
+    writeAvatarChoice("0x0sky", { modelId: "kai-study" });
     const commit = renderHook(() => useCommitAvatarSelection());
     act(() =>
       commit.result.current({
-        subject: "avaia",
-        address: "x0skai",
-        selection: { modelId: "dasha-v2-study", appearance: {} },
-        modelIsLocal: true,
-      }),
-    );
-    act(() =>
-      commit.result.current({
-        subject: "avaia",
-        address: "x0skai",
-        selection: { modelId: "kai-study", appearance: {} },
-        modelIsLocal: true,
+        address: "0x0sky",
+        selection: {
+          modelId: "dasha-v2-study",
+          appearance: { hair: "hair/loose-long" },
+        },
       }),
     );
 
-    // A later, independent read of the same address — the shape every screen
-    // that draws this Avaia actually does — answers with the newer choice.
-    const { result } = renderHook(() =>
-      useAvatarSelection("x0skai", "sky-study"),
-    );
-    expect(result.current?.modelId).toBe("kai-study");
+    const stored = readAvatarChoice("0x0sky");
+    expect(stored.modelId).toBe("kai-study");
+    expect(stored.appearances?.["dasha-v2-study"]).toBeDefined();
   });
 });

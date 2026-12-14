@@ -27,7 +27,6 @@ function persisted(model: typeof DASHA_2 | "sky-study" = DASHA_2) {
 
 function editor(draft: AvatarDraft, busy = false) {
   return createAvatarEditorViewState({
-    subject: "bond",
     persisted: persisted(),
     draft,
     busy,
@@ -192,7 +191,6 @@ describe("a draft is a draft until it is saved", () => {
 
   it("carries a failure the service reported", () => {
     const state = createAvatarEditorViewState({
-      subject: "bond",
       persisted: persisted(),
       draft: chooseDraftModel(draftFromSelection(persisted()), "kai-study"),
       busy: false,
@@ -204,31 +202,32 @@ describe("a draft is a draft until it is saved", () => {
 
 describe("the settings field", () => {
   it("names the body and offers to change it", () => {
-    const field = createAvatarFieldViewState("bond", persisted());
+    const field = createAvatarFieldViewState(persisted());
     expect(field.label).toBe("3D model");
     expect(field.modelName).toBe("Dasha 2.0");
     expect(field.openLabel).toContain("Dasha 2.0");
     expect(field.editable).toBe(true);
   });
 
-  it("says whose body it is", () => {
-    expect(
-      createAvatarFieldViewState("avaia", persisted()).openLabel,
-    ).toContain("Avaia");
+  it("speaks of the Bond's own body, never an Avaia's", () => {
+    expect(createAvatarFieldViewState(persisted()).openLabel).toBe(
+      "Change your 3D model — currently Dasha 2.0",
+    );
+    expect(createAvatarFieldViewState(undefined).openLabel).toBe(
+      "Choose your 3D model",
+    );
   });
 
   it("stands a still in only while the still shows this very outfit", () => {
-    expect(createAvatarFieldViewState("bond", persisted()).showStill).toBe(
-      true,
-    );
+    expect(createAvatarFieldViewState(persisted()).showStill).toBe(true);
     const changed = draftSelection(
       equipInDraft(draftFromSelection(persisted()), "hair/loose-long"),
     );
-    expect(createAvatarFieldViewState("bond", changed).showStill).toBe(false);
+    expect(createAvatarFieldViewState(changed).showStill).toBe(false);
   });
 
   it("shows a sculpted study from its own still", () => {
-    const field = createAvatarFieldViewState("bond", persisted("sky-study"));
+    const field = createAvatarFieldViewState(persisted("sky-study"));
     expect(field.showStill).toBe(true);
     expect(field.stillUrl).toBe("/avatars/0.1.0/sky-study.png");
     expect(field.editable).toBe(false);
