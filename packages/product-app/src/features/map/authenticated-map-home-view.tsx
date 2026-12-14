@@ -2923,12 +2923,7 @@ export function AuthenticatedMapHomeView({
       }
     }
 
-    commitAvatar({
-      subject: "bond",
-      address: pubDress,
-      selection,
-      modelIsLocal: false,
-    });
+    commitAvatar({ address: pubDress, selection });
     closeAvatarEditor();
   }
 
@@ -4260,8 +4255,7 @@ export function AuthenticatedMapHomeView({
                           ? undefined
                           : translateCopy(
                               t,
-                              createAvatarFieldViewState("bond", bondAvatar)
-                                .modelName,
+                              createAvatarFieldViewState(bondAvatar).modelName,
                             )
                       }
                       providers={
@@ -4461,10 +4455,7 @@ export function AuthenticatedMapHomeView({
                       {avatarChoice === undefined ? null : (
                         <div className="avatar-choice">
                           <AvatarModelField
-                            state={createAvatarFieldViewState(
-                              "bond",
-                              bondAvatar,
-                            )}
+                            state={createAvatarFieldViewState(bondAvatar)}
                             onOpen={() => openAvatarEditor()}
                           />
                           <p className="profile-edit__note">
@@ -4924,7 +4915,6 @@ export function AuthenticatedMapHomeView({
                   {activeDetail === "avatar" && avatarDraft !== undefined ? (
                     <AvatarEditorView
                       state={createAvatarEditorViewState({
-                        subject: detailState?.subject ?? "bond",
                         ...(bondAvatar === undefined
                           ? {}
                           : { persisted: bondAvatar }),

@@ -25,7 +25,10 @@ import {
   avatarWardrobeThumbnailUrl,
 } from "@nilx-one/map-contract";
 
-/** Whose body is being edited. An Avaia never wears its Bond's own study. */
+/**
+ * Whose identity a detail screen is about. Only the Bond's body is edited
+ * here: an Avaia wears its own chassis, chosen on its own screen.
+ */
 export type AvatarSubject = "bond" | "avaia";
 
 /**
@@ -136,7 +139,6 @@ export interface WardrobeSectionViewState {
 }
 
 export interface AvatarEditorViewState {
-  readonly subject: AvatarSubject;
   readonly selected: AvatarModel;
   readonly selectedName: string;
   readonly models: readonly AvatarModelOptionViewState[];
@@ -166,10 +168,9 @@ const SLOT_LABELS: Readonly<Record<AvatarSlot, string>> = {
 };
 
 export interface AvatarEditorInput {
-  readonly subject: AvatarSubject;
   /**
    * What is saved right now, which Cancel returns to. Absent while this
-   * subject has chosen no body at all — an identity that chose nothing is not
+   * Bond has chosen no body at all — an identity that chose nothing is not
    * the same as one wearing the default, and the editor says so by having
    * something to save from the first choice.
    */
@@ -227,7 +228,6 @@ export function createAvatarEditorViewState(
   });
 
   return {
-    subject: input.subject,
     selected: selection.modelId,
     selectedName: model.name,
     models: AVATAR_CATALOG.map((entry) => ({
@@ -269,10 +269,8 @@ export interface AvatarFieldViewState {
 }
 
 export function createAvatarFieldViewState(
-  subject: AvatarSubject,
   selection: AvatarSelection | undefined,
 ): AvatarFieldViewState {
-  const whose = subject === "bond" ? "your" : "this Avaia's";
   if (selection === undefined) {
     return {
       label: "3D model",
@@ -281,7 +279,7 @@ export function createAvatarFieldViewState(
       showStill: false,
       editable: false,
       unchosen: true,
-      openLabel: `Choose ${whose} 3D model`,
+      openLabel: "Choose your 3D model",
     };
   }
   const model = avatarModelDefinition(selection.modelId);
@@ -298,6 +296,6 @@ export function createAvatarFieldViewState(
     showStill: scene.stillShowsThisAppearance,
     editable: model.editable,
     unchosen: false,
-    openLabel: `Change ${whose} 3D model — currently ${model.name}`,
+    openLabel: `Change your 3D model — currently ${model.name}`,
   };
 }
