@@ -81,6 +81,7 @@ fn avaia_router_with_product(
             post(write_owned_avaia_location),
         )
         .route("/api/v1/identity/avaia/travel", post(bring_owned_avaia))
+        .route("/api/v1/identity/avaia/avatar", post(choose_owned_avaia_avatar_model))
         .layer(DefaultBodyLimit::max(MAX_REQUEST_BYTES))
         .with_state(state)
 }
@@ -126,7 +127,11 @@ async fn read_owned_avaia(State(state): State<ApiState>, headers: HeaderMap) -> 
             return unavailable();
         }
     };
-    let mut projection = avaia_identity_projection(profile, location);
+    let avatar_model = match owned_avaia_avatar_model(&state, &owner).await {
+        Ok(value) => value,
+        Err(()) => return unavailable(),
+    };
+    let mut projection = avaia_identity_projection(profile, location, avatar_model);
     projection.can_travel = Some(can_travel);
     let mut response = no_store_json(StatusCode::OK, projection);
     if let Some(cookie) = cookie {
@@ -201,7 +206,14 @@ async fn create_or_update_owned_avaia_response(
                     return unavailable();
                 }
             };
-            no_store_json(StatusCode::OK, avaia_identity_projection(profile, location))
+            let avatar_model = match owned_avaia_avatar_model(state, &owner).await {
+                Ok(value) => value,
+                Err(()) => return unavailable(),
+            };
+            no_store_json(
+                StatusCode::OK,
+                avaia_identity_projection(profile, location, avatar_model),
+            )
         }
         Ok(crate::AvaiaUpdateOutcome::AvaiaUnavailable) => no_store_error(
             StatusCode::CONFLICT,
@@ -233,6 +245,10 @@ struct AvaiaIdentityProjection {
     owner_pub_dress: String,
     configuration_state: &'static str,
     model_ref: Option<String>,
+    /// The chassis the owner chose for this Avaia. Absent while none was
+    /// chosen: clients then draw the bare chassis.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avatar_model: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     can_travel: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -248,12 +264,14 @@ struct AvaiaLocationProjection {
 fn avaia_identity_projection(
     profile: crate::AvaiaIdentityRecord,
     location: Option<crate::AvaiaLocation>,
+    avatar_model: Option<String>,
 ) -> AvaiaIdentityProjection {
     AvaiaIdentityProjection {
         pub_dress: profile.pub_dress,
         owner_pub_dress: profile.owner_pub_dress,
         configuration_state: profile.configuration_state.as_str(),
         model_ref: None,
+        avatar_model,
         can_travel: None,
         location: location.map(|location| AvaiaLocationProjection {
             coordinate: location.coordinate,
@@ -348,10 +366,14 @@ async fn write_owned_avaia_location_response(
         return unavailable();
     }
 
+    let avatar_model = match owned_avaia_avatar_model(state, &owner).await {
+        Ok(value) => value,
+        Err(()) => return unavailable(),
+    };
     match state.repository.owned_avaia_identity(&owner).await {
         Ok(Some(profile)) => no_store_json(
             StatusCode::OK,
-            avaia_identity_projection(profile, Some(location)),
+            avaia_identity_projection(profile, Some(location), avatar_model),
         ),
         Ok(None) => no_store_error(
             StatusCode::CONFLICT,
@@ -434,7 +456,11 @@ async fn bring_owned_avaia_response(
                     return unavailable();
                 }
             };
-            let mut projection = avaia_identity_projection(profile, location);
+            let avatar_model = match owned_avaia_avatar_model(state, &owner).await {
+                Ok(value) => value,
+                Err(()) => return unavailable(),
+            };
+            let mut projection = avaia_identity_projection(profile, location, avatar_model);
             projection.can_travel = Some(true);
             no_store_json(StatusCode::OK, projection)
         }
@@ -453,6 +479,119 @@ async fn bring_owned_avaia_response(
             unavailable()
         }
     }
+}
+
+/// The chassis the owned Avaia wears, as stored; `None` while none was chosen.
+/// A failed read is logged here; the caller answers it as unavailable.
+async fn owned_avaia_avatar_model(state: &ApiState, owner: &PubDress) -> Result<Option<String>, ()> {
+    state
+        .repository
+        .avaia_avatar_model(owner.as_str())
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "owned Avaia avatar model lookup failed");
+        })
+}
+
+/// The Avaia chassis. An Avaia is never drawn from a human study, and a Bond
+/// never from the chassis: Core's schema refuses either crossing as well.
+const AVAIA_AVATAR_MODELS: [&str; 2] = ["avaia", "avaia-cleaner"];
+
+async fn choose_owned_avaia_avatar_model(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    Json(request): Json<AvatarModelRequest>,
+) -> Response {
+    if let Some(response) = reject_missing_csrf(&headers) {
+        return response;
+    }
+    let now = match now(&state) {
+        Ok(value) => value,
+        Err(_) => return unavailable(),
+    };
+    let (identity, active, _token_hash, cookie) =
+        match authenticated_bond(&state, &headers, now).await {
+            Ok(value) => value,
+            Err(error) => return error.into_response(),
+        };
+    if !active {
+        return with_session_cookie(session_inactive(), cookie);
+    }
+    let mut response =
+        choose_owned_avaia_avatar_model_response(&state, identity, request, now).await;
+    if let Some(cookie) = cookie {
+        append_cookie(&mut response, cookie);
+    }
+    response
+}
+
+async fn choose_owned_avaia_avatar_model_response(
+    state: &ApiState,
+    identity: IdentityRecord,
+    request: AvatarModelRequest,
+    now: u64,
+) -> Response {
+    let Ok(owner) = PubDress::from_str(&identity.pub_dress) else {
+        tracing::error!("stored human pub_dress is invalid");
+        return unavailable();
+    };
+    if let Err(retry_after) = state
+        .limiter
+        .consume(format!("avaia-avatar-model:{}", owner.as_str()), now, 30, 3600)
+        .and_then(|_| state.limiter.consume("avaia-avatar-model:global", now, 2_000, 3600))
+    {
+        return rate_limited(retry_after);
+    }
+    if !AVAIA_AVATAR_MODELS.contains(&request.model.as_str()) {
+        return no_store_error(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "unknown_avatar_model",
+            "That Avaia chassis is not published.",
+        );
+    }
+    match state
+        .repository
+        .set_avaia_avatar_model(owner.as_str(), &request.model)
+        .await
+    {
+        Ok(true) => {}
+        Ok(false) => {
+            return no_store_error(
+                StatusCode::CONFLICT,
+                "avaia_unavailable",
+                "Create the Avaia before choosing its chassis.",
+            );
+        }
+        Err(error) => {
+            tracing::error!(%error, "owned Avaia avatar model update failed");
+            return unavailable();
+        }
+    }
+    let profile = match state.repository.owned_avaia_identity(&owner).await {
+        Ok(Some(value)) => value,
+        Ok(None) => {
+            return no_store_error(
+                StatusCode::CONFLICT,
+                "avaia_unavailable",
+                "Create the Avaia before choosing its chassis.",
+            );
+        }
+        Err(error) => {
+            tracing::error!(%error, "owned Avaia profile lookup failed");
+            return unavailable();
+        }
+    };
+    let location = match state.repository.read_avaia_location(&owner).await {
+        Ok(value) => value,
+        Err(error) => {
+            tracing::error!(%error, "owned Avaia location lookup failed");
+            return unavailable();
+        }
+    };
+    no_store_json(
+        StatusCode::OK,
+        avaia_identity_projection(profile, location, Some(request.model)),
+    )
 }
 
 #[cfg(test)]
@@ -670,5 +809,83 @@ mod avaia_lifecycle_api_tests {
         let body = json(replay).await;
         assert_eq!(body["pub_dress"], "x1newai");
         assert_eq!(body["configuration_state"], "configured");
+    }
+
+    #[tokio::test]
+    async fn the_owner_chooses_its_avaias_chassis_and_reads_it_back() {
+        let (app, auth) = app(8904, "0x1sky").await;
+        let choose = |credential: (axum::http::HeaderName, String), model: &str| {
+            Request::post("/api/v1/identity/avaia/avatar")
+                .header(credential.0, credential.1)
+                .header("x-0x1-csrf", "1")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(r#"{{"model":"{model}"}}"#)))
+                .expect("request")
+        };
+
+        // Nothing to dress before the Avaia exists.
+        let missing = app
+            .clone()
+            .oneshot(choose((AUTHORIZATION, format!("tma {auth}")), "avaia-cleaner"))
+            .await
+            .expect("response");
+        assert_eq!(missing.status(), StatusCode::CONFLICT);
+        let cookie = missing
+            .headers()
+            .get(SET_COOKIE)
+            .expect("a session cookie is set on first authentication")
+            .to_str()
+            .expect("cookie header is valid UTF-8")
+            .split(';')
+            .next()
+            .expect("cookie has a name=value pair")
+            .to_owned();
+        assert_eq!(json(missing).await["error"]["code"], "avaia_unavailable");
+
+        let created = app
+            .clone()
+            .oneshot(
+                Request::post("/api/v1/identity/avaia")
+                    .header(COOKIE, cookie.clone())
+                    .header("x-0x1-csrf", "1")
+                    .header("content-type", "application/json")
+                    .body(Body::from(r#"{"pub_dress":"x1skai"}"#))
+                    .expect("request"),
+            )
+            .await
+            .expect("response");
+        assert_eq!(created.status(), StatusCode::OK);
+        assert!(json(created).await.get("avatar_model").is_none());
+
+        // A human study is not the Avaia's to wear.
+        let human = app
+            .clone()
+            .oneshot(choose((COOKIE, cookie.clone()), "sky-study"))
+            .await
+            .expect("response");
+        assert_eq!(human.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(json(human).await["error"]["code"], "unknown_avatar_model");
+
+        let chosen = app
+            .clone()
+            .oneshot(choose((COOKIE, cookie.clone()), "avaia-cleaner"))
+            .await
+            .expect("response");
+        assert_eq!(chosen.status(), StatusCode::OK);
+        let body = json(chosen).await;
+        assert_eq!(body["pub_dress"], "x1skai");
+        assert_eq!(body["avatar_model"], "avaia-cleaner");
+
+        let read = app
+            .oneshot(
+                Request::get("/api/v1/identity/avaia")
+                    .header(COOKIE, cookie)
+                    .body(Body::empty())
+                    .expect("request"),
+            )
+            .await
+            .expect("response");
+        assert_eq!(read.status(), StatusCode::OK);
+        assert_eq!(json(read).await["avatar_model"], "avaia-cleaner");
     }
 }

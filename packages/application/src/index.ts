@@ -71,6 +71,7 @@ export {
   PublishAvaiaLocation,
   ReadAvaiaProfile,
   UpdateAvaiaProfile,
+  type AvaiaAvatarModelResult,
   type AvaiaConfigurationState,
   type AvaiaLocationProjection,
   type AvaiaLocationPublishRejection,

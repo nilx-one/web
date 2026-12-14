@@ -24,6 +24,19 @@ function input(overrides: Partial<AvaiaSetupInput> = {}): AvaiaSetupInput {
 }
 
 describe("Avaia setup surface", () => {
+  it("carries the chassis the service keeps, and none it does not", () => {
+    expect(createAvaiaSetupViewState(input()).avatarModel).toBeUndefined();
+    const dressed = createAvaiaSetupViewState(
+      input({
+        load: {
+          kind: "available",
+          profile: { ...profile, avatarModel: "avaia-cleaner" },
+        },
+      }),
+    );
+    expect(dressed.avatarModel).toBe("avaia-cleaner");
+  });
+
   it("forwards only explicit server travel revisions to the world", () => {
     const original = createAvaiaSetupViewState(input());
     expect(original.travelArrival).toBeUndefined();

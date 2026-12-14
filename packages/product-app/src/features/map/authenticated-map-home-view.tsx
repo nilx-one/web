@@ -53,6 +53,7 @@ import {
   avatarPreviewUrl,
   resolveAvaiaModel,
   mapDistanceMeters,
+  type AvaiaModelId,
   type AvatarHandle,
   type AvatarModelId,
   type MapDimension,
@@ -510,6 +511,11 @@ export interface AuthenticatedMapHomeViewProps {
   readonly onBringAvaia?: (
     position: MapPointSelection,
   ) => Promise<AvaiaTravelResult>;
+  /**
+   * Keeps the chosen chassis with the Avaia's identity, so every device and
+   * the public Bond draw the same one. Absent where the service cannot.
+   */
+  readonly onAvaiaAvatarModel?: (model: AvaiaModelId) => void;
   /**
    * Saves the whole address and answers with what the service stored. The
    * answer is what closes the screen, so a return to the world is never a guess
@@ -1037,6 +1043,7 @@ export function AuthenticatedMapHomeView({
   onAvaiaSetupChange,
   onAvaiaSetupSubmit,
   onBringAvaia,
+  onAvaiaAvatarModel,
   avatarChoice,
   onAvatarChoice,
   onSlugChange,
@@ -1426,7 +1433,11 @@ export function AuthenticatedMapHomeView({
   // resolved differently on different screens.
   const bondAvatar = useAvatarSelection(pubDress, avatarChoice?.rendered);
   const storedAvaia = useAvatarChoice(avaiaAddress);
-  const avaiaModel = resolveAvaiaModel(storedAvaia.modelId);
+  // The service keeps the chassis; this device's note stands in only until it
+  // has answered, or where it keeps none.
+  const avaiaModel = resolveAvaiaModel(
+    avaiaSetup?.avatarModel ?? storedAvaia.modelId,
+  );
   const wheelStudy = wheel === "bond" ? bondAvatar?.modelId : avaiaModel;
   // The card names whoever is driving, not the Bond regardless of the wheel —
   // the observation is drawn at this device's own position either way, but
@@ -4773,14 +4784,16 @@ export function AuthenticatedMapHomeView({
                             {t("dock.threeDModel")}
                             <select
                               value={avaiaModel}
-                              onChange={(event) =>
+                              onChange={(event) => {
+                                const model = resolveAvaiaModel(
+                                  event.target.value,
+                                );
                                 writeAvatarChoice(avaiaAddress, {
                                   ...storedAvaia,
-                                  modelId: resolveAvaiaModel(
-                                    event.target.value,
-                                  ),
-                                })
-                              }
+                                  modelId: model,
+                                });
+                                onAvaiaAvatarModel?.(model);
+                              }}
                             >
                               <option value="avaia">Avaia</option>
                               <option value="avaia-cleaner">

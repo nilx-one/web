@@ -79,6 +79,8 @@ export interface AvaiaSetupViewState {
     };
     readonly revision: string;
   };
+  /** The chassis the service keeps for this Avaia; absent while none. */
+  readonly avatarModel?: string;
   readonly configurationLabel: string;
   /** Contract-owned address text rendered outside the editable control. */
   readonly prefix: string;
@@ -189,6 +191,9 @@ export function createAvaiaSetupViewState(
             revision: profile.location.travelRevision,
           },
         }),
+    ...(profile?.avatarModel === undefined
+      ? {}
+      : { avatarModel: profile.avatarModel }),
     configurationLabel: configurationLabel(profile?.configurationState),
     prefix: storedParts?.prefix ?? "",
     suffix: AVAIA_ADDRESS_SUFFIX,
