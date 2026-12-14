@@ -39,6 +39,11 @@ export interface AvaiaProfileProjection {
   readonly canTravel?: boolean;
   /** Absent while the owner has not published a location for this Avaia. */
   readonly location?: AvaiaLocationProjection;
+  /**
+   * The chassis the owner chose, as the service stores it. Absent while none
+   * was chosen; the renderer resolves it, so an unknown value is never drawn.
+   */
+  readonly avatarModel?: string;
 }
 
 export type AvaiaProfileReadResult =
@@ -80,6 +85,19 @@ export type AvaiaTravelResult =
     }
   | { kind: "service-unavailable" };
 
+/** The owner choosing which chassis its Avaia is drawn from. */
+export type AvaiaAvatarModelResult =
+  | { kind: "chosen"; profile: AvaiaProfileProjection }
+  | {
+      kind: "rejected";
+      reason:
+        | "authentication-required"
+        | "avaia-unavailable"
+        | "unknown-model"
+        | "rate-limited";
+    }
+  | { kind: "service-unavailable" };
+
 /**
  * The Avaia profile capability, kept apart from `IdentityAccessPort` so a host
  * that has not reached contract 8 stays a valid identity client instead of
@@ -94,6 +112,8 @@ export interface AvaiaProfileAccessPort {
   ): Promise<AvaiaLocationPublishResult>;
   /** Optional for older clients, never inferred from the pub_dress prefix. */
   travelAvaiaToBond?(position: WorldPosition): Promise<AvaiaTravelResult>;
+  /** Optional for hosts whose service does not keep the Avaia's chassis yet. */
+  chooseAvaiaAvatarModel?(model: string): Promise<AvaiaAvatarModelResult>;
 }
 
 /** Whether an identity client also answers for the Avaia profile. */
