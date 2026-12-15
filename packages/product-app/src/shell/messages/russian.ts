@@ -623,9 +623,7 @@ export const RU_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "avatar.field.notChosen": "Не выбрано",
   "avatar.field.noBody": "тело не появится, пока вы его не выберете",
   "avatar.field.chooseYours": "Выбрать свою 3D-модель",
-  "avatar.field.chooseAvaia": "Выбрать 3D-модель этой Avaia",
   "avatar.field.changeYours": "Изменить свою 3D-модель — сейчас {name}",
-  "avatar.field.changeAvaia": "Изменить 3D-модель этой Avaia — сейчас {name}",
   "avatar.error.signIn": "Войдите снова, чтобы изменить это.",
   "avatar.error.unknownModel": "Это исследование не опубликовано.",
   "avatar.error.tooManyChanges":

@@ -10,7 +10,6 @@ import {
 } from "@nilx-one/application";
 import { useCallback, useMemo } from "react";
 
-import type { AvatarSubject } from "./avatar-editor-view-model";
 import {
   readAvatarChoice,
   useAvatarChoice,
@@ -56,11 +55,8 @@ export function useAvatarSelection(
 }
 
 export interface AvatarCommit {
-  readonly subject: AvatarSubject;
   readonly address: string;
   readonly selection: AvatarSelection;
-  /** True where the model itself is this device's to remember. */
-  readonly modelIsLocal: boolean;
 }
 
 /**
@@ -72,7 +68,7 @@ export interface AvatarCommit {
  * it followed them.
  */
 export function useCommitAvatarSelection(): (commit: AvatarCommit) => void {
-  return useCallback(({ address, selection, modelIsLocal }: AvatarCommit) => {
+  return useCallback(({ address, selection }: AvatarCommit) => {
     const previous = readAvatarChoice(address);
     const appearance = serializeAvatarAppearance(selection.appearance);
     // What the other studies were wearing is left exactly as it was: choosing
@@ -80,12 +76,10 @@ export function useCommitAvatarSelection(): (commit: AvatarCommit) => void {
     const appearances = { ...previous.appearances };
     if (appearance === "{}") delete appearances[selection.modelId];
     else appearances[selection.modelId] = appearance;
+    // The body itself is the service's; a model this device noted earlier is
+    // left as it was, never replaced from here.
     writeAvatarChoice(address, {
-      ...(modelIsLocal
-        ? { modelId: selection.modelId }
-        : previous.modelId === undefined
-          ? {}
-          : { modelId: previous.modelId }),
+      ...(previous.modelId === undefined ? {} : { modelId: previous.modelId }),
       ...(Object.keys(appearances).length === 0 ? {} : { appearances }),
     });
   }, []);

@@ -132,9 +132,17 @@ async fn read_public_identity(State(state): State<PublicApiState>, headers: Head
                                 return unavailable();
                             }
                         };
+                    let avatar_model =
+                        match state.repository.avaia_avatar_model(owner.as_str()).await {
+                            Ok(value) => value.unwrap_or_else(|| "avaia".to_owned()),
+                            Err(error) => {
+                                tracing::error!(%error, "public Avaia chassis lookup failed");
+                                return unavailable();
+                            }
+                        };
                     Some(PublicAvaiaProjection {
                         pub_dress: avaia_pub_dress.clone(),
-                        avatar_model: "avaia",
+                        avatar_model,
                         configuration_state,
                         location: location.map(|location| PublicAvaiaLocation {
                             coordinate: location.coordinate,
@@ -387,8 +395,8 @@ struct PublicExperience {
 #[derive(Debug, Serialize)]
 struct PublicAvaiaProjection {
     pub_dress: String,
-    // Outfits are device-local. The public identity exposes the shared chassis.
-    avatar_model: &'static str,
+    // The chassis its owner chose; the bare one while nothing was chosen.
+    avatar_model: String,
     configuration_state: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     location: Option<PublicAvaiaLocation>,
@@ -595,6 +603,7 @@ mod tests {
             .await
             .expect("publish Avaia location");
 
+        let repository_handle = repository.clone();
         let response = router(repository)
             .oneshot(
                 Request::get("/api/v1/identity/public")
@@ -609,6 +618,28 @@ mod tests {
         assert_eq!(body["pub_dress"], "0x1sky");
         assert_eq!(body["avaia"]["pub_dress"], "x1skai");
         assert_eq!(body["avaia"]["avatar_model"], "avaia");
+
+        // Once its owner chooses a chassis, the public Bond draws that one.
+        assert!(
+            repository_handle
+                .set_avaia_avatar_model(address.as_str(), "avaia-cleaner")
+                .await
+                .expect("choose the Avaia's chassis")
+        );
+        let response = router(repository_handle)
+            .oneshot(
+                Request::get("/api/v1/identity/public")
+                    .header("host", "0x1sky.nilx.one")
+                    .body(Body::empty())
+                    .expect("request"),
+            )
+            .await
+            .expect("response");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            json(response).await["avaia"]["avatar_model"],
+            "avaia-cleaner"
+        );
         assert_eq!(
             body["avaia"]["location"]["coordinate"]["longitude_e7"],
             "305234000"

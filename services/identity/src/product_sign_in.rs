@@ -570,7 +570,7 @@ async fn publish_experience(
     match sign_in
         .service
         .repository()
-        .publish_experience_carry(&owner, request.bond_xp, request.avaia_xp)
+        .publish_experience_carry(&owner, request.bond_xp, request.avaia_xp, now)
         .await
     {
         Ok(profile) => profile_response(&profile),
@@ -584,6 +584,11 @@ async fn publish_experience(
             StatusCode::FORBIDDEN,
             "session_inactive",
             "This client is not the active one. Ask to play here first.",
+        ),
+        Err(PublicInfoError::ActivationFrozen) => no_store_error(
+            StatusCode::CONFLICT,
+            "activation_frozen",
+            "An approved activation transfer is in progress.",
         ),
         Err(_) => unavailable(),
     }
