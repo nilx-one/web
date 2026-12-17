@@ -51,6 +51,7 @@ export function useCourier(input: {
   useEffect(() => {
     if (!active) forcing?.close();
   }, [active, forcing]);
+  const homeGeneration = useRef(0);
   const generation = useRef(0),
     requesting = useRef(false);
   const latest = useRef(input);
@@ -60,6 +61,7 @@ export function useCourier(input: {
   useEffect(
     () => () => {
       generation.current++;
+      homeGeneration.current++;
     },
     [],
   );
@@ -177,13 +179,31 @@ export function useCourier(input: {
           },
           { motion: "immediate" },
         );
-      start({
-        from:
-          delivery?.avaia ?? latest.current.origin ?? courierPoint(trip.origin),
-        to: courierPoint(trip.destination.coordinate),
-        homeward: true,
-        ...(delivery ? { onDelivered: delivery.arrived } : {}),
-      });
+      const ticket = ++homeGeneration.current;
+      const engine = latest.current.engine;
+      const depart = (ion = false) => {
+        if (ticket !== homeGeneration.current) return;
+        start({
+          ...(ion ? { ion: true } : {}),
+          from:
+            delivery?.avaia ??
+            latest.current.origin ??
+            courierPoint(trip.origin),
+          to: courierPoint(trip.destination.coordinate),
+          homeward: true,
+          ...(delivery ? { onDelivered: delivery.arrived } : {}),
+        });
+      };
+      if (!engine) return depart();
+      // A failed skin lookup must never strand a delivery.
+      void Promise.race([
+        engine
+          .readXpingEngine()
+          .then((result) => result.kind === "read" && result.ion === true),
+        new Promise<boolean>((resolve) =>
+          setTimeout(() => resolve(false), 1500),
+        ),
+      ]).then(depart, () => depart());
     },
     [start],
   );
@@ -202,6 +222,13 @@ export function useCourier(input: {
     const drone = renderer.systemDrone;
     if (!drone || suspended || !offer || flyover.active) return;
     const id = "system:xPing:courier";
+    let ion = false;
+    void latest.current.engine
+      ?.readXpingEngine()
+      .then((result) => {
+        ion = result.kind === "read" && result.ion === true;
+      })
+      .catch(() => undefined);
     let frame: number | undefined;
     const draw = () => {
       const now = Date.now();
@@ -210,6 +237,7 @@ export function useCourier(input: {
         try {
           drone.upsert({
             id,
+            ...(ion ? { kind: "xping-ion" as const } : {}),
             lngLat: [point.longitude, point.latitude],
             bearingDeg: 0,
             phase: (now % 2000) / 2000,

@@ -142,6 +142,8 @@ export interface FlyoverForcing {
 }
 
 export interface FlyoverRequest {
+  /** On the return leg the equipped skin applies without manual controls. */
+  readonly ion?: boolean;
   /** Where the Bond and its Avaia stand. */
   readonly from: MapPointSelection;
   /** The business station the flight goes to. */
@@ -352,7 +354,9 @@ export function useFlyover(
       request.onDock();
     };
 
-    const ion = request.forcing?.ion === true;
+    const ion =
+      request.forcing?.ion === true ||
+      (request.homeward === true && request.ion === true);
     const cruiseSpeed = ion ? FLYOVER_ION_SPEED_MPS : FLYOVER_SPEED_MPS;
     const fly = (route: readonly LonLat[]) => {
       renderer.setRoute?.({ points: route });

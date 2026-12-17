@@ -231,6 +231,16 @@ export function MarketDock({
   const [state, setState] = useState<CatalogState>({ kind: "loading" });
   const [selectedId, setSelectedId] = useState<string>();
   const [ion, setIon] = useState<IonOffer>();
+  useEffect(() => {
+    if (ion?.status !== "pending") return;
+    const timeout = setTimeout(
+      () => {
+        setIon((value) => (value === ion ? { status: "review" } : value));
+      },
+      Math.max(0, Date.parse(ion.expiresAt) - Date.now()),
+    );
+    return () => clearTimeout(timeout);
+  }, [ion]);
   const [ionBusy, setIonBusy] = useState(false);
   const [ionError, setIonError] = useState(false);
   const ionCopy = {
