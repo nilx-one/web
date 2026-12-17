@@ -19,6 +19,7 @@ import {
   flightObstacles,
   FLYOVER_FORCE_SPEED_FACTOR,
   FLYOVER_SPEED_MPS,
+  FLYOVER_ION_SPEED_MPS,
   flightPath,
   flightPoint,
   nearestAlong,
@@ -133,6 +134,7 @@ function around(point: LonLat, meters: number): MapBounds {
  * smoke. Core and the service decide the engine; this only carries it.
  */
 export interface FlyoverForcing {
+  readonly ion?: boolean;
   allowed(): boolean;
   spent(ms: number): void;
   /** The engine's wear now, from 0 to 1. */
@@ -350,6 +352,8 @@ export function useFlyover(
       request.onDock();
     };
 
+    const ion = request.forcing?.ion === true;
+    const cruiseSpeed = ion ? FLYOVER_ION_SPEED_MPS : FLYOVER_SPEED_MPS;
     const fly = (route: readonly LonLat[]) => {
       renderer.setRoute?.({ points: route });
       if (reduced && request.homeward) {
@@ -362,6 +366,7 @@ export function useFlyover(
           renderer.setCamera(routeOverview(route), { motion: "immediate" });
         drone?.upsert({
           id: FLYOVER_DRONE_ID,
+          ...(ion ? { kind: "xping-ion" as const } : {}),
           lngLat: to,
           bearingDeg: 180,
           phase: 0,
@@ -464,6 +469,7 @@ export function useFlyover(
             elapsed,
             now,
             forced,
+            ion,
           );
           current.state = state;
           if (forced) request.forcing?.spent(elapsed);
@@ -516,8 +522,7 @@ export function useFlyover(
               ? state.distance
               : nearestAlong(path, actualLootPoint);
           const speed =
-            FLYOVER_SPEED_MPS *
-            (1 + (FLYOVER_FORCE_SPEED_FACTOR - 1) * state.boost);
+            cruiseSpeed * (1 + (FLYOVER_FORCE_SPEED_FACTOR - 1) * state.boost);
           const shown = visibleFlightLoot(
             path,
             plane,
@@ -621,8 +626,7 @@ export function useFlyover(
         if (state.arrived || now - publishedAt >= 250) {
           publishedAt = now;
           const speed =
-            FLYOVER_SPEED_MPS *
-            (1 + (FLYOVER_FORCE_SPEED_FACTOR - 1) * state.boost);
+            cruiseSpeed * (1 + (FLYOVER_FORCE_SPEED_FACTOR - 1) * state.boost);
           setProgress({
             point: { longitude, latitude },
             remainingMs:
@@ -638,10 +642,10 @@ export function useFlyover(
         try {
           const wear = request.forcing?.wear();
           const speedMps =
-            FLYOVER_SPEED_MPS *
-            (1 + (FLYOVER_FORCE_SPEED_FACTOR - 1) * state.boost);
+            cruiseSpeed * (1 + (FLYOVER_FORCE_SPEED_FACTOR - 1) * state.boost);
           drone?.upsert({
             id: FLYOVER_DRONE_ID,
+            ...(ion ? { kind: "xping-ion" as const } : {}),
             lngLat: [longitude, latitude],
             bearingDeg: state.bearingDeg,
             phase: ((now - started) % 2_000) / 2_000,

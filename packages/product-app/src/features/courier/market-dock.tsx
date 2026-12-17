@@ -105,7 +105,17 @@ export interface EmbeddedMarketOrder {
  * Market's seeds checkout for this visit. The Dock picks a Special SKU and its
  * current price; Identity settles it and the order reports the outcome.
  */
+type IonOffer =
+  | { status: "available" | "paid" | "review" }
+  | {
+      status: "pending";
+      orderId: string;
+      instructions: string;
+      expiresAt: string;
+    };
+
 export interface EmbeddedMarketCheckoutPort {
+  ion?(buy: boolean): Promise<IonOffer>;
   offers(): Promise<readonly EmbeddedMarketOffer[]>;
   order(input: {
     sku: string;
@@ -220,6 +230,61 @@ export function MarketDock({
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<CatalogState>({ kind: "loading" });
   const [selectedId, setSelectedId] = useState<string>();
+  const [ion, setIon] = useState<IonOffer>();
+  const [ionBusy, setIonBusy] = useState(false);
+  const [ionError, setIonError] = useState(false);
+  const ionCopy = {
+    "uk-UA": [
+      "Швидкість +20% · безлімітний форсаж · без диму й поломок",
+      "Оформити за 11.99 USDT",
+      "Перевірити оплату",
+      "Оплату підтверджено. Відкрий xPing у 0x1 і натисни «Перевірити покупку Ion».",
+      "Не плати повторно. Перевір стан замовлення в маркеті.",
+      "Сплатити до",
+    ],
+    "ru-RU": [
+      "Скорость +20% · бесконечный форсаж · без дыма и поломок",
+      "Оформить за 11.99 USDT",
+      "Проверить оплату",
+      "Оплата подтверждена. Открой xPing в 0x1 и нажми «Проверить покупку Ion».",
+      "Не плати повторно. Проверь заказ в маркете.",
+      "Оплатить до",
+    ],
+    en: [
+      "20% faster · unlimited boost · no smoke or breakdowns",
+      "Order for 11.99 USDT",
+      "Check payment",
+      "Payment confirmed. Open xPing in 0x1 and select Check Ion purchase.",
+      "Do not pay again. Check the order with Market.",
+      "Pay by",
+    ],
+  }[locale];
+  useEffect(() => {
+    let live = true;
+    void checkout
+      ?.ion?.(false)
+      .then((value) => {
+        if (live) setIon(value);
+      })
+      .catch(() => {
+        if (live) setIon(undefined);
+      });
+    return () => {
+      live = false;
+    };
+  }, [checkout, retry]);
+  const checkIon = async () => {
+    if (!checkout?.ion || ionBusy) return;
+    setIonBusy(true);
+    setIonError(false);
+    try {
+      setIon(await checkout.ion(ion?.status === "available" && !ionError));
+    } catch {
+      setIonError(true);
+    } finally {
+      setIonBusy(false);
+    }
+  };
   const [offers, setOffers] = useState<readonly EmbeddedMarketOffer[]>([]);
   const [purchase, setPurchase] = useState<PurchaseState>({ kind: "idle" });
   // One key per chosen offer: a retry after a lost reply replays the order.
@@ -329,6 +394,37 @@ export function MarketDock({
         {note !== undefined && <p className="market-dock__notice">{note}</p>}
         <div className="market-dock__body">
           <h2 className="market-dock__category">0x1</h2>
+          {ion && (
+            <section className="market-dock__detail" aria-live="polite">
+              <h3>xPing Ion · 11.99 USDT</h3>
+              <p>{ionCopy[0]}</p>
+              {ion.status === "pending" && !ionError && (
+                <p>
+                  {ion.instructions} · {ion.orderId} · {ionCopy[5]}{" "}
+                  {new Date(ion.expiresAt).toLocaleString(locale)}
+                </p>
+              )}
+              {ion.status === "paid" ? (
+                <p>{ionCopy[3]}</p>
+              ) : (
+                <button
+                  type="button"
+                  className="market-dock__buy"
+                  disabled={busy || ionBusy}
+                  onClick={() => void checkIon()}
+                >
+                  {ionBusy
+                    ? copy.placing
+                    : ion.status === "available" && !ionError
+                      ? ionCopy[1]
+                      : ionCopy[2]}
+                </button>
+              )}
+              {(ionError || ion.status === "review") && (
+                <p role="alert">{ionCopy[4]}</p>
+              )}
+            </section>
+          )}
           {state.kind === "loading" && <p role="status">{copy.loading}</p>}
           {state.kind === "failed" && (
             <div role="alert">
@@ -345,7 +441,7 @@ export function MarketDock({
               </button>
             </div>
           )}
-          {state.kind === "ready" && state.products.length === 0 && (
+          {state.kind === "ready" && state.products.length === 0 && !ion && (
             <p role="status">{copy.empty}</p>
           )}
           {state.kind === "ready" && state.products.length > 0 && (

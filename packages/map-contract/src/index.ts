@@ -907,7 +907,7 @@ export interface AvatarLayerContract {
  * nobody owns: a `street` cargo drone that keeps to the streets, and a small
  * `yard` scout that cuts through courtyards and park paths.
  */
-export type SystemDroneKind = "xping" | "street" | "yard";
+export type SystemDroneKind = "xping" | "xping-ion" | "street" | "yard";
 
 /** xPing is renderer-local presentation and cannot enter the avatar catalogue. */
 export interface SystemDroneHandle {

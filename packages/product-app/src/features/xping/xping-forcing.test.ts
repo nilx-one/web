@@ -36,6 +36,19 @@ function service(answers: XpingEngineResult[]) {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("createXpingForcing", () => {
+  it("holds Ion boost without wearing or reporting the base engine", () => {
+    const port = service([]);
+    const broken = vi.fn();
+    const ion = createXpingForcing(port, { ...read(1000), ion: true }, broken);
+    ion.spent(3_600_000);
+    ion.close();
+    expect(ion.allowed()).toBe(true);
+    expect(ion.energy()).toBe(1);
+    expect(ion.wear()).toBe(0);
+    expect(port.forceXpingEngine).not.toHaveBeenCalled();
+    expect(broken).not.toHaveBeenCalled();
+  });
+
   it("empties as it is held and tells the service a second at a time", async () => {
     const port = service([{ kind: "read", ...read(450) }]);
     const forcing = createXpingForcing(port, read(500), vi.fn());

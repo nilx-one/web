@@ -27,6 +27,8 @@ export interface XpingEngineView {
 }
 
 export interface XpingEngineRead {
+  /** Only Identity can attest ownership. False means owned but not equipped. */
+  readonly ion?: boolean;
   readonly state: XpingEngineState;
   readonly view: XpingEngineView;
   /** The service's clock when it answered. */
@@ -50,6 +52,7 @@ export type XpingEngineResult =
   | { readonly kind: "service-unavailable" };
 
 export interface XpingEngineAccessPort {
+  setIon?(equipped?: boolean): Promise<XpingEngineResult>;
   readXpingEngine(): Promise<XpingEngineResult>;
   /** Reports forcing spent; Core breaks the engine past two seconds on empty. */
   forceXpingEngine(forcedMs: number): Promise<XpingEngineResult>;
@@ -110,6 +113,13 @@ export function parseXpingEngineRead(
       ? body.now_ms
       : undefined;
   if (
+    (body.ion !== undefined && typeof body.ion !== "boolean") ||
+    (body.ion === true &&
+      (body.authority !== "identity" ||
+        energy !== 1000 ||
+        smoke !== 0 ||
+        engine.broken !== false ||
+        repair !== 0)) ||
     stateEnergy === undefined ||
     atMs === undefined ||
     (state.empty_forced_ms !== undefined &&
@@ -126,6 +136,7 @@ export function parseXpingEngineRead(
   )
     return undefined;
   return {
+    ...(typeof body.ion === "boolean" ? { ion: body.ion } : {}),
     state: {
       energy_permille: stateEnergy,
       at_ms: state.at_ms as string,

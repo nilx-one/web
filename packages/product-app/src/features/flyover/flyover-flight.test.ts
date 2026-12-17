@@ -82,6 +82,15 @@ function fly(
   return state;
 }
 
+it("only increases cruise speed with Ion selected", () => {
+  const state = startFlight(north);
+  const scan = scanAhead(north, 0, []);
+  expect(stepFlight(north, state, scan, 1000, 1000).distance).toBeCloseTo(30);
+  expect(
+    stepFlight(north, state, scan, 1000, 1000, false, true).distance,
+  ).toBeCloseTo(36);
+});
+
 describe("the flight path", () => {
   it("rounds corners, keeps both ends and measures its length", () => {
     const path = flightPath([

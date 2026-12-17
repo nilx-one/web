@@ -1828,6 +1828,15 @@ class IdentityHttpAdapter
     }
   }
 
+  public async setIon(equipped?: boolean): Promise<XpingEngineResult> {
+    return this.xpingEngine(
+      "POST",
+      equipped === undefined
+        ? { op: "claim_ion" }
+        : { op: "equip_ion", equipped },
+    );
+  }
+
   public async readXpingEngine(): Promise<XpingEngineResult> {
     return this.xpingEngine("GET");
   }

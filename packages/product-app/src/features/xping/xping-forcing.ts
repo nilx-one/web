@@ -35,6 +35,18 @@ export function createXpingForcing(
   read: XpingEngineRead,
   onBroken: () => void,
 ): XpingForcing {
+  if (read.ion === true) {
+    return {
+      ion: true,
+      allowed: () => true,
+      spent: () => undefined,
+      wear: () => 0,
+      energy: () => 1,
+      broken: () => false,
+      subscribe: () => () => undefined,
+      close: () => undefined,
+    };
+  }
   let energyMs = (read.view.energyPermille * XPING_FORCE_FULL_MS) / 1000;
   let marginMs = read.view.emptyMarginMs;
   let broken = read.view.broken;

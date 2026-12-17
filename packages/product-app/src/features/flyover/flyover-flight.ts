@@ -20,6 +20,7 @@ import type { LonLat } from "@nilx-one/walk-graph";
 
 /** Ground speed along the route. */
 export const FLYOVER_SPEED_MPS = 30;
+export const FLYOVER_ION_SPEED_MPS = 36;
 /** Distance between two lanes, about a street's width. */
 export const FLYOVER_LANE_METERS = 14;
 /** Lanes either side of the route; steering never goes further. */
@@ -425,6 +426,7 @@ export function stepFlight(
   elapsedMs: number,
   nowMs: number,
   forcing = false,
+  ion = false,
 ): FlightState {
   if (state.arrived) return state;
   const steering = nowMs - state.steeredAt < FLYOVER_STEER_HOLD_MS;
@@ -447,7 +449,8 @@ export function stepFlight(
     const ramp = (seconds * 1000) / FLYOVER_FORCE_RAMP_MS;
     boost = forcing ? Math.min(1, boost + ramp) : Math.max(0, boost - ramp);
     const speed =
-      FLYOVER_SPEED_MPS * (1 + (FLYOVER_FORCE_SPEED_FACTOR - 1) * boost);
+      (ion ? FLYOVER_ION_SPEED_MPS : FLYOVER_SPEED_MPS) *
+      (1 + (FLYOVER_FORCE_SPEED_FACTOR - 1) * boost);
     const targetHeight =
       cruise * (1 + (FLYOVER_FORCE_HEIGHT_FACTOR - 1) * boost);
     [height, climbSpeed] = spring(
