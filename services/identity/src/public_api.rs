@@ -589,7 +589,7 @@ mod tests {
             .await
             .expect("explicit Avaia creation");
         let chosen = repository
-            .set_avatar_model(address.as_str(), "sky-study")
+            .set_avatar_model(address.as_str(), "adam-study")
             .await
             .expect("choose the Bond's human study");
         assert!(chosen);

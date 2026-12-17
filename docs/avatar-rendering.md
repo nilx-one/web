@@ -90,7 +90,7 @@ buffers use seven decimal places and canonical positive zero to remove
 CPU/libm rounding noise. Neither hair nor cloth simulation is implemented:
 hair follows the head and a skirt follows the thighs.
 
-Identity contract migration 0048 (Core) replaces the persisted catalog with
+Identity contract migration 0049 (Core) replaces the persisted catalog with
 `eva-study`, `adam-study` and `kai-study`, carrying every stored choice
 across: Sky becomes Adam, both Dashas become Eva, Kai stays Kai.
 
