@@ -127,9 +127,9 @@ jobs:
           test "$PARTNER_LOOKUP_TOKEN" != "$NILX_BROWSER_HANDOFF_TOKEN" || { echo "::error::Partner read token must differ from the issuer handoff token." >&2; exit 1; }
           # The envelope carries exactly the names nilxone-identity's contract lists under
           # delivery.envelope (aiaiaiai-org/infra docs/automatic-delivery.md).
-          # Reviewed placement on infra master, owner retirement decision 2026-11-26.
+          # Reviewed placement on infra master (placement.target edge-dev-1, 2026-12-17).
           # Reject drift rather than silently encrypting to a new recipient.
-          infra_revision=3702f27607fd9d0695e07bcf588d332ed390c3bf
+          infra_revision=23f83ca319b20858892fb326dcb2a7eb6c107160
           verified_contract() {
             local path="$1" pinned current
             pinned="$(curl -fsSL "https://raw.githubusercontent.com/aiaiaiai-org/infra/$infra_revision/contracts/$path")" || return 1
