@@ -365,6 +365,7 @@ export function createAvatarLayer(
 
   function buildDrone(kind: SystemDroneKind | undefined): DroneModel {
     if (kind === undefined || kind === "xping") return createPingModel();
+    if (kind === "xping-ion") return createPingModel("ion");
     ambientKit ??= createAmbientDroneKit();
     return ambientKit.build(kind);
   }

@@ -22,7 +22,29 @@ export function XpingSection({
 }: {
   readonly engine: XpingEngineState;
 }) {
-  const { t } = useLocalization();
+  const { t, resolved } = useLocalization();
+  const copy = {
+    "uk-UA": {
+      claim: "Перевірити покупку Ion",
+      equip: "Увімкнути Ion",
+      restore: "Повернути звичайний xPing",
+      error:
+        "Не вдалося підтвердити зміну. Перевір оплату в 0xda-market або повтори спробу.",
+    },
+    "ru-RU": {
+      claim: "Проверить покупку Ion",
+      equip: "Включить Ion",
+      restore: "Вернуть обычный xPing",
+      error:
+        "Не удалось подтвердить изменение. Проверь оплату в 0xda-market или повтори попытку.",
+    },
+    en: {
+      claim: "Check Ion purchase",
+      equip: "Equip Ion",
+      restore: "Use original xPing",
+      error: "Change not confirmed. Check payment in 0xda-market or try again.",
+    },
+  }[resolved];
   const read = engine.read;
   // The service's clock moves on with the device's between reads.
   const [now, setNow] = useState(() => Date.now());
@@ -49,8 +71,25 @@ export function XpingSection({
       aria-labelledby="xping-title"
     >
       <span className="interface-settings__eyebrow" id="xping-title">
-        xPing
+        {read.ion ? "xPing Ion · ∞" : "xPing"}
       </span>
+      {engine.setIon && (
+        <button
+          className="xping-section__repair"
+          type="button"
+          disabled={engine.busy}
+          onClick={() =>
+            engine.setIon?.(read.ion === undefined ? undefined : !read.ion)
+          }
+        >
+          {read.ion === undefined
+            ? copy.claim
+            : read.ion
+              ? copy.restore
+              : copy.equip}
+        </button>
+      )}
+      {engine.ionFailed && <p role="alert">{copy.error}</p>}
       <div
         className="xping-section__energy"
         role="meter"

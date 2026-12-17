@@ -91,3 +91,50 @@ it("reads a declined order and fails closed on errors or unknown states", async 
   await expect(checkout.read("o1")).rejects.toThrow("Invalid order");
   await expect(checkout.read("o1")).rejects.toThrow("Checkout unavailable");
 });
+
+it("keeps Ion on the USDT route and rejects mismatched receipts", async () => {
+  const terms = { sku: "0x1_xping_ion", amount: "11.99", currency: "USDT" };
+  const request = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(json({ ...terms, status: "available" }))
+    .mockResolvedValueOnce(
+      json({ ...terms, status: "paid", currency: "seeds" }),
+    );
+  const checkout = createMarketCheckout(request);
+  await expect(checkout.ion?.(false)).resolves.toEqual({ status: "available" });
+  await expect(checkout.ion?.(true)).rejects.toThrow("Invalid Ion offer");
+  expect(request).toHaveBeenLastCalledWith(
+    "/nilx-browser/ion",
+    expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify(terms),
+      headers: expect.objectContaining({ "X-Market-Csrf": "1" }),
+    }),
+  );
+});
+
+it("requires a destination, network and server TTL before presenting payment", async () => {
+  const pending = {
+    status: "pending",
+    sku: "0x1_xping_ion",
+    amount: "11.99",
+    currency: "USDT",
+    order_id: "order-1",
+    instructions: "Include memo",
+    expires_at: "2026-12-17T12:00:00Z",
+    network: "test",
+    destination: "vault",
+    ttl_seconds: 600,
+  };
+  const request = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(json(pending))
+    .mockResolvedValueOnce(json({ ...pending, destination: "" }));
+  const checkout = createMarketCheckout(request);
+  await expect(checkout.ion?.(false)).resolves.toMatchObject({
+    orderId: "order-1",
+    network: "test",
+    destination: "vault",
+  });
+  await expect(checkout.ion?.(false)).rejects.toThrow("Invalid Ion status");
+});

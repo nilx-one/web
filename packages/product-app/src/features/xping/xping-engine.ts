@@ -57,6 +57,8 @@ export interface XpingEngineState {
    */
   readonly repairs: number;
   repair(): void;
+  setIon?(equipped?: boolean): void;
+  readonly ionFailed?: boolean;
 }
 
 /** The engine as the Dock shows it, read again while the section is open. */
@@ -108,5 +110,29 @@ export function useXpingEngine(
       .catch(() => setError({ kind: "unavailable" }))
       .finally(() => setBusy(false));
   }, [busy, core, engine, owner, setRead]);
-  return { read, receivedAt, busy, error, repairs, repair };
+  const [ionFailed, setIonFailed] = useState(false);
+  const setIon = (equipped?: boolean) => {
+    if (!engine?.setIon || busy) return;
+    setBusy(true);
+    setError(undefined);
+    setIonFailed(false);
+    void engine
+      .setIon(equipped)
+      .then((answer) => {
+        if (answer.kind === "read") setRead(answer);
+        else setIonFailed(true);
+      })
+      .catch(() => setIonFailed(true))
+      .finally(() => setBusy(false));
+  };
+  return {
+    read,
+    receivedAt,
+    busy,
+    error,
+    repairs,
+    repair,
+    ionFailed,
+    ...(engine?.setIon ? { setIon } : {}),
+  };
 }

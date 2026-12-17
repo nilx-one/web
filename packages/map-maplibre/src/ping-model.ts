@@ -3,6 +3,8 @@
 
 import {
   FLIGHT_LOOT_COLORS,
+  XPING_CRUISE_MPS,
+  XPING_ION_CRUISE_MPS,
   type FlightLootRarity,
 } from "@nilx-one/map-contract";
 import {
@@ -20,7 +22,7 @@ import {
 } from "three";
 
 /** xPing's cruise: no air gathers ahead of it yet. */
-export const PING_AIR_FROM_MPS = 30;
+export const PING_AIR_FROM_MPS = XPING_CRUISE_MPS;
 /** xPing's top speed, forced in full: the air is at its thickest. */
 export const PING_AIR_TOP_MPS = 90;
 /** How many clots of air are shed at once, and how often each comes round. */
@@ -37,23 +39,24 @@ export function airDensity(speedMps: number) {
 }
 
 /** A procedural 1.2 m drone. It is a system prop, never a selectable Bond body. */
-export function createPingModel() {
+export function createPingModel(skin?: "ion") {
+  const ion = skin === "ion";
   const root = new Group();
   const body = new Group();
   root.add(body);
   const shell = new MeshStandardMaterial({
-    color: 0x24404e,
+    color: ion ? 0xe5eaf4 : 0x24404e,
     metalness: 0.65,
     roughness: 0.35,
   });
   const trim = new MeshStandardMaterial({
-    color: 0x91d5df,
+    color: ion ? 0x463a83 : 0x91d5df,
     metalness: 0.5,
     roughness: 0.3,
   });
   const lens = new MeshStandardMaterial({
     color: 0x7ae0f5,
-    emissive: 0x4bd4ef,
+    emissive: ion ? 0x7d52ff : 0x4bd4ef,
     emissiveIntensity: 2,
   });
   const hull = new Mesh(new SphereGeometry(0.25, 16, 12), shell);
@@ -74,11 +77,26 @@ export function createPingModel() {
   const patch = new Mesh(new BoxGeometry(0.14, 0.16, 0.025), patchMaterial);
   patch.position.set(0.16, 0, 0.19);
   patch.rotation.y = 0.5;
+  patch.visible = !ion;
   body.add(patch);
+  if (ion) {
+    // Two swept ceramic fins with luminous edges, clear of the rotors.
+    for (const side of [-1, 1]) {
+      const fin = new Mesh(new BoxGeometry(0.028, 0.13, 0.32), trim);
+      fin.position.set(side * 0.13, 0.12, -0.13);
+      fin.rotation.x = 0.32;
+      fin.rotation.z = -side * 0.48;
+      const edge = new Mesh(new BoxGeometry(0.03, 0.012, 0.31), lens);
+      edge.position.y = 0.065;
+      fin.add(edge);
+      body.add(fin);
+    }
+  }
   for (const y of [-0.045, 0.045]) {
     const tape = new Mesh(new BoxGeometry(0.2, 0.027, 0.012), tapeMaterial);
     tape.position.set(0.16, y, 0.215);
     tape.rotation.z = 0.16;
+    tape.visible = !ion;
     body.add(tape);
   }
   const smokeMaterial = new MeshBasicMaterial({
@@ -248,8 +266,14 @@ export function createPingModel() {
           ? 0.22 + 0.05 * Math.sin(phase * Math.PI * 2)
           : 0.22;
       }
-      const worn = Math.min(1, Math.max(0, wear));
-      const density = moving ? airDensity(speedMps) : 0;
+      const worn = ion ? 0 : Math.min(1, Math.max(0, wear));
+      const density = moving
+        ? airDensity(
+            ion
+              ? (speedMps * XPING_CRUISE_MPS) / XPING_ION_CRUISE_MPS
+              : speedMps,
+          )
+        : 0;
       // Perceived strain rises with real forcing speed and missing energy.
       // Core owns energy and breakdown; no temperature is inferred or saved.
       const strain = density * (0.3 + worn * 0.7);
@@ -269,7 +293,7 @@ export function createPingModel() {
         rotor.rotation.z = index === 0 ? wobble * 0.12 : 0;
       }
       const puff = moving ? Math.max(0, Math.sin(phase * Math.PI * 2)) : 0;
-      smoke.visible = moving && puff > 0;
+      smoke.visible = !ion && moving && puff > 0;
       smoke.position.set(
         0.18,
         0.16 + (moving ? phase : 0) * (0.3 + worn * 0.5),
@@ -287,7 +311,7 @@ export function createPingModel() {
       const sparkWindow = 0.15 + worn * 0.45 + strain * 0.12;
       const sparkFrom = 0.7 - worn * 0.45 - strain * 0.07;
       spark.visible =
-        moving && phase > sparkFrom && phase < sparkFrom + sparkWindow;
+        !ion && moving && phase > sparkFrom && phase < sparkFrom + sparkWindow;
       sparkMaterial.opacity = spark.visible
         ? Math.sin(((phase - sparkFrom) / sparkWindow) * Math.PI) *
           (0.7 + worn * 0.3)

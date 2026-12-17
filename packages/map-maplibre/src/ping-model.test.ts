@@ -8,6 +8,16 @@ import { airDensity, createPingModel } from "./ping-model";
 import { bodyOrientation, createAvatarLayer } from "./avatar-layer";
 
 describe("xPing system prop", () => {
+  it("keeps the Ion exhaust clear even at full speed", () => {
+    const model = createPingModel("ion");
+    for (let i = 0; i < 100; i++) {
+      model.sample(i / 100, true, 1, 108);
+      expect(model.root.getObjectByName("ping-smoke")?.visible).toBe(false);
+      expect(model.root.getObjectByName("ping-spark")?.visible).toBe(false);
+    }
+    model.dispose();
+  });
+
   it("has actual bounded 3D geometry and deterministic reduced motion", () => {
     const model = createPingModel();
     model.sample(0, false);
