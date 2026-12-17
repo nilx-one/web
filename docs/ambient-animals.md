@@ -68,7 +68,7 @@ within 70 m, gets a remark in its own voice (`avaia-animal-lines.ts`, three
 lines per animal for each study, in English, Ukrainian and Russian). A dog or
 an eagle startles it about a third of the time, and it says so:
 
-> Eek! It barked at me! — Dasha
+> Eek, it jumped at me! — Eva
 >
 > That bird came very close to my face. — Kai
 

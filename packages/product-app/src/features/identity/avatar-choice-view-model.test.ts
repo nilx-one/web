@@ -6,14 +6,13 @@ import { describe, expect, it } from "vitest";
 import { createAvatarChoiceViewState } from "./avatar-choice-view-model";
 
 describe("avatar choice", () => {
-  it("offers the four published studies and assigns no body by default", () => {
+  it("offers the three published studies and assigns no body by default", () => {
     const state = createAvatarChoiceViewState(undefined, undefined);
 
     expect(state.options.map((option) => option.model)).toEqual([
-      "sky-study",
-      "dasha-study",
+      "eva-study",
+      "adam-study",
       "kai-study",
-      "dasha-v2-study",
     ]);
     expect(state.options.every((option) => !option.selected)).toBe(true);
     expect(state.unchosen).toBe(true);
@@ -22,23 +21,23 @@ describe("avatar choice", () => {
   });
 
   it("marks the stored choice and draws it", () => {
-    const state = createAvatarChoiceViewState("dasha-study", undefined);
+    const state = createAvatarChoiceViewState("kai-study", undefined);
 
     expect(
       state.options.filter((option) => option.selected).map((o) => o.model),
-    ).toEqual(["dasha-study"]);
-    expect(state.rendered).toBe("dasha-study");
+    ).toEqual(["kai-study"]);
+    expect(state.rendered).toBe("kai-study");
     expect(state.unchosen).toBe(false);
     expect(state.busy).toBe(false);
   });
 
   it("shows an in-flight choice as made while the service confirms it", () => {
-    const state = createAvatarChoiceViewState("dasha-study", "sky-study");
+    const state = createAvatarChoiceViewState("eva-study", "adam-study");
 
-    expect(state.rendered).toBe("sky-study");
+    expect(state.rendered).toBe("adam-study");
     expect(state.busy).toBe(true);
     expect(
-      state.options.find((option) => option.model === "sky-study")?.selected,
+      state.options.find((option) => option.model === "adam-study")?.selected,
     ).toBe(true);
   });
 
@@ -69,10 +68,9 @@ describe("avatar choice", () => {
     const state = createAvatarChoiceViewState(undefined, undefined);
 
     expect(state.options).toMatchObject([
-      { name: "Sky", detail: "masculine study" },
-      { name: "Dasha", detail: "feminine study" },
+      { name: "Eva", detail: "feminine study" },
+      { name: "Adam", detail: "masculine study" },
       { name: "Kai", detail: "non-binary study" },
-      { name: "Dasha 2.0", detail: "feminine study" },
     ]);
   });
 });
@@ -84,10 +82,9 @@ describe("avatar choice previews", () => {
         (option) => option.previewUrl,
       ),
     ).toEqual([
-      "/avatars/0.1.0/sky-study.png",
-      "/avatars/0.1.0/dasha-study.png",
-      "/avatars/0.1.0/kai-study.png",
-      "/avatars/0.5.0/dasha-v2-study.png",
+      "/avatars/0.7.0/eva-study.png",
+      "/avatars/0.7.0/adam-study.png",
+      "/avatars/0.7.0/kai-study.png",
     ]);
   });
 });

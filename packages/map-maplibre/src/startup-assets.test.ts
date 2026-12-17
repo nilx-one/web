@@ -35,11 +35,11 @@ describe("startup model settlement", () => {
     const asset = { scene: new Object3D(), animations: [] } as unknown as GLTF;
     const loadAsset = vi.fn(async () => asset);
     const layer = createAvatarLayer({ loadAsset });
-    await layer.preload(["sky-study", "kai-study", "sky-study"]);
+    await layer.preload(["adam-study", "kai-study", "adam-study"]);
     expect(loadAsset).toHaveBeenCalledTimes(2);
     layer.upsert({
       id: "driver",
-      modelId: "sky-study",
+      modelId: "adam-study",
       lngLat: [30.5636, 50.4267],
       bearingDeg: 0,
       clipId: "idle",
@@ -59,7 +59,7 @@ describe("startup model settlement", () => {
     const layer = createAvatarLayer({ loadAsset });
     layer.upsert({
       id: "driver",
-      modelId: "sky-study",
+      modelId: "adam-study",
       lngLat: [30.5636, 50.4267],
       bearingDeg: 0,
       clipId: "idle",
@@ -118,7 +118,7 @@ describe("startup model settlement", () => {
       });
       layer.upsert({
         id: "driver",
-        modelId: "sky-study",
+        modelId: "adam-study",
         lngLat: [30.5636, 50.4267],
         bearingDeg: 0,
         clipId: "idle",

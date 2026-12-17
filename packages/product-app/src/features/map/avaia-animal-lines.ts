@@ -9,8 +9,8 @@ import type { ProductLocale } from "../../shell/localization";
  * What an Avaia says about the city's animals (docs/ambient-animals.md).
  *
  * The same rules as its other lines (`avaia-lines.ts`): the voice belongs to
- * the study, and Ukrainian and Russian keep its grammatical gender — Sky in
- * the masculine, both Dashas in the feminine, Kai in forms with no gender.
+ * the study, and Ukrainian and Russian keep its grammatical gender — Adam in
+ * the masculine, Eva in the feminine, Kai in forms with no gender.
  * A dog or an eagle can startle it; that is said, never acted out.
  */
 export type AvaiaAnimalLineKind =
@@ -39,7 +39,7 @@ export function isAnimalLine(kind: string): kind is AvaiaAnimalLineKind {
 type AnimalVoice = Readonly<Record<AvaiaAnimalLineKind, readonly string[]>>;
 
 const EN: Readonly<Record<AvatarModelId, AnimalVoice>> = {
-  "sky-study": {
+  "adam-study": {
     "animal.squirrel": [
       "A squirrel. Light on its feet.",
       "Squirrel at twelve o'clock.",
@@ -74,43 +74,6 @@ const EN: Readonly<Record<AvatarModelId, AnimalVoice>> = {
       "Whoa, that eagle dived low!",
       "Too close, bird. Too close.",
       "Something big just buzzed me.",
-    ],
-  },
-  "dasha-study": {
-    "animal.squirrel": [
-      "A squirrel! Hi, fluffy!",
-      "Look at its tail!",
-      "Ooh, a squirrel! I want to pet it.",
-    ],
-    "animal.cat": [
-      "Kitty! Come here, kitty.",
-      "A cat! It's ignoring me. Rude.",
-      "Ooh, look at those whiskers.",
-    ],
-    "animal.dog": [
-      "A doggy! Who's a good one?",
-      "Look, a dog! Can I say hi?",
-      "That dog's tail won't stop.",
-    ],
-    "animal.piranha": [
-      "Fish! With teeth! Eek.",
-      "Are those piranhas? In here?",
-      "Not putting my fingers in there.",
-    ],
-    "animal.eagle": [
-      "An eagle! It's so big!",
-      "Look up, look up! An eagle!",
-      "Wow, it's just floating up there.",
-    ],
-    "animal.startled.dog": [
-      "Eek! It barked at me!",
-      "Ah! Too big, too loud!",
-      "Oh! That dog scared me.",
-    ],
-    "animal.startled.eagle": [
-      "Eek! It flew right at me!",
-      "Ah! Birds are scary up close.",
-      "Oh no, it's swooping!",
     ],
   },
   "kai-study": {
@@ -150,7 +113,7 @@ const EN: Readonly<Record<AvatarModelId, AnimalVoice>> = {
       "Personal space, bird.",
     ],
   },
-  "dasha-v2-study": {
+  "eva-study": {
     "animal.squirrel": [
       "A squirrel. Love the tail.",
       "That squirrel has better hair than me.",
@@ -190,7 +153,7 @@ const EN: Readonly<Record<AvatarModelId, AnimalVoice>> = {
 };
 
 const UK: Readonly<Record<AvatarModelId, AnimalVoice>> = {
-  "sky-study": {
+  "adam-study": {
     "animal.squirrel": [
       "Білка. Легка на ногу.",
       "Білка прямо по курсу.",
@@ -225,43 +188,6 @@ const UK: Readonly<Record<AvatarModelId, AnimalVoice>> = {
       "Ого, орел пірнув так низько!",
       "Надто близько, птахо. Надто близько.",
       "Щось велике щойно пронеслося повз мене.",
-    ],
-  },
-  "dasha-study": {
-    "animal.squirrel": [
-      "Білочка! Привіт, пухнаста!",
-      "Подивись на її хвіст!",
-      "Ой, білка! Хочу погладити.",
-    ],
-    "animal.cat": [
-      "Котику! Ходи сюди.",
-      "Кицька! Ігнорує мене. Неввічливо.",
-      "Ой, які вуса!",
-    ],
-    "animal.dog": [
-      "Песик! Хто тут хороший?",
-      "Дивись, собака! Можна привітатися?",
-      "У цього песика хвіст не зупиняється.",
-    ],
-    "animal.piranha": [
-      "Рибки! З зубами! Ой.",
-      "Це піраньї? Тут?",
-      "Пальці туди не сую.",
-    ],
-    "animal.eagle": [
-      "Орел! Який великий!",
-      "Дивись угору! Орел!",
-      "Ого, він просто ширяє.",
-    ],
-    "animal.startled.dog": [
-      "Ой! Він на мене гавкнув!",
-      "Ай! Завеликий і загучний!",
-      "Ой! Я аж злякалася.",
-    ],
-    "animal.startled.eagle": [
-      "Ой! Він летів прямо на мене!",
-      "Ай! Птахи зблизька страшні.",
-      "Ой лишенько, він пікірує!",
     ],
   },
   "kai-study": {
@@ -301,7 +227,7 @@ const UK: Readonly<Record<AvatarModelId, AnimalVoice>> = {
       "Особистий простір, птахо.",
     ],
   },
-  "dasha-v2-study": {
+  "eva-study": {
     "animal.squirrel": [
       "Білка. Обожнюю цей хвіст.",
       "У цієї білки зачіска краща за мою.",
@@ -341,7 +267,7 @@ const UK: Readonly<Record<AvatarModelId, AnimalVoice>> = {
 };
 
 const RU: Readonly<Record<AvatarModelId, AnimalVoice>> = {
-  "sky-study": {
+  "adam-study": {
     "animal.squirrel": [
       "Белка. Лёгкая на ногу.",
       "Белка прямо по курсу.",
@@ -376,43 +302,6 @@ const RU: Readonly<Record<AvatarModelId, AnimalVoice>> = {
       "Ого, орёл нырнул так низко!",
       "Слишком близко, птица. Слишком близко.",
       "Что-то большое только что пронеслось мимо меня.",
-    ],
-  },
-  "dasha-study": {
-    "animal.squirrel": [
-      "Белочка! Привет, пушистая!",
-      "Посмотри на её хвост!",
-      "Ой, белка! Хочу погладить.",
-    ],
-    "animal.cat": [
-      "Котик! Иди сюда.",
-      "Кошка! Игнорирует меня. Невежливо.",
-      "Ой, какие усы!",
-    ],
-    "animal.dog": [
-      "Пёсик! Кто тут хороший?",
-      "Смотри, собака! Можно поздороваться?",
-      "У этого пёсика хвост не останавливается.",
-    ],
-    "animal.piranha": [
-      "Рыбки! С зубами! Ой.",
-      "Это пираньи? Здесь?",
-      "Пальцы туда не сую.",
-    ],
-    "animal.eagle": [
-      "Орёл! Какой большой!",
-      "Смотри наверх! Орёл!",
-      "Ого, он просто парит.",
-    ],
-    "animal.startled.dog": [
-      "Ой! Он на меня гавкнул!",
-      "Ай! Слишком большой и громкий!",
-      "Ой! Я аж испугалась.",
-    ],
-    "animal.startled.eagle": [
-      "Ой! Он летел прямо на меня!",
-      "Ай! Птицы вблизи страшные.",
-      "Ой-ой, он пикирует!",
     ],
   },
   "kai-study": {
@@ -452,7 +341,7 @@ const RU: Readonly<Record<AvatarModelId, AnimalVoice>> = {
       "Личное пространство, птица.",
     ],
   },
-  "dasha-v2-study": {
+  "eva-study": {
     "animal.squirrel": [
       "Белка. Обожаю этот хвост.",
       "У этой белки причёска лучше моей.",

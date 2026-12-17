@@ -611,11 +611,10 @@ export const RU_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "avatar.detail.masculine": "маскулинное исследование",
   "avatar.detail.feminine": "феминное исследование",
   "avatar.detail.nonBinary": "небинарное исследование",
-  "avatar.detail.changeable": "феминное исследование · сменная одежда",
   "avatar.note.editable":
     "Волосы, одежда и обувь отделены от тела. Их смена никогда не меняет того, кем является это исследование.",
   "avatar.note.fixed":
-    "{name} — цельное скульптурное исследование: у этого тела нет отдельной одежды. Сменная одежда есть у Dasha 2.0.",
+    "{name} — цельное скульптурное исследование: у этого тела нет отдельной одежды.",
   "avatar.note.storage":
     "Тело хранится вместе с этим Bond. То, что на нём надето, хранится только на этом устройстве.",
   "avatar.preview.draft": "{name} в этом черновике",

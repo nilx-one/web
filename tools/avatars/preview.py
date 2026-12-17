@@ -3,7 +3,7 @@
 
 """Offline preview sheet of the published avatar studies.
 
-Run: python tools/avatars/preview.py OUTPUT.png [--models sky dasha kai]
+Run: python tools/avatars/preview.py OUTPUT.png [--models eva adam kai]
 
 Reads the exported GLBs, rasterises one orthographic view per study per angle
 with a z-buffer and per-material flat shading, and writes a single PNG. Numpy is
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-ASSETS = Path(__file__).resolve().parents[2] / "deploy/web/avatars/0.1.0"
+ASSETS = Path(__file__).resolve().parents[2] / "deploy/web/avatars/0.7.0"
 W, H = 420, 900
 BG = np.array([248, 247, 244], dtype=np.float64)
 
@@ -40,7 +40,58 @@ def read_glb(path):
     return doc, accessor
 
 
-def render(path, azimuth, visible=None, focus=None):
+def srgb(linear):
+    """glTF colour factors are linear; a PNG is read as sRGB."""
+    c = np.clip(linear, 0, 1)
+    return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
+
+
+def quaternion_matrix(q):
+    x, y, z, w = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def skin_matrices(doc, accessor, clip="idle"):
+    """Joint matrices that stand a skinned study in the first frame of a clip.
+
+    A bind pose is how a body is built, not how anyone stands: a still of one
+    would show arms held out that the world never draws. None for an asset
+    that carries no skin or no such clip.
+    """
+    if not doc.get("skins") or not doc.get("animations"):
+        return None
+    animation = next((a for a in doc["animations"] if a["name"] == clip), None)
+    if animation is None:
+        return None
+    joints = doc["skins"][0]["joints"]
+    local = {}
+    for i in joints:
+        node = doc["nodes"][i]
+        local[i] = [np.asarray(node.get("translation", [0, 0, 0]), dtype=np.float64),
+                    np.asarray(node.get("rotation", [0, 0, 0, 1]), dtype=np.float64)]
+    for channel in animation["channels"]:
+        target = channel["target"]
+        if target["node"] not in local or target["path"] not in ("rotation", "translation"):
+            continue
+        first = accessor(animation["samplers"][channel["sampler"]]["output"])[0].astype(np.float64)
+        local[target["node"]][0 if target["path"] == "translation" else 1] = first
+    parent = {child: i for i in joints for child in doc["nodes"][i].get("children", [])}
+    world = {}
+
+    def resolve(i):
+        if i not in world:
+            m = np.eye(4)
+            m[:3, :3] = quaternion_matrix(local[i][1])
+            m[:3, 3] = local[i][0]
+            world[i] = resolve(parent[i]) @ m if i in parent else m
+        return world[i]
+    inverse = accessor(doc["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+    return np.array([resolve(i) for i in joints]) @ inverse
+
+
+def render(path, azimuth, visible=None, focus=None, clip=None, linear=False):
     """Rasterise one study. `visible` names the mesh nodes to draw.
 
     `focus` names the nodes a caller wants framed, and is answered with the
@@ -59,12 +110,22 @@ def render(path, azimuth, visible=None, focus=None):
 
     triangles, tint = [], []
     bounds, focused = [], []
+    skin = skin_matrices(doc, accessor, clip) if clip is not None else None
     for mesh in doc["meshes"]:
         for primitive in mesh["primitives"]:
-            position = accessor(primitive["attributes"]["POSITION"]).astype(np.float64)
-            normal = accessor(primitive["attributes"]["NORMAL"]).astype(np.float64)
+            attributes = primitive["attributes"]
+            position = accessor(attributes["POSITION"]).astype(np.float64)
+            normal = accessor(attributes["NORMAL"]).astype(np.float64)
             index = accessor(primitive["indices"]).reshape(-1, 3).astype(np.int64)
-            base = doc["materials"][primitive["material"]]["pbrMetallicRoughness"]["baseColorFactor"][:3]
+            if skin is not None and "JOINTS_0" in attributes:
+                blend = np.einsum("nk,nkij->nij", accessor(attributes["WEIGHTS_0"]).astype(np.float64),
+                                  skin[accessor(attributes["JOINTS_0"]).astype(np.int64)])
+                position = np.einsum("nij,nj->ni", blend[:, :3, :3], position) + blend[:, :3, 3]
+                normal = np.einsum("nij,nj->ni", blend[:, :3, :3], normal)
+                normal /= np.linalg.norm(normal, axis=1, keepdims=True).clip(1e-12)
+            base = np.array(doc["materials"][primitive["material"]]["pbrMetallicRoughness"]["baseColorFactor"][:3])
+            if "COLOR_0" in attributes:
+                base = base * accessor(attributes["COLOR_0"]).astype(np.float64)[:, :3]
             bounds.append(position)
             if focus is not None and mesh.get("name") in focus:
                 focused.append(position)
@@ -98,6 +159,10 @@ def render(path, azimuth, visible=None, focus=None):
 
         tri = screen[index]
         face_shade = shade[index].mean(axis=1)
+        if np.ndim(base) == 2:
+            face_shade = face_shade[:, None] * base[index].mean(axis=1)
+        else:
+            face_shade = face_shade[:, None] * base
         # Cull triangles whose projected area is degenerate or back-facing.
         area = ((tri[:, 1, 0] - tri[:, 0, 0]) * (tri[:, 2, 1] - tri[:, 0, 1])
                 - (tri[:, 2, 0] - tri[:, 0, 0]) * (tri[:, 1, 1] - tri[:, 0, 1]))
@@ -128,7 +193,7 @@ def render(path, azimuth, visible=None, focus=None):
             if not nearer.any():
                 continue
             window[nearer] = z[nearer]
-            colour[y0:y1, x0:x1][nearer] = np.clip(base * lit * 255, 0, 255)
+            colour[y0:y1, x0:x1][nearer] = (srgb(lit) if linear else np.clip(lit, 0, 1)) * 255
     box = None
     if focused:
         view = (np.vstack(focused) - centre) @ rotation.T
@@ -155,7 +220,7 @@ def write_png(path, image):
 
 parser = argparse.ArgumentParser()
 parser.add_argument("output", nargs="?")
-parser.add_argument("--models", nargs="+", default=["sky", "dasha", "kai"])
+parser.add_argument("--models", nargs="+", default=["eva", "adam", "kai"])
 parser.add_argument("--angles", nargs="+", type=float, default=[0, -35])
 parser.add_argument("--asset-dir", type=Path, default=ASSETS)
 # The published thumbnails a client shows while a person chooses a body. They
@@ -243,7 +308,7 @@ if arguments.thumbnails is not None:
         worn = default_worn(manifest) if modular else []
         visible = outfit_nodes(manifest, worn) if modular else None
         path = directory / f"{model}-study.png"
-        panel, _ = render(asset, 0, visible)
+        panel, _ = render(asset, 0, visible, clip="idle", linear=True)
         write_png(path, halve(panel))
         print("wrote", path, flush=True)
         if modular and arguments.wardrobe:
@@ -266,7 +331,7 @@ if arguments.thumbnails is not None:
                 shown = others + [item["id"]]
                 path = directory / f"{model}-study.{item_slug(item['id'])}.png"
                 panel, box = render(asset, 0, outfit_nodes(manifest, shown),
-                                    focus={"wear:" + item["id"]})
+                                    focus={"wear:" + item["id"]}, clip="idle", linear=True)
                 write_png(path, crop_square(panel, box))
                 print("wrote", path, flush=True)
 
@@ -281,14 +346,15 @@ if arguments.output is not None:
         if modular and arguments.wardrobe:
             outfits = [outfit_nodes(manifest, worn) for worn in [
                 default_worn(manifest),
-                ["hair/loose-long", "top/shell-ecru", "bottom/skirt-charcoal",
-                 "shoes/sneakers-white", "accessory/earrings-silver"],
-                ["hair/loose-long", "dress/shift-indigo", "shoes/loafers-black"],
-                ["hair/swept-bun"],
+                ["hair/ponytail", "top/shirt-oxford", "bottom/trousers-sand",
+                 "outerwear/hoodie-zip", "shoes/sneakers-white", "headwear/beanie"],
+                ["hair/long", "dress/slip-sage", "shoes/boots-brown",
+                 "accessory/earrings-silver", "accessory/glasses-round"],
+                ["hair/crop"],
             ]]
         for visible in outfits:
             for azimuth in arguments.angles:
-                panels.append(render(asset, azimuth, visible)[0])
+                panels.append(render(asset, azimuth, visible, clip="idle", linear=True)[0])
         print("rendered", model, flush=True)
 
     sheet = np.concatenate(panels, axis=1)

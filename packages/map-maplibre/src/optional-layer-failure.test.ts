@@ -69,7 +69,7 @@ describe("optional layers whose code cannot load", () => {
     // The signed-in body asks for the avatar layer, whose import fails.
     renderer.avatars.upsert({
       id: "bond",
-      modelId: "sky-study",
+      modelId: "adam-study",
       lngLat: [30.5234, 50.4501],
       bearingDeg: 0,
       clipId: "idle",

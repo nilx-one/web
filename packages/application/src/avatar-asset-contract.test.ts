@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   AVATAR_BODY_REGIONS,
+  AVATAR_CATALOG,
   AVATAR_SLOTS,
   WARDROBE_ITEMS,
   avatarModelDefinition,
@@ -25,7 +26,6 @@ import { AVATAR_IDENTITY_REGIONS } from "./avatar-scene";
  */
 interface WardrobeTable {
   readonly rig_version: string;
-  readonly asset_version: string;
   readonly body_regions: readonly string[];
   readonly always_visible: readonly string[];
   readonly slots: readonly {
@@ -33,7 +33,6 @@ interface WardrobeTable {
     readonly cardinality: string;
     readonly conflicts: readonly string[];
   }[];
-  readonly default_outfit: Readonly<Record<string, string | readonly string[]>>;
   readonly items: readonly {
     readonly id: string;
     readonly slot: string;
@@ -42,31 +41,54 @@ interface WardrobeTable {
   }[];
 }
 
-const WARDROBE_TABLE_PATH = "tools/avatars/dasha2/wardrobe.json";
+/** Who the build sculpts, and what each is first seen wearing. */
+interface PeopleTable {
+  readonly people: Readonly<
+    Record<
+      string,
+      {
+        readonly default_outfit: Readonly<
+          Record<string, string | readonly string[]>
+        >;
+      }
+    >
+  >;
+}
 
-function findWardrobeTable(): string {
+function findStudioTable(name: string): string {
+  const path = `tools/avatars/studio/${name}`;
   let directory = process.cwd();
   for (;;) {
-    const candidate = resolve(directory, WARDROBE_TABLE_PATH);
+    const candidate = resolve(directory, path);
     if (existsSync(candidate)) return candidate;
     const parent = dirname(directory);
     if (parent === directory) {
-      throw new Error(`cannot find ${WARDROBE_TABLE_PATH}`);
+      throw new Error(`cannot find ${path}`);
     }
     directory = parent;
   }
 }
 
 const table = JSON.parse(
-  readFileSync(findWardrobeTable(), "utf8"),
+  readFileSync(findStudioTable("wardrobe.json"), "utf8"),
 ) as WardrobeTable;
+const people = JSON.parse(
+  readFileSync(findStudioTable("people.json"), "utf8"),
+) as PeopleTable;
 
-const dasha2 = avatarModelDefinition("dasha-v2-study");
+const eva = avatarModelDefinition("eva-study");
 
 describe("the published wardrobe and the built asset", () => {
-  it("agree on the rig and the asset version", () => {
-    expect(dasha2.schema.rigVersion).toBe(table.rig_version);
-    expect(dasha2.assetVersion).toBe(table.asset_version);
+  it("agree on the rig", () => {
+    for (const model of AVATAR_CATALOG) {
+      expect(model.schema.rigVersion).toBe(table.rig_version);
+    }
+  });
+
+  it("sculpt exactly the published studies", () => {
+    expect(
+      Object.keys(people.people).map((person) => `${person}-study`),
+    ).toEqual(AVATAR_CATALOG.map((model) => model.id));
   });
 
   it("offer the same items, in the same slots, with the same names", () => {
@@ -89,7 +111,7 @@ describe("the published wardrobe and the built asset", () => {
 
   it("publish the same slots, cardinalities and conflicts", () => {
     expect(
-      dasha2.schema.slots.map((slot) => ({
+      eva.schema.slots.map((slot) => ({
         slot: slot.slot,
         cardinality: slot.cardinality,
         conflicts: [...slot.conflicts],
@@ -101,18 +123,19 @@ describe("the published wardrobe and the built asset", () => {
         conflicts: [...slot.conflicts],
       })),
     );
-    expect(dasha2.schema.slots.map((slot) => slot.slot)).toEqual([
+    expect(eva.schema.slots.map((slot) => slot.slot)).toEqual([
       ...AVATAR_SLOTS,
     ]);
   });
 
-  it("dress the body the same way when nothing has been chosen", () => {
-    const worn = resolveAvatarAppearance("dasha-v2-study", undefined);
-    const asBuilt: Record<string, string | readonly string[]> = {};
-    for (const [slot, value] of Object.entries(table.default_outfit)) {
-      asBuilt[slot] = value;
+  it("dress each body the same way when nothing has been chosen", () => {
+    for (const model of AVATAR_CATALOG) {
+      const person = model.id.replace(/-study$/, "");
+      const worn = resolveAvatarAppearance(model.id, undefined);
+      expect(JSON.parse(JSON.stringify(worn))).toEqual(
+        people.people[person]?.default_outfit,
+      );
     }
-    expect(JSON.parse(JSON.stringify(worn))).toEqual(asBuilt);
   });
 
   it("cut the body into the same regions", () => {

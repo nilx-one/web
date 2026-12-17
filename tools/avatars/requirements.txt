@@ -1,3 +1,5 @@
 numpy==2.3.5
 scipy==1.17.0
 trimesh==5.1.0
+scikit-image==0.26.0
+fast-simplification==0.2.0

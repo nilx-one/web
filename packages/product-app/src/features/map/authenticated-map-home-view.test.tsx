@@ -183,7 +183,7 @@ interface ViewOverrides {
   slugEdit?: AddressSlugViewState;
   avatarChoice?: ReturnType<typeof createAvatarChoiceViewState>;
   onAvatarChoice?: (
-    model: "sky-study" | "dasha-study" | "kai-study" | "dasha-v2-study",
+    model: "eva-study" | "adam-study" | "kai-study",
   ) => Promise<AvatarModelResult | undefined>;
   avaiaSetup?: AvaiaSetupViewState;
   onBringAvaia?: (position: {
@@ -1246,18 +1246,16 @@ describe("AuthenticatedMapHomeView", () => {
       screen.getByRole("button", { name: /Choose your 3D model/ }),
     );
 
-    for (const name of ["Sky", "Dasha", "Kai", "Dasha 2.0"]) {
+    for (const name of ["Eva", "Adam", "Kai"]) {
       expect(
-        screen.getByRole("radio", {
-          name: new RegExp(`${name}(?! 2\\.0)`),
-        }),
+        screen.getByRole("radio", { name: new RegExp(name) }),
       ).toBeInTheDocument();
     }
-    fireEvent.click(screen.getByRole("radio", { name: /Dasha(?! 2\.0)/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Adam/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await vi.waitFor(() =>
-      expect(onAvatarChoice).toHaveBeenCalledExactlyOnceWith("dasha-study"),
+      expect(onAvatarChoice).toHaveBeenCalledExactlyOnceWith("adam-study"),
     );
   });
 
@@ -1285,31 +1283,30 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       section: "identity",
       editing: true,
-      avatarChoice: createAvatarChoiceViewState("sky-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("adam-study", undefined),
     });
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Change your 3D model — currently Sky/,
+        name: /Change your 3D model — currently Adam/,
       }),
     );
 
-    expect(screen.getByRole("radio", { name: /Sky/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Adam/ })).toBeChecked();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-    // A sculpted study has no wardrobe, and says so rather than offering one.
-    expect(screen.getByText(/one sculpted study/i)).toBeVisible();
-    expect(screen.queryByRole("heading", { name: "Hair" })).toBeNull();
+    // Clothes are separate from the body, and the editor says so.
+    expect(screen.getByText(/separate from the body/i)).toBeVisible();
   });
 
   it("keeps model choices scrollable while Save and Cancel stay in the footer", () => {
     const { container } = renderView({
       section: "identity",
       editing: true,
-      avatarChoice: createAvatarChoiceViewState("sky-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("adam-study", undefined),
     });
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Change your 3D model — currently Sky/,
+        name: /Change your 3D model — currently Adam/,
       }),
     );
 
@@ -1322,7 +1319,7 @@ describe("AuthenticatedMapHomeView", () => {
 
     expect(outer).toContainElement(editor ?? null);
     expect(content).toContainElement(
-      screen.getByRole("radio", { name: /Sky/ }),
+      screen.getByRole("radio", { name: /Adam/ }),
     );
     expect(content).not.toContainElement(save);
     expect(content).not.toContainElement(cancel);
@@ -1334,19 +1331,19 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       section: "identity",
       editing: true,
-      avatarChoice: createAvatarChoiceViewState("sky-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("adam-study", undefined),
     });
     const openEditor = () =>
       fireEvent.click(
         screen.getByRole("button", {
-          name: /Change your 3D model — currently Sky/,
+          name: /Change your 3D model — currently Adam/,
         }),
       );
 
     // Nothing changed: back is just back.
     openEditor();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.queryByRole("radio", { name: /Sky/ })).toBeNull();
+    expect(screen.queryByRole("radio", { name: /Adam/ })).toBeNull();
 
     // A changed draft is not thrown away by navigation alone…
     openEditor();
@@ -1369,7 +1366,7 @@ describe("AuthenticatedMapHomeView", () => {
     expect(screen.queryByRole("radio", { name: /Kai/ })).toBeNull();
     expect(
       screen.getByRole("button", {
-        name: /Change your 3D model — currently Sky/,
+        name: /Change your 3D model — currently Adam/,
       }),
     ).toBeInTheDocument();
   });
@@ -1385,13 +1382,13 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       section: "identity",
       editing: true,
-      avatarChoice: createAvatarChoiceViewState("sky-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("adam-study", undefined),
       onAvatarChoice,
     });
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Change your 3D model — currently Sky/,
+        name: /Change your 3D model — currently Adam/,
       }),
     );
     fireEvent.click(screen.getByRole("radio", { name: /Kai/ }));
@@ -1425,27 +1422,27 @@ describe("AuthenticatedMapHomeView", () => {
   // hides them for now because equipping an item does not persist. Model-level
   // equip logic stays covered in avatar-editor-view-model.test.ts; unskip this
   // once the sections come back.
-  it.skip("offers Dasha 2.0's wardrobe, and only hers", () => {
+  it.skip("offers the wardrobe of the chosen study", () => {
     renderView({
       section: "identity",
-      avatarChoice: createAvatarChoiceViewState("dasha-v2-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("eva-study", undefined),
     });
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Change your 3D model — currently Dasha 2\.0/,
+        name: /Change your 3D model — currently Eva/,
       }),
     );
 
     expect(screen.getByRole("heading", { name: "Hair" })).toBeVisible();
     expect(screen.getByRole("radio", { name: "Black tee" })).toBeChecked();
-    expect(
-      screen.getByRole("switch", { name: "Silver earrings" }),
-    ).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Silver studs" })).toBeChecked();
 
     // A dress is the whole garment: the separates come off in the same change.
-    fireEvent.click(screen.getByRole("radio", { name: "Indigo shift" }));
-    expect(screen.getByRole("radio", { name: "Indigo shift" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Sage slip dress" }));
+    expect(
+      screen.getByRole("radio", { name: "Sage slip dress" }),
+    ).toBeChecked();
     expect(screen.getByRole("radio", { name: "Black tee" })).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
 
@@ -1453,12 +1450,12 @@ describe("AuthenticatedMapHomeView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Change your 3D model — currently Dasha 2\.0/,
+        name: /Change your 3D model — currently Eva/,
       }),
     );
     expect(screen.getByRole("radio", { name: "Black tee" })).toBeChecked();
     expect(
-      screen.getByRole("radio", { name: "Indigo shift" }),
+      screen.getByRole("radio", { name: "Sage slip dress" }),
     ).not.toBeChecked();
   });
 
@@ -1468,16 +1465,16 @@ describe("AuthenticatedMapHomeView", () => {
     const mapRenderer = renderer();
     const view = renderView({
       section: "identity",
-      avatarChoice: createAvatarChoiceViewState("dasha-v2-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("eva-study", undefined),
       onAvatarChoice: vi.fn(async () => undefined),
     });
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Change your 3D model — currently Dasha 2\.0/,
+        name: /Change your 3D model — currently Eva/,
       }),
     );
-    fireEvent.click(screen.getByRole("radio", { name: "Loose length" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Long and loose" }));
     fireEvent.click(screen.getByRole("radio", { name: "White sneakers" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -1492,14 +1489,14 @@ describe("AuthenticatedMapHomeView", () => {
       section: "identity",
       mapRenderer,
       geolocation: createGeolocationDouble({ position: observation() }),
-      avatarChoice: createAvatarChoiceViewState("dasha-v2-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("eva-study", undefined),
     });
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Change your 3D model — currently Dasha 2\.0/,
+        name: /Change your 3D model — currently Eva/,
       }),
     );
-    expect(screen.getByRole("radio", { name: "Loose length" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Long and loose" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "White sneakers" })).toBeChecked();
     cleanup();
 
@@ -1508,7 +1505,7 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       mapRenderer,
       geolocation: createGeolocationDouble({ position: observation() }),
-      avatarChoice: createAvatarChoiceViewState("dasha-v2-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("eva-study", undefined),
     });
     await screen.findByRole("button", { name: "Map centred on this device" });
     fireEvent.click(
@@ -1546,7 +1543,7 @@ describe("AuthenticatedMapHomeView", () => {
       mapRenderer,
       avaiaSetup,
       geolocation: createGeolocationDouble({ position: observation() }),
-      avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
     });
     await screen.findByRole("button", { name: "Map centred on this device" });
 
@@ -2261,7 +2258,7 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       mapRenderer,
       geolocation: createGeolocationDouble({ position: observation() }),
-      avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
     });
     const modes = await screen.findByRole("group", { name: "Camera mode" });
     await act(async () => Promise.resolve());
@@ -2297,7 +2294,7 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       mapRenderer,
       geolocation: createGeolocationDouble({ position: observation() }),
-      avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
     });
     await screen.findByRole("button", { name: "Map centred on this device" });
     await act(async () => Promise.resolve());
@@ -2470,7 +2467,7 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       mapRenderer,
       geolocation: createGeolocationDouble({ position: observation() }),
-      avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
     });
     await screen.findByRole("button", { name: "Map centred on this device" });
 
@@ -2511,7 +2508,7 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       mapRenderer,
       geolocation: createGeolocationDouble({ position: observation() }),
-      avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       avaiaAvailability: "unavailable",
     });
     await screen.findByRole("button", { name: "Map centred on this device" });
@@ -2534,7 +2531,7 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       mapRenderer,
       geolocation: createGeolocationDouble({ position: observation() }),
-      avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       avaiaAvailability: "ready",
     });
     await vi.waitFor(() =>
@@ -2581,7 +2578,7 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       mapRenderer,
       geolocation: createGeolocationDouble({ position: observation() }),
-      avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       avaiaAvailability: "ready",
     });
     await vi.waitFor(() =>
@@ -2612,7 +2609,7 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       mapRenderer,
       geolocation: createGeolocationDouble({ position: observation() }),
-      avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       avaiaAvailability: "ready",
     });
     await screen.findByRole("button", { name: "Map centred on this device" });
@@ -2635,7 +2632,7 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({
       mapRenderer,
       geolocation: createGeolocationDouble({ position: observation() }),
-      avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+      avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       avaiaAvailability: "ready",
     });
     await screen.findByRole("button", { name: "Map centred on this device" });
@@ -2664,7 +2661,7 @@ describe("AuthenticatedMapHomeView", () => {
         mapRenderer,
         geolocation: createDeclaredGeolocation(here),
         onManualBondMove,
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       });
       await vi.waitFor(() =>
         expect(mapRenderer.setObservedPosition).toHaveBeenCalledWith({
@@ -2729,7 +2726,7 @@ describe("AuthenticatedMapHomeView", () => {
       renderView({
         mapRenderer,
         geolocation: createGeolocationDouble({ position: here }),
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
         ...overrides,
       });
       // A remembered Avaia can centre the camera away from the Bond. Readiness
@@ -2756,7 +2753,7 @@ describe("AuthenticatedMapHomeView", () => {
       );
     });
 
-    const voice = avaiaVoiceStudy("x0skai", "dasha-study");
+    const voice = avaiaVoiceStudy("x0skai", "kai-study");
     const lastLabel = (mapRenderer: MapRenderer) =>
       vi.mocked(mapRenderer.setObservedPositionLabel).mock.lastCall?.[0];
     const lastAvaia = (mapRenderer: MapRenderer) =>
@@ -3055,7 +3052,7 @@ describe("AuthenticatedMapHomeView", () => {
       renderView({
         mapRenderer,
         geolocation: createGeolocationDouble({ position: here }),
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
         findItems: curiousCore(),
       });
       await vi.waitFor(() =>
@@ -3100,7 +3097,7 @@ describe("AuthenticatedMapHomeView", () => {
       renderView({
         mapRenderer,
         geolocation: createGeolocationDouble({ position: here }),
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
         findItems: curiousCore(),
       });
       await vi.waitFor(() =>
@@ -3149,7 +3146,7 @@ describe("AuthenticatedMapHomeView", () => {
       renderView({
         mapRenderer,
         geolocation: createDeclaredGeolocation(declared),
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       });
       await vi.waitFor(() =>
         expect(lastAvaia(mapRenderer)?.lngLat).toEqual([
@@ -3191,7 +3188,7 @@ describe("AuthenticatedMapHomeView", () => {
         mapRenderer,
         geolocation,
         findItems: { avaiaProximity: asked },
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       });
       await vi.waitFor(() => expect(asked).toHaveBeenCalled());
       const distance = asked.mock.calls[0]?.[0] ?? 0;
@@ -3221,7 +3218,7 @@ describe("AuthenticatedMapHomeView", () => {
         mapRenderer,
         findItems: nearbyProximityCore(),
         geolocation: createGeolocationDouble({ position: here }),
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       });
       await vi.waitFor(() =>
         expect(
@@ -3313,7 +3310,7 @@ describe("AuthenticatedMapHomeView", () => {
         mapRenderer,
         findItems: nearbyProximityCore(),
         geolocation: createGeolocationDouble({ position: here }),
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       });
       await vi.waitFor(() =>
         expect(
@@ -3350,7 +3347,7 @@ describe("AuthenticatedMapHomeView", () => {
         mapRenderer,
         findItems: nearbyProximityCore(),
         geolocation: createGeolocationDouble({ position: here }),
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       });
       await vi.waitFor(() =>
         expect(
@@ -3383,7 +3380,7 @@ describe("AuthenticatedMapHomeView", () => {
         mapRenderer,
         findItems: nearbyProximityCore(),
         geolocation: createGeolocationDouble({ position: here }),
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       });
       await vi.waitFor(() =>
         expect(
@@ -3419,7 +3416,7 @@ describe("AuthenticatedMapHomeView", () => {
         mapRenderer,
         findItems: nearbyProximityCore(),
         geolocation,
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       });
       await vi.waitFor(() =>
         expect(
@@ -3464,7 +3461,7 @@ describe("AuthenticatedMapHomeView", () => {
         mapRenderer,
         findItems: nearbyProximityCore(),
         geolocation: createGeolocationDouble({ position: here }),
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       });
       await vi.waitFor(() => expect(screen.getByText(/m$/)).toBeVisible());
       expect(readWorldMemory("0x0sky").avaia).toMatchObject({
@@ -3484,7 +3481,7 @@ describe("AuthenticatedMapHomeView", () => {
         mapRenderer,
         findItems: nearbyProximityCore(),
         geolocation: createGeolocationDouble({ position: here }),
-        avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+        avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
       });
       await vi.waitFor(() =>
         expect(
@@ -3695,7 +3692,7 @@ it("draws the remembered independent Avaia without inventing a device observatio
   const mapRenderer = createMapRendererDouble({ kind: "ready" });
   renderView({
     mapRenderer,
-    avatarChoice: createAvatarChoiceViewState("dasha-study", undefined),
+    avatarChoice: createAvatarChoiceViewState("kai-study", undefined),
     avaiaAvailability: "ready",
   });
   await vi.waitFor(() =>

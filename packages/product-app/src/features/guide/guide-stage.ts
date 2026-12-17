@@ -707,9 +707,8 @@ export function sampleGuideBody(
 
 /**
  * She is never the Bond's own body: two of the same would read as a mirror.
- * Sky meets her as Dasha 2.0, Dasha and Dasha 2.0 meet her as Sky, and Kai
- * meets her as Dasha. A Bond this device has no body for meets her as
- * Dasha 2.0.
+ * Adam meets her as Eva, Eva meets her as Adam, and Kai meets her as Eva. A
+ * Bond this device has no body for meets her as Eva.
  *
  * A study with changeable clothes is drawn in its default appearance, never in
  * what the Bond has on.
@@ -718,14 +717,11 @@ export function guideModel(
   bondModel: AvatarModelId | undefined,
 ): AvatarModelId {
   switch (bondModel) {
-    case "sky-study":
-      return "dasha-v2-study";
-    case "dasha-study":
-    case "dasha-v2-study":
-      return "sky-study";
+    case "adam-study":
     case "kai-study":
-      return "dasha-study";
     case undefined:
-      return "dasha-v2-study";
+      return "eva-study";
+    case "eva-study":
+      return "adam-study";
   }
 }

@@ -1,5 +1,12 @@
 # Hoodie wardrobe compatibility gate (P0)
 
+> **Superseded.** The asset this gate inspected was retired with asset 0.7.0.
+> Every study — Eva, Adam and Kai — now wears one shared wardrobe built by
+> `tools/avatars/studio/`, the zip hoodie included (without a print), so the
+> per-study limits recorded below no longer apply (see
+> [Shared study avatars](avatar-rendering.md)). The decisions about embedded
+> `wear:` nodes still hold; the numbers are kept as the record they were.
+
 First small PR of the aiaiaiai hoodie plan: two reusable garment meshes
 (`hoodie_zip`, `hoodie_pullover`) and two print lines (`ai_v1`, `emblem_v1`),
 four wearable variants in all. This PR adds no geometry, material or runtime
@@ -8,7 +15,7 @@ it, and what is still undecided, so the following PRs build on checked facts.
 
 Inspected Web baseline: `da50813`. `tools/avatars/dasha2/build_model.py`
 was rebuilt with the pinned requirements and reproduced
-`dasha-v2-study.glb` byte for byte (`60c8ee1b…`, as pinned in
+`eva-study.glb` byte for byte (`60c8ee1b…`, as pinned in
 `tools/avatars/SHA256SUMS`); every number below comes from that build's
 manifest and GLB header.
 
@@ -46,7 +53,7 @@ Evidence:
 Consequences:
 
 - `0.3.0` bytes stay immutable. The hoodies arrive with `0.4.0`; the model id
-  stays `dasha-v2-study`. The version is pinned in `tools/avatars/build.sh`,
+  stays `eva-study`. The version is pinned in `tools/avatars/build.sh`,
   `tools/avatars/dasha2/{build_model.py,wardrobe.json}`,
   `tools/avatars/SHA256SUMS`, `tools/avatars/test_rig.py`,
   `packages/application/src/avatar-appearance.ts`,
@@ -158,12 +165,12 @@ here, and no phone was available.
 
 ## Compatibility matrix
 
-| Study            | Asset         | Wardrobe                  | Hoodie                           |
-| ---------------- | ------------- | ------------------------- | -------------------------------- |
-| `dasha-v2-study` | 0.3.0 → 0.4.0 | Modular, `outerwear` slot | First and only target            |
-| `sky-study`      | 0.1.0         | One fixed mesh            | Not offered; individual fit (P5) |
-| `dasha-study`    | 0.1.0         | One fixed mesh            | Not offered; individual fit (P5) |
-| `kai-study`      | 0.1.0         | One fixed mesh            | Not offered; individual fit (P5) |
+| Study         | Asset         | Wardrobe                  | Hoodie                           |
+| ------------- | ------------- | ------------------------- | -------------------------------- |
+| `eva-study`   | 0.3.0 → 0.4.0 | Modular, `outerwear` slot | First and only target            |
+| `adam-study`  | 0.1.0         | One fixed mesh            | Not offered; individual fit (P5) |
+| `dasha-study` | 0.1.0         | One fixed mesh            | Not offered; individual fit (P5) |
+| `kai-study`   | 0.1.0         | One fixed mesh            | Not offered; individual fit (P5) |
 
 The fixed studies share the rig topology but not a bind pose or body regions,
 so sharing the skeleton is not evidence that a garment fits them.

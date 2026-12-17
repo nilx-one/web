@@ -52,11 +52,10 @@ export const WORLD_EN = {
   "avatar.detail.masculine": "masculine study",
   "avatar.detail.feminine": "feminine study",
   "avatar.detail.nonBinary": "non-binary study",
-  "avatar.detail.changeable": "feminine study · changeable clothes",
   "avatar.note.editable":
     "Hair, clothes and shoes are separate from the body. Changing them never changes who this study is.",
   "avatar.note.fixed":
-    "{name} is one sculpted study: this body has no separate clothes to change. Dasha 2.0 is the study that does.",
+    "{name} is one sculpted study: this body has no separate clothes to change.",
   "avatar.note.storage":
     "The body is kept with this Bond. What it wears is kept on this device only.",
   "avatar.preview.draft": "{name}, as this draft would look",
@@ -155,11 +154,10 @@ export const WORLD_UK: Readonly<Record<keyof typeof WORLD_EN, string>> = {
   "avatar.detail.masculine": "маскулінне дослідження",
   "avatar.detail.feminine": "фемінне дослідження",
   "avatar.detail.nonBinary": "небінарне дослідження",
-  "avatar.detail.changeable": "фемінне дослідження · змінний одяг",
   "avatar.note.editable":
     "Волосся, одяг і взуття окремі від тіла. Їхня зміна ніколи не змінює, ким є це дослідження.",
   "avatar.note.fixed":
-    "{name} — цілісне скульптурне дослідження: у цього тіла немає окремого одягу. Змінний одяг є в Dasha 2.0.",
+    "{name} — цілісне скульптурне дослідження: у цього тіла немає окремого одягу.",
   "avatar.note.storage":
     "Тіло зберігається з цим Bond. Те, що воно носить, зберігається лише на цьому пристрої.",
   "avatar.preview.draft": "{name} у цій чернетці",

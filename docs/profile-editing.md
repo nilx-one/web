@@ -127,18 +127,17 @@ actually saved, and a disclosure. The whole field opens the editor — a person
 reaching for the little figure is reaching for the body, not for a picture
 beside a separate control.
 
-The editor shows a large live preview, the four-model picker, and, for a study
-that publishes a wardrobe, controls for what that body wears. Choosing a model
+The editor shows a large live preview, the three-model picker, and controls
+for what that body wears. Choosing a model
 updates the preview at once; nothing reaches the service until **Save**, and
 **Cancel** puts back exactly what was there. Moving between studies keeps what
 each one was wearing, so coming back to a body finds it as it was left. An
-appearance is never carried across: what one study wears means nothing to
-another, and a silent translation would put a person in clothes they never
-chose.
+appearance is never carried across: every study wears the same wardrobe, but
+each starts in its own outfit, and a silent copy would put a person in clothes
+they never chose for that body.
 
-**Only Dasha 2.0 is editable.** Sky, Dasha and Kai are single sculpted
-studies: they publish no slots and no items, and the editor says so rather
-than offering controls that would change nothing.
+**Every study is editable.** Eva, Adam and Kai share one skeleton and one
+wardrobe of 21 items, cut from the body that wears them.
 
 The body is identity state and goes to the service. What the body wears does
 not: the identity contract publishes no field for an appearance, so this client

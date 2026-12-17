@@ -572,10 +572,10 @@ describe("a recorded line", () => {
 
   it("is fetched, decoded and said through the mix", async () => {
     const sound = voiced();
-    sound.speak({ url: "/voices/0.1.0/en/sky-study/walk.0.mp3" });
+    sound.speak({ url: "/voices/0.1.0/en/adam-study/walk.0.mp3" });
     await settle();
     expect(fetchClip).toHaveBeenCalledWith(
-      "/voices/0.1.0/en/sky-study/walk.0.mp3",
+      "/voices/0.1.0/en/adam-study/walk.0.mp3",
     );
     const [line] = voices();
     expect(line).toBeDefined();

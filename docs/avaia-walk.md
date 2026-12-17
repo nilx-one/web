@@ -103,7 +103,7 @@ long distance never makes the Avaia sprint up stairs or along a major road.
 The authored in-place `walk` clip is paced by the body walking it, never by
 screen pixels and never by one clock for every study. Each study's legs are
 measured from its own published walk clip (`avatar-gait.json`, checked against
-the built assets by `tools/avatars/test_rig.py`): how high its hips stand, and
+the built assets by `tools/avatars/studio/test_studio.py`): how high its hips stand, and
 how far one foot sweeps under them in a step. A body would take exactly that
 step, so a planted foot stays planted; but legs swing like pendulums, and no
 stride is quicker than the cadence a person settles into, which falls with the
@@ -112,14 +112,15 @@ minute walking, 165 jogging and 180 running — about 0.70 m, 0.87 m and 1.20 m
 per footfall — and a longer-legged study steps a little slower and further at
 the same speed.
 
-The published clip swings the thigh about 12.6° either way, so its foot covers
-0.44–0.48 m a step: less than the ground a human cadence crosses. The feet slip
-by the difference — about 1.6× walking, 2× jogging, 2.7× running — rather than
-the body scurrying to keep them planted. Only a clip authored with a longer
-stride removes that slip, and the same measurement will then keep it planted
+The published walk is a full gait cycle, and its foot covers 0.68–0.74 m a
+step: about the ground a human walking cadence crosses, so a walking foot stays
+planted. A jog or a run is longer than the clip's step, and the feet slip by
+the difference — about 1.25× jogging and 1.7× running — rather than the body
+scurrying to keep them planted; the same measurement absorbs a longer clip
 without another number changing here. World translation stays continuous in
-metres throughout. A footfall is heard when a foot is seen to land — at a
-quarter and three quarters of the clip — not on a clock of its own. The body
+metres throughout. A footfall is heard when a foot is seen to land — just
+before a quarter and three quarters of the clip (`footfallPhases`) — not on a
+clock of its own. The body
 faces the compass bearing it is
 moving along. A new tap in the middle of a route picks it up from wherever the
 body is. With reduced motion the body arrives where it was sent without moving
@@ -133,19 +134,18 @@ into its next screen, and stays for ten seconds. While it talks, the card
 stays shown at every scale, the body's own included. The map is hidden from
 assistive technology, so the same line is announced in a polite live region.
 
-The voice belongs to the study, not the address. Each of the four studies has
+The voice belongs to the study, not the address. Each of the three studies has
 its own voice (`avaia-lines.ts`), in English and Ukrainian. Each voice has
 eight walking lines, three for strolling off on its own and three for each
 refusal, plus four lines for spotting a landmark, three for stopping to look at
 one on the way, and four for having studied one. Ukrainian keeps the grammatical
 gender of whoever is speaking:
 
-| Study     | Voice                               | Ukrainian forms   |
-| --------- | ----------------------------------- | ----------------- |
-| Sky       | calm, laconic, skies and courses    | masculine         |
-| Dasha     | lively, curious, warm               | feminine          |
-| Kai       | wry, self-aware, deadpan            | no gendered forms |
-| Dasha 2.0 | the upgraded one, looks and outfits | feminine          |
+| Study | Voice                               | Ukrainian forms   |
+| ----- | ----------------------------------- | ----------------- |
+| Eva   | the upgraded one, looks and outfits | feminine          |
+| Adam  | calm, laconic, skies and courses    | masculine         |
+| Kai   | wry, self-aware, deadpan            | no gendered forms |
 
 The fixed lines can also be heard, when Character voices is at Everything:
 each study says them aloud in a recorded voice of its own, in English and Ukrainian ([Character voices](avaia-voice.md)). Lines

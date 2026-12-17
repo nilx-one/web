@@ -777,12 +777,12 @@ export interface MapRenderer {
 }
 
 /**
- * The published avatar studies. Each is an artistic study with the same
- * skeleton and the same clips, so choosing one changes the body a person is
- * represented by and nothing about how it moves.
+ * The published avatar studies. All three are one parametric construction
+ * read with different proportions, with the same skeleton, the same clips and
+ * the same wardrobe, so choosing one changes the body a person is represented
+ * by and nothing about how it moves or what it can wear.
  */
-export type AvatarModelId =
-  "sky-study" | "dasha-study" | "kai-study" | "dasha-v2-study";
+export type AvatarModelId = "eva-study" | "adam-study" | "kai-study";
 
 export type AvaiaModelId = "avaia" | "avaia-cleaner";
 export type BodyModelId = AvatarModelId | AvaiaModelId;
@@ -792,16 +792,15 @@ export function resolveAvaiaModel(stored?: string): AvaiaModelId {
   return stored === "avaia-cleaner" ? stored : "avaia";
 }
 
-/** The original studies retain their immutable published paths. */
-export const AVATAR_ASSET_VERSION = "0.1.0";
+/** Eva, Adam and Kai are built together and published under one version. */
+export const AVATAR_ASSET_VERSION = "0.7.0";
 
 export const AVATAR_ASSET_VERSIONS: Readonly<Record<BodyModelId, string>> = {
   avaia: "0.6.0",
   "avaia-cleaner": "0.6.0",
-  "sky-study": AVATAR_ASSET_VERSION,
-  "dasha-study": AVATAR_ASSET_VERSION,
+  "eva-study": AVATAR_ASSET_VERSION,
+  "adam-study": AVATAR_ASSET_VERSION,
   "kai-study": AVATAR_ASSET_VERSION,
-  "dasha-v2-study": "0.5.0",
 };
 
 /** The still image a picker shows for a study, generated from that study. */
@@ -833,10 +832,9 @@ export function avatarAssetUrl(modelId: BodyModelId): string {
 }
 
 export const AVATAR_MODEL_IDS: readonly AvatarModelId[] = [
-  "sky-study",
-  "dasha-study",
+  "eva-study",
+  "adam-study",
   "kai-study",
-  "dasha-v2-study",
 ];
 export type AvatarClipId =
   "idle" | "walk" | "turn_in_place" | "wake" | "quiesce";

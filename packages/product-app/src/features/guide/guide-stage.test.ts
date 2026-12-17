@@ -144,12 +144,11 @@ describe("where a scene with xSasha is staged", () => {
   });
 
   it("is never the Bond's own body", () => {
-    expect(guideModel("sky-study")).toBe("dasha-v2-study");
-    expect(guideModel("dasha-study")).toBe("sky-study");
-    expect(guideModel("dasha-v2-study")).toBe("sky-study");
-    expect(guideModel("kai-study")).toBe("dasha-study");
-    // A Bond this device has no body for meets her as Dasha 2.0.
-    expect(guideModel(undefined)).toBe("dasha-v2-study");
+    expect(guideModel("adam-study")).toBe("eva-study");
+    expect(guideModel("eva-study")).toBe("adam-study");
+    expect(guideModel("kai-study")).toBe("eva-study");
+    // A Bond this device has no body for meets her as Eva.
+    expect(guideModel(undefined)).toBe("eva-study");
   });
 });
 

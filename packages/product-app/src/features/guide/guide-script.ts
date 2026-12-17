@@ -46,8 +46,8 @@ export type GuideReply =
   "curious" | "later" | "go" | "thanks" | "skip" | "continue" | "notInterested";
 
 /**
- * The grammatical gender a line is said in. A study speaks in its own: Sky in
- * the masculine, both Dashas in the feminine, and Kai in forms that carry no
+ * The grammatical gender a line is said in. A study speaks in its own: Adam in
+ * the masculine, Eva in the feminine, and Kai in forms that carry no
  * gender at all — the same rule an Avaia's own voice follows. She speaks in
  * the voice of the study she is drawn in, the Bond's replies in its own.
  */
@@ -55,10 +55,9 @@ export type GuideVoice = "feminine" | "masculine" | "neutral";
 
 export function studyVoice(model: AvatarModelId | undefined): GuideVoice {
   switch (model) {
-    case "sky-study":
+    case "adam-study":
       return "masculine";
-    case "dasha-study":
-    case "dasha-v2-study":
+    case "eva-study":
       return "feminine";
     case "kai-study":
     case undefined:

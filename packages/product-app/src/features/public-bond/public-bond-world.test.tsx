@@ -20,7 +20,7 @@ const BOND: PublicBondWorldBond = {
   avaia: {
     pubDress: "x0skai",
     configured: true,
-    avatarModel: "sky-study",
+    avatarModel: "adam-study",
     location: { longitude: 30.563, latitude: 50.4265 },
   },
 };

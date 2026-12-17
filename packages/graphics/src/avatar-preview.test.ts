@@ -28,7 +28,7 @@ import {
 
 function character(): Object3D {
   const root = new Object3D();
-  root.name = "dasha-v2-study";
+  root.name = "eva-study";
   for (const name of [
     "body:head",
     "body:torso",
@@ -84,18 +84,18 @@ function preview(
 }
 
 const TEE = {
-  key: "dasha-v2-study#tee",
-  assetUrl: "/avatars/0.5.0/dasha-v2-study.glb",
+  key: "eva-study#tee",
+  assetUrl: "/avatars/0.7.0/eva-study.glb",
   visibleNodes: ["body:head", "wear:top/tee-black"],
 };
 const DRESS = {
-  key: "dasha-v2-study#dress",
-  assetUrl: "/avatars/0.5.0/dasha-v2-study.glb",
+  key: "eva-study#dress",
+  assetUrl: "/avatars/0.7.0/eva-study.glb",
   visibleNodes: ["body:head", "wear:dress/shift-indigo"],
 };
 const SKY = {
-  key: "sky-study#{}",
-  assetUrl: "/avatars/0.1.0/sky-study.glb",
+  key: "adam-study#{}",
+  assetUrl: "/avatars/0.7.0/adam-study.glb",
   visibleNodes: [] as readonly string[],
 };
 
@@ -241,7 +241,7 @@ describe("hiding a body that already stands here", () => {
 describe("keeping the world's pose", () => {
   function standing(renderer: ReturnType<typeof fakeRenderer>): Object3D {
     const scene = renderer.render.mock.lastCall?.[0] as Object3D | undefined;
-    const body = scene?.getObjectByName("dasha-v2-study");
+    const body = scene?.getObjectByName("eva-study");
     if (body === undefined) throw new Error("no body drawn");
     return body;
   }
@@ -309,7 +309,7 @@ describe("what the body carries", () => {
     view.setAttachment(attachment, true);
     view.show(TEE);
     await vi.waitFor(() => expect(mounted).toHaveLength(1));
-    expect(mounted[0]?.parent?.name).toBe("dasha-v2-study");
+    expect(mounted[0]?.parent?.name).toBe("eva-study");
     view.dispose();
   });
 
@@ -394,7 +394,7 @@ describe("when a body cannot be shown", () => {
 // rather than guesses. Synthetic objects carry `:` in their names, which a
 // loaded asset never does: the loader strips it, so only the real asset shows
 // that what is worn is what is drawn.
-const MODULAR_ASSET = "deploy/web/avatars/0.5.0/dasha-v2-study.glb";
+const MODULAR_ASSET = "deploy/web/avatars/0.7.0/eva-study.glb";
 
 async function loadModular(): Promise<GLTF> {
   const bytes = readFileSync(MODULAR_ASSET);
@@ -409,10 +409,9 @@ const WORN = [
   "body:hands",
   "body:upper_arms",
   "body:lower_arms",
-  "body:feet",
-  "wear:hair/swept-bun",
+  "wear:hair/long",
   "wear:top/tee-black",
-  "wear:bottom/trousers-ecru",
+  "wear:bottom/trousers-sand",
   "wear:shoes/sneakers-white",
 ];
 
@@ -431,8 +430,9 @@ describe.skipIf(!existsSync(MODULAR_ASSET))("a loaded modular asset", () => {
       (object.visible ? drawn : hidden).push(name);
     });
     expect(drawn.sort()).toEqual([...WORN].sort());
-    expect(hidden).toContain("wear:dress/shift-indigo");
-    expect(hidden).toContain("wear:top/shell-ecru");
+    expect(hidden).toContain("wear:dress/slip-sage");
+    expect(hidden).toContain("wear:top/shirt-oxford");
+    expect(hidden).toContain("body:feet");
     expect(hidden).toContain("body:torso");
     expect(root.getObjectByName("chest")?.visible).toBe(true);
   });
