@@ -860,7 +860,7 @@ mod avaia_lifecycle_api_tests {
         // A human study is not the Avaia's to wear.
         let human = app
             .clone()
-            .oneshot(choose((COOKIE, cookie.clone()), "sky-study"))
+            .oneshot(choose((COOKIE, cookie.clone()), "adam-study"))
             .await
             .expect("response");
         assert_eq!(human.status(), StatusCode::UNPROCESSABLE_ENTITY);
