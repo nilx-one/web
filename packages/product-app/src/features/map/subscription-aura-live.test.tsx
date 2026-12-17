@@ -93,7 +93,7 @@ it("syncs subscription tiers for cached bodies without zooming", async () => {
         })}
         renderer={renderer}
         geolocation={geolocation}
-        avatarChoice={createAvatarChoiceViewState("sky-study", undefined)}
+        avatarChoice={createAvatarChoiceViewState("adam-study", undefined)}
         runtime={{
           tone: "ready",
           label: "Shared Core ready",

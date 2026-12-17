@@ -98,9 +98,8 @@ describe("xSasha's script", () => {
   });
 
   it("mirrors the Bond: says her lines in the voice of the study it wears", () => {
-    expect(studyVoice("dasha-v2-study")).toBe("feminine");
-    expect(studyVoice("dasha-study")).toBe("feminine");
-    expect(studyVoice("sky-study")).toBe("masculine");
+    expect(studyVoice("eva-study")).toBe("feminine");
+    expect(studyVoice("adam-study")).toBe("masculine");
     expect(studyVoice("kai-study")).toBe("neutral");
     expect(studyVoice(undefined)).toBe("neutral");
 

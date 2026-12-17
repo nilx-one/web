@@ -127,7 +127,7 @@ describe("the lines about animals", () => {
 
   it("are written for every study, in every locale", () => {
     expect(locales.sort()).toEqual(["en", "ru-RU", "uk-UA"]);
-    expect(models).toHaveLength(4);
+    expect(models).toHaveLength(3);
     for (const locale of locales)
       for (const model of models)
         for (const kind of AVAIA_ANIMAL_LINE_KINDS) {
@@ -143,9 +143,9 @@ describe("the lines about animals", () => {
       expect(lineCue(kind)).toBe(
         kind.startsWith("animal.startled.") ? "refuse" : "spot",
       );
-      const text = avaiaLines("en", "sky-study", kind)[0]!;
+      const text = avaiaLines("en", "adam-study", kind)[0]!;
       expect(
-        avaiaVoiceUrl({ locale: "en", model: "sky-study", kind, text }),
+        avaiaVoiceUrl({ locale: "en", model: "adam-study", kind, text }),
       ).toBeUndefined();
     }
   });

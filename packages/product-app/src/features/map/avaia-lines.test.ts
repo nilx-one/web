@@ -116,7 +116,7 @@ describe("what an Avaia says to itself", () => {
     expect(
       pickAvaiaLine({
         locale: "en",
-        model: "sky-study",
+        model: "adam-study",
         kind: "landmark.studied",
         landmark: unnamed,
         random: () => 0,

@@ -52,7 +52,8 @@ export interface AvaiaStance {
 }
 
 /**
- * The length the published `walk` clip was authored at (tools/avatars/rig.py).
+ * The length the published `walk` clip was authored at
+ * (tools/avatars/studio/motion.py).
  * The clip is in place, so the loop is driven here, at whatever stride the
  * body's own legs and speed call for rather than at this length.
  */
@@ -130,18 +131,19 @@ export interface AvatarGait {
 
 /**
  * Each published study's legs, measured from its own walk clip by forward
- * kinematics. tools/avatars/test_rig.py measures the built assets again and
+ * kinematics. tools/avatars/studio/test_studio.py measures the built assets and
  * fails if these drift, so a rebuilt body never walks on another body's legs.
  */
 export const AVATAR_GAIT: Readonly<Record<AvatarModelId, AvatarGait>> =
   GAIT.studies;
 
-/** The legs every body is measured against: the 1.8 m study. */
-const REFERENCE_GAIT = AVATAR_GAIT["dasha-study"];
+/** The legs every body is measured against: the middle study. */
+const REFERENCE_GAIT = AVATAR_GAIT["kai-study"];
 
 /**
- * Where in the walk clip each foot lands, as a share of the stride: the right
- * foot reaches furthest forward at a quarter, the left at three quarters.
+ * Where in the walk clip each foot lands, as a share of the stride: the heel
+ * strikes just before the leg reaches furthest forward, the right foot a
+ * little before a quarter and the left half a stride later.
  */
 export const FOOTFALL_PHASES: readonly number[] = GAIT.footfallPhases;
 

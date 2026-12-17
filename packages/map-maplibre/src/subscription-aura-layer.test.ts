@@ -27,7 +27,7 @@ vi.mock("three", async (original) => ({
 }));
 const handle: AvatarHandle = {
   id: "bond",
-  modelId: "sky-study",
+  modelId: "adam-study",
   lngLat: [30.5, 50.4],
   bearingDeg: 0,
   clipId: "idle",

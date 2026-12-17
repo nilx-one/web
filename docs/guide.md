@@ -24,10 +24,9 @@ own engine:
 - the chrome steps aside — header, Dock, toasts and world controls fade out —
   and the frame narrows to letterbox;
 - she walks up to the Bond's body in the same renderer that draws it, and
-  she is never its twin: Sky meets her as Dasha 2.0, Dasha and Dasha 2.0 meet
-  her as Sky, Kai meets her as Dasha — in that study's default appearance
-  rather than in what the Bond has on. A Bond this device has no body for
-  meets her as Dasha 2.0;
+  she is never its twin: Adam and Kai meet her as Eva, Eva meets her as
+  Adam — in that study's default appearance rather than in what the Bond has
+  on. A Bond this device has no body for meets her as Eva;
 - the camera is staged around the two of them — over the Bond's shoulder
   while she approaches, a two-shot from the side, shot and reverse shot while
   they talk, a slow drift while a line is held — and handed back exactly where
@@ -42,7 +41,7 @@ own engine:
   own voice, with the camera on the Bond, before she answers it.
 
 She speaks in the voice of the study she is drawn in, and the Bond's own
-replies in the voice of its study: Sky in the masculine, both Dashas in the
+replies in the voice of its study: Adam in the masculine, Eva in the
 feminine, and Kai in forms that carry no gender at all — the rule an Avaia's own voice already follows.
 Where a language marks it (Ukrainian and Russian do; English does not), a
 wording is written once per voice.

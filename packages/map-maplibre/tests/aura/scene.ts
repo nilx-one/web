@@ -133,7 +133,7 @@ async function start() {
   const camera = new PerspectiveCamera(38, 1, 0.1, 100);
   const body = new Group();
   const gltf = await new GLTFLoader().loadAsync(
-    "/deploy/web/avatars/0.1.0/sky-study.glb",
+    "/deploy/web/avatars/0.7.0/adam-study.glb",
   );
   const bounds = new Box3().setFromObject(gltf.scene);
   const height = bounds.getSize(new Vector3()).y;

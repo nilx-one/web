@@ -22,10 +22,10 @@ beforeEach(() => {
 describe("useAvatarSelection", () => {
   it("falls back to the given default while nothing has been chosen", () => {
     const { result } = renderHook(() =>
-      useAvatarSelection("x0skai", "sky-study"),
+      useAvatarSelection("x0skai", "adam-study"),
     );
 
-    expect(result.current?.modelId).toBe("sky-study");
+    expect(result.current?.modelId).toBe("adam-study");
   });
 
   it("answers nothing when there is neither a default nor a stored choice", () => {
@@ -46,7 +46,7 @@ describe("useAvatarSelection", () => {
     // The same deterministic default this address would ambiently get is
     // still handed in on every render — the point is that it must lose.
     const { result } = renderHook(() =>
-      useAvatarSelection("x0skai", "sky-study"),
+      useAvatarSelection("x0skai", "adam-study"),
     );
 
     expect(result.current?.modelId).toBe("kai-study");
@@ -57,20 +57,20 @@ describe("useAvatarSelection", () => {
     writeAvatarChoice("x0skai", { modelId: "retired-study" });
 
     const { result } = renderHook(() =>
-      useAvatarSelection("x0skai", "sky-study"),
+      useAvatarSelection("x0skai", "adam-study"),
     );
 
-    expect(result.current?.modelId).toBe("sky-study");
+    expect(result.current?.modelId).toBe("adam-study");
   });
 
   it("keeps each address's remembered choice separate", () => {
     writeAvatarChoice("x0skai", { modelId: "kai-study" });
 
     const { result } = renderHook(() =>
-      useAvatarSelection("x0other-ai", "dasha-study"),
+      useAvatarSelection("x0other-ai", "eva-study"),
     );
 
-    expect(result.current?.modelId).toBe("dasha-study");
+    expect(result.current?.modelId).toBe("eva-study");
   });
 });
 
@@ -80,7 +80,7 @@ describe("useCommitAvatarSelection", () => {
     act(() =>
       commit.result.current({
         address: "0x0sky",
-        selection: { modelId: "dasha-study", appearance: {} },
+        selection: { modelId: "eva-study", appearance: {} },
       }),
     );
 
@@ -99,7 +99,7 @@ describe("useCommitAvatarSelection", () => {
       commit.result.current({
         address: "0x0sky",
         selection: {
-          modelId: "dasha-v2-study",
+          modelId: "eva-study",
           appearance: { hair: "hair/loose-long" },
         },
       }),
@@ -107,6 +107,6 @@ describe("useCommitAvatarSelection", () => {
 
     const stored = readAvatarChoice("0x0sky");
     expect(stored.modelId).toBe("kai-study");
-    expect(stored.appearances?.["dasha-v2-study"]).toBeDefined();
+    expect(stored.appearances?.["eva-study"]).toBeDefined();
   });
 });

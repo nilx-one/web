@@ -1,0 +1,141 @@
+{
+  "rig_version": "study-rig-2",
+  "note": "One wardrobe for every person. Clothes are cut from the body they are worn on, so every item fits every published body by construction; what each person wears first is only a default. The asset build proves every item has geometry and every routed node is listed here, and the Web catalog is checked against this same file.",
+  "slots": [
+    { "slot": "hair", "cardinality": "one", "conflicts": [] },
+    { "slot": "top", "cardinality": "zero-or-one", "conflicts": ["dress"] },
+    { "slot": "bottom", "cardinality": "zero-or-one", "conflicts": ["dress"] },
+    {
+      "slot": "dress",
+      "cardinality": "zero-or-one",
+      "conflicts": ["top", "bottom"]
+    },
+    { "slot": "outerwear", "cardinality": "zero-or-one", "conflicts": [] },
+    { "slot": "shoes", "cardinality": "zero-or-one", "conflicts": [] },
+    { "slot": "headwear", "cardinality": "zero-or-one", "conflicts": [] },
+    { "slot": "accessories", "cardinality": "many", "conflicts": [] }
+  ],
+  "body_regions": [
+    "torso",
+    "upper_arms",
+    "lower_arms",
+    "hips",
+    "upper_legs",
+    "lower_legs",
+    "feet"
+  ],
+  "always_visible": ["head", "hands"],
+  "items": [
+    { "id": "hair/crop", "slot": "hair", "name": "Short crop", "hides": [] },
+    {
+      "id": "hair/side-part",
+      "slot": "hair",
+      "name": "Side part",
+      "hides": []
+    },
+    { "id": "hair/bob", "slot": "hair", "name": "Chin bob", "hides": [] },
+    {
+      "id": "hair/long",
+      "slot": "hair",
+      "name": "Long and loose",
+      "hides": []
+    },
+    { "id": "hair/ponytail", "slot": "hair", "name": "Ponytail", "hides": [] },
+    {
+      "id": "top/tee-white",
+      "slot": "top",
+      "name": "White tee",
+      "hides": ["torso"]
+    },
+    {
+      "id": "top/tee-black",
+      "slot": "top",
+      "name": "Black tee",
+      "hides": ["torso"]
+    },
+    {
+      "id": "top/longsleeve-stripe",
+      "slot": "top",
+      "name": "Striped long sleeve",
+      "hides": ["torso", "upper_arms", "lower_arms"]
+    },
+    {
+      "id": "top/shirt-oxford",
+      "slot": "top",
+      "name": "Oxford shirt",
+      "hides": ["torso", "upper_arms", "lower_arms"]
+    },
+    {
+      "id": "bottom/jeans-indigo",
+      "slot": "bottom",
+      "name": "Indigo jeans",
+      "hides": ["hips", "upper_legs", "lower_legs"]
+    },
+    {
+      "id": "bottom/trousers-sand",
+      "slot": "bottom",
+      "name": "Sand trousers",
+      "hides": ["hips", "upper_legs", "lower_legs"]
+    },
+    {
+      "id": "bottom/skirt-midi",
+      "slot": "bottom",
+      "name": "Charcoal midi skirt",
+      "hides": ["hips", "upper_legs"]
+    },
+    {
+      "id": "dress/slip-sage",
+      "slot": "dress",
+      "name": "Sage slip dress",
+      "hides": ["torso", "hips", "upper_legs"]
+    },
+    {
+      "id": "outerwear/hoodie-zip",
+      "slot": "outerwear",
+      "name": "Grey zip hoodie",
+      "hides": ["torso", "upper_arms", "lower_arms"]
+    },
+    {
+      "id": "outerwear/chore-jacket",
+      "slot": "outerwear",
+      "name": "Canvas chore jacket",
+      "hides": ["torso", "upper_arms", "lower_arms"]
+    },
+    {
+      "id": "shoes/sneakers-white",
+      "slot": "shoes",
+      "name": "White sneakers",
+      "hides": ["feet"]
+    },
+    {
+      "id": "shoes/boots-brown",
+      "slot": "shoes",
+      "name": "Brown boots",
+      "hides": ["feet"]
+    },
+    {
+      "id": "headwear/beanie",
+      "slot": "headwear",
+      "name": "Rib beanie",
+      "hides": []
+    },
+    {
+      "id": "accessory/glasses-round",
+      "slot": "accessories",
+      "name": "Round glasses",
+      "hides": []
+    },
+    {
+      "id": "accessory/earrings-silver",
+      "slot": "accessories",
+      "name": "Silver studs",
+      "hides": []
+    },
+    {
+      "id": "accessory/watch-steel",
+      "slot": "accessories",
+      "name": "Steel watch",
+      "hides": []
+    }
+  ]
+}

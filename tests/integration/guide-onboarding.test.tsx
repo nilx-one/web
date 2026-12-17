@@ -95,7 +95,7 @@ function createIdentity(
       identity: {
         pubDress: "0x0sky",
         avaiaPubDress: "x0skai",
-        avatarModel: "sky-study",
+        avatarModel: "adam-study",
       },
     }),
     readProviderIdentity: async () => ({ kind: "not-registered" }),
@@ -210,7 +210,7 @@ describe("xSasha, the first time a Bond opens the world", () => {
 
     await screen.findByRole("dialog", { name: "xSasha" }, ARRIVAL_WAIT);
     const replies = await untilReplies(user);
-    // The Bond wears Sky, so she is Dasha 2.0 and speaks in the feminine.
+    // The Bond wears Adam, so she is Eva and speaks in the feminine.
     await waitFor(() =>
       expect(sound.speak).toHaveBeenCalledWith({
         url: expect.stringMatching(
@@ -262,11 +262,11 @@ describe("xSasha, the first time a Bond opens the world", () => {
       ARRIVAL_WAIT,
     );
     // She is on the world itself, beside the Bond, never its twin: the
-    // Bond wears Sky, so she is drawn as Dasha 2.0. Her body is drawn on the
+    // Bond wears Adam, so she is drawn as Eva. Her body is drawn on the
     // next animation frame, which can land after the dialog on a busy runner.
     await waitFor(() =>
       expect(renderer.avatars?.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ id: "guide", modelId: "dasha-v2-study" }),
+        expect.objectContaining({ id: "guide", modelId: "eva-study" }),
       ),
     );
     // The camera is the scene's: it is staged close in, not left where it was.

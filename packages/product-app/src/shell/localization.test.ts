@@ -172,9 +172,9 @@ describe("frontend localization", () => {
     expect(translateCopy(uk, "Disconnect Telegram from this Bond")).toBe(
       "Від’єднати Telegram від цього Bond",
     );
-    expect(
-      translateCopy(uk, "Change your 3D model — currently Dasha 2.0"),
-    ).toBe("Змінити свою 3D модель — зараз Dasha 2.0");
+    expect(translateCopy(uk, "Change your 3D model — currently Eva")).toBe(
+      "Змінити свою 3D модель — зараз Eva",
+    );
     expect(translateCopy(uk, "Couldn’t save this choice. Try again.")).toBe(
       "Не вдалося зберегти цей вибір. Спробуйте ще раз.",
     );

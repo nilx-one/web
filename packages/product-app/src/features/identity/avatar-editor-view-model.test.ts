@@ -16,9 +16,9 @@ import {
   type AvatarDraft,
 } from "./avatar-editor-view-model";
 
-const DASHA_2 = "dasha-v2-study" as const;
+const EVA = "eva-study" as const;
 
-function persisted(model: typeof DASHA_2 | "sky-study" = DASHA_2) {
+function persisted(model: typeof EVA | "adam-study" = EVA) {
   return {
     modelId: model,
     appearance: resolveAvatarAppearance(model, undefined),
@@ -33,24 +33,21 @@ function editor(draft: AvatarDraft, busy = false) {
   });
 }
 
-describe("the four-model picker", () => {
-  it("offers exactly the four published studies", () => {
+describe("the model picker", () => {
+  it("offers exactly the three published studies", () => {
     const state = editor(draftFromSelection(persisted()));
-    expect(state.models).toHaveLength(4);
+    expect(state.models).toHaveLength(3);
     expect(state.models.filter((option) => option.selected)).toHaveLength(1);
     expect(state.models.map((option) => option.thumbnailUrl)).toEqual([
-      "/avatars/0.1.0/sky-study.png",
-      "/avatars/0.1.0/dasha-study.png",
-      "/avatars/0.1.0/kai-study.png",
-      "/avatars/0.5.0/dasha-v2-study.png",
+      "/avatars/0.7.0/eva-study.png",
+      "/avatars/0.7.0/adam-study.png",
+      "/avatars/0.7.0/kai-study.png",
     ]);
   });
 
-  it("marks Dasha 2.0 as the study whose clothes change", () => {
+  it("lets every study change its clothes", () => {
     const state = editor(draftFromSelection(persisted()));
-    expect(
-      state.models.filter((option) => option.editable).map((o) => o.model),
-    ).toEqual([DASHA_2]);
+    expect(state.models.every((option) => option.editable)).toBe(true);
   });
 
   it("shows the chosen body immediately, before anything is saved", () => {
@@ -65,28 +62,7 @@ describe("the four-model picker", () => {
   });
 });
 
-describe("a study that cannot be customized", () => {
-  it("offers no wardrobe and says why", () => {
-    const state = editor(
-      chooseDraftModel(draftFromSelection(persisted()), "sky-study"),
-    );
-    expect(state.editable).toBe(false);
-    expect(state.sections).toEqual([]);
-    expect(state.appearanceNote).toContain("one sculpted study");
-    expect(state.appearanceNote).toContain("Dasha 2.0");
-  });
-
-  it("keeps its appearance empty however it is reached", () => {
-    const draft = chooseDraftModel(
-      equipInDraft(draftFromSelection(persisted()), "dress/shift-indigo"),
-      "dasha-study",
-    );
-    expect(draftAppearance(draft)).toEqual({});
-    expect(editor(draft).scene.visibleNodes).toEqual([]);
-  });
-});
-
-describe("Dasha 2.0's wardrobe", () => {
+describe("the shared wardrobe", () => {
   it("shows a section per slot she publishes, with stills of her own", () => {
     const state = editor(draftFromSelection(persisted()));
     expect(state.editable).toBe(true);
@@ -97,13 +73,14 @@ describe("Dasha 2.0's wardrobe", () => {
       "dress",
       "outerwear",
       "shoes",
+      "headwear",
       "accessories",
     ]);
     const hair = state.sections[0];
     expect(hair?.label).toBe("Hair");
     expect(hair?.multiple).toBe(false);
     expect(hair?.items[0]?.thumbnailUrl).toBe(
-      "/avatars/0.5.0/dasha-v2-study.hair-swept-bun.png",
+      "/avatars/0.7.0/eva-study.hair-crop.png",
     );
     expect(hair?.items.filter((item) => item.selected)).toHaveLength(1);
   });
@@ -119,7 +96,7 @@ describe("Dasha 2.0's wardrobe", () => {
   it("takes the separates off when a dress goes on", () => {
     const draft = equipInDraft(
       draftFromSelection(persisted()),
-      "dress/shift-indigo",
+      "dress/slip-sage",
     );
     const state = editor(draft);
     const worn = (slot: string) =>
@@ -127,22 +104,22 @@ describe("Dasha 2.0's wardrobe", () => {
         .find((section) => section.slot === slot)
         ?.items.filter((item) => item.selected)
         .map((item) => item.id) ?? [];
-    expect(worn("dress")).toEqual(["dress/shift-indigo"]);
+    expect(worn("dress")).toEqual(["dress/slip-sage"]);
     expect(worn("top")).toEqual([]);
     expect(worn("bottom")).toEqual([]);
   });
 
   it("takes an item off when it is reached for again", () => {
     const dressed = draftFromSelection(persisted());
-    const barefoot = equipInDraft(dressed, "shoes/loafers-black");
+    const barefoot = equipInDraft(dressed, "shoes/sneakers-white");
     expect(draftAppearance(barefoot).shoes).toBeUndefined();
     expect(editor(barefoot).scene.visibleNodes).toContain("body:feet");
   });
 
   it("will not empty a slot the model requires", () => {
     const draft = draftFromSelection(persisted());
-    expect(draftAppearance(equipInDraft(draft, "hair/swept-bun")).hair).toBe(
-      "hair/swept-bun",
+    expect(draftAppearance(equipInDraft(draft, "hair/long")).hair).toBe(
+      "hair/long",
     );
   });
 
@@ -162,7 +139,7 @@ describe("a draft is a draft until it is saved", () => {
   it("can be saved once it differs, and never while it is saving", () => {
     const draft = equipInDraft(
       draftFromSelection(persisted()),
-      "shoes/sneakers-white",
+      "shoes/boots-brown",
     );
     expect(editor(draft).canSave).toBe(true);
     expect(editor(draft, true).canSave).toBe(false);
@@ -171,21 +148,21 @@ describe("a draft is a draft until it is saved", () => {
 
   it("finds a study as it was left when a person comes back to it", () => {
     const start = draftFromSelection(persisted());
-    const changed = equipInDraft(start, "hair/loose-long");
+    const changed = equipInDraft(start, "hair/ponytail");
     const away = chooseDraftModel(changed, "kai-study");
-    const back = chooseDraftModel(away, DASHA_2);
-    expect(draftAppearance(back).hair).toBe("hair/loose-long");
+    const back = chooseDraftModel(away, EVA);
+    expect(draftAppearance(back).hair).toBe("hair/ponytail");
   });
 
   it("never carries one study's clothes onto another", () => {
     const inADress = equipInDraft(
       draftFromSelection(persisted()),
-      "dress/shift-indigo",
+      "dress/slip-sage",
     );
-    const asSky = chooseDraftModel(inADress, "sky-study");
-    expect(draftSelection(asSky)).toEqual({
-      modelId: "sky-study",
-      appearance: {},
+    const asAdam = chooseDraftModel(inADress, "adam-study");
+    expect(draftSelection(asAdam)).toEqual({
+      modelId: "adam-study",
+      appearance: resolveAvatarAppearance("adam-study", undefined),
     });
   });
 
@@ -204,14 +181,14 @@ describe("the settings field", () => {
   it("names the body and offers to change it", () => {
     const field = createAvatarFieldViewState(persisted());
     expect(field.label).toBe("3D model");
-    expect(field.modelName).toBe("Dasha 2.0");
-    expect(field.openLabel).toContain("Dasha 2.0");
+    expect(field.modelName).toBe("Eva");
+    expect(field.openLabel).toContain("Eva");
     expect(field.editable).toBe(true);
   });
 
   it("speaks of the Bond's own body, never an Avaia's", () => {
     expect(createAvatarFieldViewState(persisted()).openLabel).toBe(
-      "Change your 3D model — currently Dasha 2.0",
+      "Change your 3D model — currently Eva",
     );
     expect(createAvatarFieldViewState(undefined).openLabel).toBe(
       "Choose your 3D model",
@@ -221,16 +198,16 @@ describe("the settings field", () => {
   it("stands a still in only while the still shows this very outfit", () => {
     expect(createAvatarFieldViewState(persisted()).showStill).toBe(true);
     const changed = draftSelection(
-      equipInDraft(draftFromSelection(persisted()), "hair/loose-long"),
+      equipInDraft(draftFromSelection(persisted()), "hair/ponytail"),
     );
     expect(createAvatarFieldViewState(changed).showStill).toBe(false);
   });
 
-  it("shows a sculpted study from its own still", () => {
-    const field = createAvatarFieldViewState(persisted("sky-study"));
+  it("shows each study in its own default outfit from its own still", () => {
+    const field = createAvatarFieldViewState(persisted("adam-study"));
     expect(field.showStill).toBe(true);
-    expect(field.stillUrl).toBe("/avatars/0.1.0/sky-study.png");
-    expect(field.editable).toBe(false);
+    expect(field.stillUrl).toBe("/avatars/0.7.0/adam-study.png");
+    expect(field.editable).toBe(true);
   });
 });
 
@@ -240,15 +217,15 @@ describe("whether a draft moved since the editor opened", () => {
     expect(draftMovedFrom(opened, opened)).toBe(false);
     // Going to another study and coming back is the same body again.
     const returned = chooseDraftModel(
-      chooseDraftModel(opened, "sky-study"),
-      DASHA_2,
+      chooseDraftModel(opened, "adam-study"),
+      EVA,
     );
     expect(draftMovedFrom(returned, opened)).toBe(false);
   });
 
   it("moves once another study is chosen", () => {
     const opened = draftFromSelection(persisted());
-    expect(draftMovedFrom(chooseDraftModel(opened, "sky-study"), opened)).toBe(
+    expect(draftMovedFrom(chooseDraftModel(opened, "adam-study"), opened)).toBe(
       true,
     );
   });

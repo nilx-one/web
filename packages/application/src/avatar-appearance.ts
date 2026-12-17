@@ -118,9 +118,10 @@ export interface AvatarSelection {
 }
 
 /**
- * What kind of appearance a model has at all. `static-appearance` is not a
- * missing feature: three published studies are single sculpted bodies, and
- * saying so is what keeps the editor from implying otherwise.
+ * What kind of appearance a model has at all. Every published study is
+ * modular; `static-appearance` stays in the contract so that a body which is
+ * one sculpture can still be published honestly, without a wardrobe it could
+ * never wear.
  */
 export type AvatarAppearanceCapability =
   "static-appearance" | "modular-appearance";
@@ -133,10 +134,8 @@ export interface AvatarModelDefinition {
   readonly detail: string;
   readonly capability: AvatarAppearanceCapability;
   /**
-   * Whether anything about this body's appearance may be changed. Only Dasha
-   * 2.0 was authored as a modular character; the original three studies are
-   * baked sculptures, and offering them a wardrobe would promise a change the
-   * asset cannot make.
+   * Whether anything about this body's appearance may be changed. True for a
+   * modular study, whose clothes are separate meshes on its own skeleton.
    */
   readonly editable: boolean;
   /** The asset version this study's geometry is published under. */
@@ -161,16 +160,14 @@ export interface WardrobeItem {
   readonly hides: readonly AvatarBodyRegion[];
 }
 
-/** The rig contract Dasha 2.0's body and every one of her wearables share. */
-export const DASHA_2_RIG_VERSION = "study-rig-1";
+/**
+ * The rig contract every published body and every wearable share: one
+ * skeleton with hands, jaw and eyes, built from one parametric construction.
+ */
+export const STUDY_RIG_VERSION = "study-rig-2";
 
-const NO_SLOTS: AvatarAppearanceSchema = {
-  rigVersion: DASHA_2_RIG_VERSION,
-  slots: [],
-};
-
-const DASHA_2_SCHEMA: AvatarAppearanceSchema = {
-  rigVersion: DASHA_2_RIG_VERSION,
+const STUDY_SCHEMA: AvatarAppearanceSchema = {
+  rigVersion: STUDY_RIG_VERSION,
   slots: [
     { slot: "hair", cardinality: "one", conflicts: [] },
     { slot: "top", cardinality: "zero-or-one", conflicts: ["dress"] },
@@ -183,7 +180,10 @@ const DASHA_2_SCHEMA: AvatarAppearanceSchema = {
   ],
 };
 
-function dasha2Item(
+/** Every body wears every item: clothes are cut from the body that wears them. */
+const EVERY_STUDY: readonly AvatarModel[] = AVATAR_MODELS;
+
+function item(
   id: string,
   slot: AvatarSlot,
   name: string,
@@ -193,103 +193,103 @@ function dasha2Item(
     id,
     slot,
     name,
-    supportedModels: ["dasha-v2-study"],
-    rigVersion: DASHA_2_RIG_VERSION,
+    supportedModels: EVERY_STUDY,
+    rigVersion: STUDY_RIG_VERSION,
     hides,
   };
 }
 
+const ARMS: readonly AvatarBodyRegion[] = ["torso", "upper_arms", "lower_arms"];
+const LEGS: readonly AvatarBodyRegion[] = ["hips", "upper_legs", "lower_legs"];
+
 /**
- * Dasha 2.0's initial wardrobe. It is deliberately more than one outfit: a
- * modular character that ships a single fixed set of clothes has not been
- * shown to be modular at all.
+ * The shared wardrobe, in the order tools/avatars/studio/wardrobe.json
+ * publishes it. A short sleeve does not enclose the arm below its hem, so a
+ * tee hides only the torso; covering hides body regions and never another
+ * garment, which is why outerwear is cut to clear every top beneath it.
  */
 export const WARDROBE_ITEMS: readonly WardrobeItem[] = [
-  dasha2Item("hair/swept-bun", "hair", "Swept bun", []),
-  dasha2Item("hair/loose-long", "hair", "Loose length", []),
-  // A short sleeve does not enclose the arm below its hem, so the arm regions
-  // stay published for a long-sleeved item: the hoodie is the first to hide them.
-  dasha2Item("top/tee-black", "top", "Black tee", ["torso"]),
-  dasha2Item("top/shell-ecru", "top", "Ecru shell", ["torso"]),
-  dasha2Item("bottom/trousers-ecru", "bottom", "Ecru trousers", [
+  item("hair/crop", "hair", "Short crop", []),
+  item("hair/side-part", "hair", "Side part", []),
+  item("hair/bob", "hair", "Chin bob", []),
+  item("hair/long", "hair", "Long and loose", []),
+  item("hair/ponytail", "hair", "Ponytail", []),
+  item("top/tee-white", "top", "White tee", ["torso"]),
+  item("top/tee-black", "top", "Black tee", ["torso"]),
+  item("top/longsleeve-stripe", "top", "Striped long sleeve", ARMS),
+  item("top/shirt-oxford", "top", "Oxford shirt", ARMS),
+  item("bottom/jeans-indigo", "bottom", "Indigo jeans", LEGS),
+  item("bottom/trousers-sand", "bottom", "Sand trousers", LEGS),
+  item("bottom/skirt-midi", "bottom", "Charcoal midi skirt", [
     "hips",
     "upper_legs",
-    "lower_legs",
   ]),
-  dasha2Item("bottom/skirt-charcoal", "bottom", "Charcoal skirt", [
-    "hips",
-    "upper_legs",
-  ]),
-  dasha2Item("dress/shift-indigo", "dress", "Indigo shift", [
+  item("dress/slip-sage", "dress", "Sage slip dress", [
     "torso",
     "hips",
     "upper_legs",
   ]),
-  dasha2Item("shoes/loafers-black", "shoes", "Black loafers", ["feet"]),
-  dasha2Item("shoes/sneakers-white", "shoes", "White sneakers", ["feet"]),
-  dasha2Item("accessory/earrings-silver", "accessories", "Silver earrings", []),
-  // Worn over any top: it encloses the tee and its sleeves rather than hiding
-  // them, because covering hides body regions and never another garment.
-  dasha2Item("outerwear/hoodie-pullover", "outerwear", "White hoodie", [
-    "torso",
-    "upper_arms",
-    "lower_arms",
-  ]),
-  dasha2Item("outerwear/hoodie-zip", "outerwear", "White zip hoodie", [
-    "torso",
-    "upper_arms",
-    "lower_arms",
-  ]),
+  item("outerwear/hoodie-zip", "outerwear", "Grey zip hoodie", ARMS),
+  item("outerwear/chore-jacket", "outerwear", "Canvas chore jacket", ARMS),
+  item("shoes/sneakers-white", "shoes", "White sneakers", ["feet"]),
+  item("shoes/boots-brown", "shoes", "Brown boots", ["feet"]),
+  item("headwear/beanie", "headwear", "Rib beanie", []),
+  item("accessory/glasses-round", "accessories", "Round glasses", []),
+  item("accessory/earrings-silver", "accessories", "Silver studs", []),
+  item("accessory/watch-steel", "accessories", "Steel watch", []),
 ];
 
 const WARDROBE_BY_ID: ReadonlyMap<string, WardrobeItem> = new Map(
-  WARDROBE_ITEMS.map((item) => [item.id, item]),
+  WARDROBE_ITEMS.map((entry) => [entry.id, entry]),
 );
 
-const DASHA_2_DEFAULT_APPEARANCE: AvatarAppearance = {
-  hair: "hair/swept-bun",
-  top: "top/tee-black",
-  bottom: "bottom/trousers-ecru",
-  shoes: "shoes/loafers-black",
-  accessories: ["accessory/earrings-silver"],
-};
-
-function staticStudy(
+function study(
   id: AvatarModel,
   name: string,
   detail: string,
+  defaultAppearance: AvatarAppearance,
 ): AvatarModelDefinition {
   return {
     id,
     name,
     detail,
-    capability: "static-appearance",
-    editable: false,
-    assetVersion: "0.1.0",
-    schema: NO_SLOTS,
-    defaultAppearance: {},
+    capability: "modular-appearance",
+    editable: true,
+    assetVersion: "0.7.0",
+    schema: STUDY_SCHEMA,
+    defaultAppearance,
   };
 }
 
 /**
- * Every study this client publishes, in the order a picker shows them. Exactly
- * four are registered, and registering a study is what makes it selectable —
- * an asset on disk that no definition names is not a choice anyone can make.
+ * Every study this client publishes, in the order a picker shows them, with
+ * the outfit each is first seen in. Registering a study is what makes it
+ * selectable — an asset on disk that no definition names is not a choice
+ * anyone can make. The defaults match tools/avatars/studio/people.json.
  */
 export const AVATAR_CATALOG: readonly AvatarModelDefinition[] = [
-  staticStudy("sky-study", "Sky", "masculine study"),
-  staticStudy("dasha-study", "Dasha", "feminine study"),
-  staticStudy("kai-study", "Kai", "non-binary study"),
-  {
-    id: "dasha-v2-study",
-    name: "Dasha 2.0",
-    detail: "feminine study · changeable clothes",
-    capability: "modular-appearance",
-    editable: true,
-    assetVersion: "0.5.0",
-    schema: DASHA_2_SCHEMA,
-    defaultAppearance: DASHA_2_DEFAULT_APPEARANCE,
-  },
+  study("eva-study", "Eva", "feminine study", {
+    hair: "hair/long",
+    top: "top/tee-black",
+    bottom: "bottom/skirt-midi",
+    shoes: "shoes/sneakers-white",
+    accessories: ["accessory/earrings-silver"],
+  }),
+  study("adam-study", "Adam", "masculine study", {
+    hair: "hair/side-part",
+    top: "top/tee-white",
+    bottom: "bottom/jeans-indigo",
+    outerwear: "outerwear/chore-jacket",
+    shoes: "shoes/boots-brown",
+    accessories: ["accessory/watch-steel"],
+  }),
+  study("kai-study", "Kai", "non-binary study", {
+    hair: "hair/bob",
+    top: "top/longsleeve-stripe",
+    bottom: "bottom/trousers-sand",
+    shoes: "shoes/sneakers-white",
+    accessories: ["accessory/glasses-round"],
+  }),
 ];
 
 const CATALOG_BY_ID: ReadonlyMap<AvatarModel, AvatarModelDefinition> = new Map(

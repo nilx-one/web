@@ -76,7 +76,7 @@ function createIdentity(
       identity: {
         pubDress: "0x0sky",
         avaiaPubDress: "x0skai",
-        avatarModel: "sky-study",
+        avatarModel: "adam-study",
       },
     }),
     readProviderIdentity: async () => ({ kind: "not-registered" }),

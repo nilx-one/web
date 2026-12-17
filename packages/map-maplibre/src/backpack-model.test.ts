@@ -31,10 +31,9 @@ import {
 
 const ASSET = "packages/map-maplibre/src/assets/aiaiaiai-backpack.glb";
 const STUDIES = [
-  "deploy/web/avatars/0.1.0/sky-study.glb",
-  "deploy/web/avatars/0.1.0/dasha-study.glb",
-  "deploy/web/avatars/0.1.0/kai-study.glb",
-  "deploy/web/avatars/0.5.0/dasha-v2-study.glb",
+  "deploy/web/avatars/0.7.0/eva-study.glb",
+  "deploy/web/avatars/0.7.0/adam-study.glb",
+  "deploy/web/avatars/0.7.0/kai-study.glb",
 ];
 
 function parse(path: string): Promise<GLTF> {
@@ -271,7 +270,8 @@ describe.skipIf(!STUDIES.every((path) => existsSync(path)))(
       // its chest height, and the bag hangs on the back.
       expect(bag.max.y - shoulder.y).toBeCloseTo(0.06, 2);
       expect(bag.max.z).toBeLessThan(-0.06);
-      expect(bag.max.z).toBeGreaterThan(-0.14);
+      // How far behind the axis depends on how deep the study's chest is.
+      expect(bag.max.z).toBeGreaterThan(-0.2);
       for (const side of ["L", "R"]) {
         const strap = worldBox(
           mounted.getObjectByName(`aiaiaiai-backpack-strap-${side}`)!,

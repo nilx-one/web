@@ -1,10 +1,18 @@
 {
   "version": 1,
-  "footfallPhases": [0.25, 0.75],
+  "footfallPhases": [0.2222, 0.7222],
   "studies": {
-    "sky-study": { "legMeters": 1.036, "stepMeters": 0.481 },
-    "dasha-study": { "legMeters": 0.942, "stepMeters": 0.441 },
-    "kai-study": { "legMeters": 1.042, "stepMeters": 0.472 },
-    "dasha-v2-study": { "legMeters": 0.99, "stepMeters": 0.438 }
+    "eva-study": {
+      "legMeters": 0.874,
+      "stepMeters": 0.683
+    },
+    "adam-study": {
+      "legMeters": 0.94,
+      "stepMeters": 0.737
+    },
+    "kai-study": {
+      "legMeters": 0.904,
+      "stepMeters": 0.708
+    }
   }
 }

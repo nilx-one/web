@@ -23,7 +23,7 @@ describe("the observed position card", () => {
   // carry the same body as a still — beside the identity, not instead of it.
   it("shows the study beside the identity it belongs to", () => {
     const { element, part } = label();
-    const url = avatarPreviewUrl("dasha-study");
+    const url = avatarPreviewUrl("eva-study");
 
     applyObservedPositionLabel(
       element,

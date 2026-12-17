@@ -80,7 +80,7 @@ describe("the city's animals as the layer draws them", () => {
       expect(ANIMAL_ASSET_URLS[kind]).toMatch(new RegExp(`${kind}.*\\.glb`));
       expect(assetUrl(`animal-${kind}`)).toBe(ANIMAL_ASSET_URLS[kind]);
     }
-    expect(assetUrl("sky-study")).toBe("/avatars/0.1.0/sky-study.glb");
+    expect(assetUrl("adam-study")).toBe("/avatars/0.7.0/adam-study.glb");
   });
 
   it("stand at true size, and a bird flies at its height", () => {

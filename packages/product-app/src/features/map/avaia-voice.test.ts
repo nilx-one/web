@@ -20,11 +20,11 @@ describe("where an Avaia's line can be heard", () => {
   });
 
   it("has none for a line about a landmark, whose name only the moment knows", () => {
-    const template = avaiaLines("en", "sky-study", "landmark.spotted")[0]!;
+    const template = avaiaLines("en", "adam-study", "landmark.spotted")[0]!;
     expect(
       avaiaVoiceUrl({
         locale: "en",
-        model: "sky-study",
+        model: "adam-study",
         kind: "landmark.spotted",
         text: template.replace("{landmark}", "Golden Gate"),
       }),
@@ -32,11 +32,11 @@ describe("where an Avaia's line can be heard", () => {
   });
 
   it("has none in a locale no licensed voice speaks", () => {
-    const text = avaiaLines("ru-RU", "dasha-study", "walk")[0]!;
+    const text = avaiaLines("ru-RU", "eva-study", "walk")[0]!;
     expect(
       avaiaVoiceUrl({
         locale: "ru-RU",
-        model: "dasha-study",
+        model: "eva-study",
         kind: "walk",
         text,
       }),
@@ -47,7 +47,7 @@ describe("where an Avaia's line can be heard", () => {
     expect(
       avaiaVoiceUrl({
         locale: "en",
-        model: "dasha-study",
+        model: "eva-study",
         kind: "walk",
         text: "Something nobody wrote.",
       }),

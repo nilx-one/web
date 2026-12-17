@@ -82,7 +82,7 @@ jobs:
       - name: Verify procedural avatar assets
         run: |
           sha256sum --check tools/avatars/SHA256SUMS
-          python tools/avatars/test_rig.py
+          python tools/avatars/studio/test_studio.py
       - name: Inspect avatar capabilities
         run: |
           python tools/avatar_inspection/test_inventory.py

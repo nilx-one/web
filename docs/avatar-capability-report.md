@@ -1,5 +1,12 @@
 # Avatar motion baseline (P0)
 
+> **Superseded.** This records the 22-node studies it inspected. Those assets
+> and their generators were retired with asset 0.7.0: Eva, Adam and Kai are now
+> built by `tools/avatars/studio/` on the 55-node `study-rig-2`, checked by
+> `tools/avatars/studio/test_studio.py` (see
+> [Shared study avatars](avatar-rendering.md)). The tables below are kept as
+> the baseline they were, not as the current state.
+
 Inspected Web baseline: `8f1aebf`. This is the first small PR in the avatar
 autorig/motion plan: inventory tooling, baseline assessment, and CI evidence.
 The existing generated studies already have rigs; they should not be replaced

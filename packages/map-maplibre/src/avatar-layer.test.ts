@@ -20,13 +20,11 @@ import {
 
 describe("avatar presentation contract", () => {
   it("keeps every model asset on the versioned same-origin path", () => {
-    expect(AVATAR_ASSET_URLS["sky-study"]).toBe("/avatars/0.1.0/sky-study.glb");
-    expect(AVATAR_ASSET_URLS["dasha-study"]).toBe(
-      "/avatars/0.1.0/dasha-study.glb",
+    expect(AVATAR_ASSET_URLS["eva-study"]).toBe("/avatars/0.7.0/eva-study.glb");
+    expect(AVATAR_ASSET_URLS["adam-study"]).toBe(
+      "/avatars/0.7.0/adam-study.glb",
     );
-    expect(AVATAR_ASSET_URLS["dasha-v2-study"]).toBe(
-      "/avatars/0.5.0/dasha-v2-study.glb",
-    );
+    expect(AVATAR_ASSET_URLS["kai-study"]).toBe("/avatars/0.7.0/kai-study.glb");
   });
 
   it("samples ambient clips deterministically without inference input", () => {
@@ -46,7 +44,7 @@ describe("avatar presentation contract", () => {
     expect(layer.renderingMode).toBe("3d");
     layer.upsert({
       id: "local-study-preview",
-      modelId: "sky-study",
+      modelId: "adam-study",
       lngLat: [30.5234, 50.4501],
       bearingDeg: 0,
       clipId: "idle",
@@ -123,7 +121,7 @@ describe("drawing what a body is wearing", () => {
 // rather than guesses. Synthetic objects carry `:` in their names, which a
 // loaded asset never does: the loader strips it, so only the real asset shows
 // that what is worn is what is drawn.
-const MODULAR_ASSET = "deploy/web/avatars/0.5.0/dasha-v2-study.glb";
+const MODULAR_ASSET = "deploy/web/avatars/0.7.0/eva-study.glb";
 
 async function loadModular(): Promise<GLTF> {
   const bytes = readFileSync(MODULAR_ASSET);
@@ -138,10 +136,9 @@ const WORN = [
   "body:hands",
   "body:upper_arms",
   "body:lower_arms",
-  "body:feet",
-  "wear:hair/swept-bun",
+  "wear:hair/long",
   "wear:top/tee-black",
-  "wear:bottom/trousers-ecru",
+  "wear:bottom/trousers-sand",
   "wear:shoes/sneakers-white",
 ];
 
@@ -160,8 +157,9 @@ describe.skipIf(!existsSync(MODULAR_ASSET))("a loaded modular asset", () => {
       (object.visible ? drawn : hidden).push(name);
     });
     expect(drawn.sort()).toEqual([...WORN].sort());
-    expect(hidden).toContain("wear:dress/shift-indigo");
-    expect(hidden).toContain("wear:top/shell-ecru");
+    expect(hidden).toContain("wear:dress/slip-sage");
+    expect(hidden).toContain("wear:top/shirt-oxford");
+    expect(hidden).toContain("body:feet");
     expect(hidden).toContain("body:torso");
     expect(root.getObjectByName("chest")?.visible).toBe(true);
   });

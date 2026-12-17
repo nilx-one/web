@@ -2874,7 +2874,7 @@ export function AuthenticatedMapHomeView({
     // first choice is already something to save.
     const draft = draftFromSelection(
       selection ?? {
-        modelId: AVATAR_CATALOG[0]?.id ?? "sky-study",
+        modelId: AVATAR_CATALOG[0]?.id ?? "adam-study",
         appearance: {},
       },
     );

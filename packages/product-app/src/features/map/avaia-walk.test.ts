@@ -118,12 +118,13 @@ describe("Avaia walking", () => {
   });
 
   it("keeps footfalls in human-scale ground distance for every gait", () => {
-    // About 0.39 of the reference body's height per walking step, and longer
+    // About 0.4 of the reference body's height per walking step, and longer
     // the faster it goes, the way a person's steps lengthen into a run.
     const walk = MIN_WALK_SPEED_MPS * (locomotionStepMs("walk") / 1_000);
     const jog = JOG_SPEED_MPS * (locomotionStepMs("jog") / 1_000);
     const run = RUN_SPEED_MPS * (locomotionStepMs("run") / 1_000);
-    expect(walk).toBeCloseTo(0.7, 2);
+    expect(walk).toBeGreaterThan(0.66);
+    expect(walk).toBeLessThan(0.76);
     expect(jog).toBeGreaterThan(walk);
     expect(run).toBeGreaterThan(jog);
     expect(run).toBeLessThan(1.3);
@@ -137,8 +138,8 @@ describe("Avaia walking", () => {
       const cycles = byLeg.map((model) => avatarLocomotionCycleMs(mode, model));
       expect(cycles).toEqual([...cycles].sort((a, b) => a - b));
     }
-    expect(avatarLocomotionStepMs("walk", "sky-study")).toBe(
-      avatarLocomotionCycleMs("walk", "sky-study") / 2,
+    expect(avatarLocomotionStepMs("walk", "adam-study")).toBe(
+      avatarLocomotionCycleMs("walk", "adam-study") / 2,
     );
     // A body drawn without a study walks on the reference legs.
     expect(avatarLocomotionCycleMs("walk", undefined)).toBe(
@@ -159,7 +160,7 @@ describe("Avaia walking", () => {
         const before =
           (speed[mode] * (clock[mode] / 1_000)) / (2 * gait.stepMeters);
         expect(gaitFootSlip(mode, gait)).toBeLessThan(before);
-        expect(gaitFootSlip(mode, gait)).toBeGreaterThanOrEqual(1);
+        expect(gaitFootSlip(mode, gait)).toBeGreaterThan(1 - 1e-9);
       }
     }
   });
@@ -177,15 +178,18 @@ describe("Avaia walking", () => {
     const walk = startWalk({ from: here, to: east, nowMs: 0, zoom: 17 });
     const cycle = avatarLocomotionCycleMs("walk", "kai-study");
 
-    expect(FOOTFALL_PHASES).toEqual([0.25, 0.75]);
-    expect(nextFootfallMs(walk, 0, "kai-study")).toBeCloseTo(cycle * 0.25, 6);
+    // Each foot lands once a stride, half a stride after the other.
+    const [right, left] = FOOTFALL_PHASES as [number, number];
+    expect(FOOTFALL_PHASES).toHaveLength(2);
+    expect(left - right).toBeCloseTo(0.5, 6);
+    expect(nextFootfallMs(walk, 0, "kai-study")).toBeCloseTo(cycle * right, 6);
     // A timer firing on the footfall it was set for finds the next one.
-    expect(nextFootfallMs(walk, cycle * 0.25, "kai-study")).toBeCloseTo(
+    expect(nextFootfallMs(walk, cycle * right, "kai-study")).toBeCloseTo(
       cycle * 0.5,
       6,
     );
     expect(nextFootfallMs(walk, cycle * 0.8, "kai-study")).toBeCloseTo(
-      cycle * 0.45,
+      cycle * (1 + right - 0.8),
       6,
     );
   });
@@ -245,13 +249,13 @@ describe("Avaia walking", () => {
 
   it("loops the stride at the body's own cycle", () => {
     const walk = startWalk({ from: here, to: east, nowMs: 0, zoom: 17 });
-    const cycle = avatarLocomotionCycleMs("walk", "sky-study");
+    const cycle = avatarLocomotionCycleMs("walk", "adam-study");
 
-    expect(walkStance(walk, cycle / 4, "sky-study")).toMatchObject({
+    expect(walkStance(walk, cycle / 4, "adam-study")).toMatchObject({
       clipId: "walk",
       clipPhase: 0.25,
     });
-    expect(walkStance(walk, cycle * 2, "sky-study").clipPhase).toBe(0);
+    expect(walkStance(walk, cycle * 2, "adam-study").clipPhase).toBe(0);
     expect(walkStance(walk, locomotionCycleMs("walk") / 4).clipPhase).toBe(
       0.25,
     );

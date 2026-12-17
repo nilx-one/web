@@ -24,7 +24,7 @@ import {
  * never generated, never sent anywhere, never a message to anyone.
  *
  * Ukrainian and Russian lines keep the grammatical gender of the study that says them:
- * Sky speaks in the masculine, both Dashas in the feminine, and Kai in forms
+ * Adam speaks in the masculine, Eva in the feminine, and Kai in forms
  * that carry no gender at all.
  */
 export type AvaiaLineKind =
@@ -48,7 +48,7 @@ type Voice = Readonly<
 >;
 
 const EN: Readonly<Record<AvatarModelId, Voice>> = {
-  "sky-study": {
+  "adam-study": {
     walk: [
       "Right. That way.",
       "Let's see what the wind says over there.",
@@ -120,80 +120,6 @@ const EN: Readonly<Record<AvatarModelId, Voice>> = {
       "Three at once is my limit.",
       "I'm already clearing three.",
       "Hands full. Wait for one to clear.",
-    ],
-  },
-  "dasha-study": {
-    walk: [
-      "Ooh, I'll go there!",
-      "Let's take a little walk.",
-      "What's over there? Going to find out.",
-      "A stroll it is!",
-      "Right, I'm off.",
-      "That looks nice. Coming!",
-      "Just a peek, I promise.",
-      "Going, going…",
-    ],
-    stroll: [
-      "I'll just wander about a little.",
-      "Ooh, what's round the corner?",
-      "Can't stand still. A tiny stroll!",
-    ],
-    "blocked.building": [
-      "That's somebody's house!",
-      "Walls. Not my style.",
-      "I can't go through that, silly.",
-    ],
-    "blocked.water": [
-      "I didn't bring a swimsuit.",
-      "Water! No, thanks.",
-      "My shoes say no.",
-    ],
-    "blocked.fog": [
-      "It's all grey there. Show me first?",
-      "I don't go where you haven't been.",
-      "Too foggy. You first!",
-    ],
-    "landmark.spotted": [
-      "Wait, {landmark}! I have to see.",
-      "{landmark}? Ooh, going!",
-      "You walked right past {landmark}. My turn!",
-      "Look, {landmark}. Let me get closer.",
-    ],
-    "landmark.glanced": [
-      "Ooh, {landmark}! Just a peek.",
-      "I had to stop for {landmark}.",
-      "{landmark} — look at it!",
-    ],
-    "landmark.studied": [
-      "{landmark}. I'll remember it now.",
-      "Wrote it down: {landmark}.",
-      "So pretty. {landmark}, noted.",
-      "{landmark}. Added to my little book.",
-    ],
-    "landmark.loved": [
-      "Okay, I'm in love with {landmark}.",
-      "{landmark}! My favourite place, officially.",
-      "I could stay at {landmark} forever.",
-    ],
-    "landmark.longing": [
-      "I miss {landmark}. Going back!",
-      "Let's visit {landmark} again, please?",
-      "{landmark}, here I come again!",
-    ],
-    "fog.reveal": [
-      "Ooh, a mystery patch! Going in.",
-      "Let me clear that up for you!",
-      "Into the grey I go!",
-    ],
-    "fog.revealed": [
-      "Ta-da! It's all visible now.",
-      "Look, no more fog there!",
-      "Cleared it. Pretty, isn't it?",
-    ],
-    "fog.busy": [
-      "I'm doing three already!",
-      "One sec, three is plenty.",
-      "Too many! Let me finish these first.",
     ],
   },
   "kai-study": {
@@ -270,7 +196,7 @@ const EN: Readonly<Record<AvatarModelId, Voice>> = {
       "Parallelism limit reached: three.",
     ],
   },
-  "dasha-v2-study": {
+  "eva-study": {
     walk: [
       "New look, new route.",
       "This outfit deserves a walk.",
@@ -347,7 +273,7 @@ const EN: Readonly<Record<AvatarModelId, Voice>> = {
 };
 
 const UK: Readonly<Record<AvatarModelId, Voice>> = {
-  "sky-study": {
+  "adam-study": {
     walk: [
       "Гаразд. Туди.",
       "Подивлюся, що там каже вітер.",
@@ -419,80 +345,6 @@ const UK: Readonly<Record<AvatarModelId, Voice>> = {
       "Три одночасно — моя межа.",
       "Я вже розчищаю три.",
       "Руки зайняті. Зачекай, поки одна відкриється.",
-    ],
-  },
-  "dasha-study": {
-    walk: [
-      "Ой, піду туди!",
-      "Прогуляюся трішки.",
-      "А що там? Зараз дізнаюся.",
-      "Отже, прогулянка!",
-      "Все, я пішла.",
-      "Там гарно. Біжу!",
-      "Лише одним оком, чесно.",
-      "Іду-іду…",
-    ],
-    stroll: [
-      "Трохи поблукаю тут.",
-      "Ой, а що там за рогом?",
-      "Не можу стояти на місці. Маленька прогулянка!",
-    ],
-    "blocked.building": [
-      "Це ж чийсь дім!",
-      "Стіни — не мій стиль.",
-      "Крізь це не пройду, ну.",
-    ],
-    "blocked.water": [
-      "Я не взяла купальник.",
-      "Вода! Ні, дякую.",
-      "Мої черевики кажуть «ні».",
-    ],
-    "blocked.fog": [
-      "Там усе сіре. Покажеш спершу?",
-      "Туди, де ще не ступала твоя нога, я не ходжу.",
-      "Затуманено. Спершу ти!",
-    ],
-    "landmark.spotted": [
-      "Стривай, {landmark}! Мушу побачити.",
-      "{landmark}? Ой, іду!",
-      "Он, {landmark}. Тепер моя черга!",
-      "Дивись, {landmark}. Гляну ближче.",
-    ],
-    "landmark.glanced": [
-      "Ой, {landmark}! Лише одним оком.",
-      "{landmark} — я мусила зупинитися.",
-      "{landmark}! Ти тільки поглянь.",
-    ],
-    "landmark.studied": [
-      "{landmark}. Тепер запам’ятаю.",
-      "Записала: {landmark}.",
-      "Яка краса. {landmark}, занотовано.",
-      "{landmark}. Додала до своєї книжечки.",
-    ],
-    "landmark.loved": [
-      "Здається, я закохалася: {landmark}.",
-      "{landmark}! Офіційно моє улюблене місце.",
-      "{landmark}… Я б тут лишилася назавжди.",
-    ],
-    "landmark.longing": [
-      "Скучила: {landmark}. Повертаюся!",
-      "{landmark} — ще разочок, можна?",
-      "Біжу знову: {landmark}!",
-    ],
-    "fog.reveal": [
-      "Ой, таємнича ділянка! Іду.",
-      "Зараз я її розчищу!",
-      "Пірнаю в сірість!",
-    ],
-    "fog.revealed": [
-      "Та-дам! Тепер усе видно.",
-      "Дивись, там більше нема туману!",
-      "Розчистила. Гарно ж?",
-    ],
-    "fog.busy": [
-      "Я вже роблю три!",
-      "Секунду, трьох досить.",
-      "Забагато! Спершу закінчу ці.",
     ],
   },
   "kai-study": {
@@ -569,7 +421,7 @@ const UK: Readonly<Record<AvatarModelId, Voice>> = {
       "Ліміт паралельності: три.",
     ],
   },
-  "dasha-v2-study": {
+  "eva-study": {
     walk: [
       "Новий образ — новий маршрут.",
       "Це вбрання заслуговує на прогулянку.",
@@ -646,7 +498,7 @@ const UK: Readonly<Record<AvatarModelId, Voice>> = {
 };
 
 const RU: Readonly<Record<AvatarModelId, Voice>> = {
-  "sky-study": {
+  "adam-study": {
     walk: [
       "Ладно. Туда.",
       "Посмотрю, что там говорит ветер.",
@@ -718,80 +570,6 @@ const RU: Readonly<Record<AvatarModelId, Voice>> = {
       "Три одновременно — мой предел.",
       "Я уже расчищаю три.",
       "Руки заняты. Подожди, пока одна откроется.",
-    ],
-  },
-  "dasha-study": {
-    walk: [
-      "Ой, пойду туда!",
-      "Немножко прогуляюсь.",
-      "А что там? Сейчас узнаю.",
-      "Значит, прогулка!",
-      "Всё, я пошла.",
-      "Там красиво. Бегу!",
-      "Только одним глазком, честно.",
-      "Иду-иду…",
-    ],
-    stroll: [
-      "Немножко поброжу тут.",
-      "Ой, а что там за углом?",
-      "Не могу стоять на месте. Маленькая прогулка!",
-    ],
-    "blocked.building": [
-      "Это же чей-то дом!",
-      "Стены — не мой стиль.",
-      "Сквозь это не пройду, ну.",
-    ],
-    "blocked.water": [
-      "Я не взяла купальник.",
-      "Вода! Нет, спасибо.",
-      "Мои туфли говорят «нет».",
-    ],
-    "blocked.fog": [
-      "Там всё серое. Покажешь сначала?",
-      "Туда, где ещё не ступала твоя нога, я не хожу.",
-      "Туманно. Сначала ты!",
-    ],
-    "landmark.spotted": [
-      "Погоди, {landmark}! Должна увидеть.",
-      "{landmark}? Ой, иду!",
-      "Вон, {landmark}. Теперь моя очередь!",
-      "Смотри, {landmark}. Гляну поближе.",
-    ],
-    "landmark.glanced": [
-      "Ой, {landmark}! Только одним глазком.",
-      "{landmark} — я должна была остановиться.",
-      "{landmark}! Ты только посмотри.",
-    ],
-    "landmark.studied": [
-      "{landmark}. Теперь запомню.",
-      "Записала: {landmark}.",
-      "Какая красота. {landmark}, записано.",
-      "{landmark}. Добавила в свою книжечку.",
-    ],
-    "landmark.loved": [
-      "Кажется, я влюбилась: {landmark}.",
-      "{landmark}! Официально моё любимое место.",
-      "{landmark}… Я бы осталась тут навсегда.",
-    ],
-    "landmark.longing": [
-      "Соскучилась: {landmark}. Возвращаюсь!",
-      "{landmark} — ещё разочек, можно?",
-      "Бегу снова: {landmark}!",
-    ],
-    "fog.reveal": [
-      "Ой, таинственный участок! Иду.",
-      "Сейчас я его расчищу!",
-      "Ныряю в серость!",
-    ],
-    "fog.revealed": [
-      "Та-дам! Теперь всё видно.",
-      "Смотри, там больше нет тумана!",
-      "Расчистила. Красиво же?",
-    ],
-    "fog.busy": [
-      "Я уже делаю три!",
-      "Секунду, трёх хватит.",
-      "Слишком много! Сначала закончу эти.",
     ],
   },
   "kai-study": {
@@ -868,7 +646,7 @@ const RU: Readonly<Record<AvatarModelId, Voice>> = {
       "Лимит параллельности: три.",
     ],
   },
-  "dasha-v2-study": {
+  "eva-study": {
     walk: [
       "Новый образ — новый маршрут.",
       "Этот наряд заслуживает прогулки.",

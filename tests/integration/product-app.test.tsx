@@ -988,18 +988,18 @@ describe("ProductApp identity", () => {
     await user.click(
       await screen.findByRole("button", { name: /Choose your 3D model/ }),
     );
-    const study = await screen.findByRole("radio", { name: /Dasha 2\.0/ });
+    const study = await screen.findByRole("radio", { name: /Adam/ });
     expect(study).not.toBeChecked();
     await user.click(study);
     expect(chooseAvatarModel).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(chooseAvatarModel).toHaveBeenCalledExactlyOnceWith("dasha-v2-study");
+    expect(chooseAvatarModel).toHaveBeenCalledExactlyOnceWith("adam-study");
     await waitFor(() =>
       expect(
         screen.getByRole("button", {
-          name: /Change your 3D model — currently Dasha 2\.0/,
+          name: /Change your 3D model — currently Adam/,
         }),
       ).toBeInTheDocument(),
     );

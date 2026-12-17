@@ -30,26 +30,25 @@ heard at Cutscenes like any other character.
 
 ## Who speaks how
 
-| Study     | English (Kokoro) | Ukrainian (Piper `ukrainian_tts`)           |
-| --------- | ---------------- | ------------------------------------------- |
-| Sky       | `am_michael`     | `mykyta`, a touch slower                    |
-| Dasha     | `af_bella`       | `tetiana`, a touch quicker                  |
-| Kai       | `bm_lewis`       | `mykyta`, flat and slow, 1.5 semitones down |
-| Dasha 2.0 | `bf_emma`        | `lada`                                      |
+| Study | English (Kokoro) | Ukrainian (Piper `ukrainian_tts`)           |
+| ----- | ---------------- | ------------------------------------------- |
+| Eva   | `bf_emma`        | `lada`                                      |
+| Adam  | `am_michael`     | `mykyta`, a touch slower                    |
+| Kai   | `bm_lewis`       | `mykyta`, flat and slow, 1.5 semitones down |
 
 xSasha speaks in the gender of the study she is drawn in, which mirrors the
-Bond's (`guideModel`): feminine as either Dasha, masculine as Sky. She is never
+Bond's (`guideModel`): feminine as Eva, masculine as Adam. She is never
 drawn as Kai, so her neutral wordings are not recorded. Her voices are her own
 settings, not an Avaia's:
 
-| xSasha drawn as  | English (Kokoro) | Ukrainian (Piper `ukrainian_tts`) |
-| ---------------- | ---------------- | --------------------------------- |
-| Dasha, Dasha 2.0 | `af_sarah`       | `lada`, 1.5 semitones up          |
-| Sky              | `am_adam`        | `mykyta`, 2 semitones up          |
+| xSasha drawn as | English (Kokoro) | Ukrainian (Piper `ukrainian_tts`) |
+| --------------- | ---------------- | --------------------------------- |
+| Eva             | `af_sarah`       | `lada`, 1.5 semitones up          |
+| Adam            | `am_adam`        | `mykyta`, 2 semitones up          |
 
 The tables are `tools/voices/voices.json`. Kai's Ukrainian voice is the same
-speaker as Sky's, told to keep its intonation flat (a low noise scale) and
-pitched down without moving its formants: deadpan, and still Kai's. Sky and Kai
+speaker as Adam's, told to keep its intonation flat (a low noise scale) and
+pitched down without moving its formants: deadpan, and still Kai's. Adam and Kai
 are masculine-sounding in both languages, which matches the grammar their
 Ukrainian lines already use.
 

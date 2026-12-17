@@ -22,29 +22,27 @@ describe("what a body wears, kept on this device", () => {
 
   it("survives being read back after it was written", () => {
     writeAvatarChoice("0x0sky", {
-      appearances: { "dasha-v2-study": '{"hair":"hair/loose-long"}' },
+      appearances: { "eva-study": '{"hair":"hair/loose-long"}' },
     });
     expect(readAvatarChoice("0x0sky").appearances).toEqual({
-      "dasha-v2-study": '{"hair":"hair/loose-long"}',
+      "eva-study": '{"hair":"hair/loose-long"}',
     });
   });
 
   it("keeps each study's clothes apart from every other study's", () => {
     writeAvatarChoice("0x0sky", {
       appearances: {
-        "dasha-v2-study": '{"top":"top/shell-ecru"}',
-        "sky-study": "{}",
+        "eva-study": '{"top":"top/shell-ecru"}',
+        "adam-study": "{}",
       },
     });
     const stored = readAvatarChoice("0x0sky");
-    expect(stored.appearances?.["dasha-v2-study"]).toBe(
-      '{"top":"top/shell-ecru"}',
-    );
-    expect(stored.appearances?.["sky-study"]).toBe("{}");
+    expect(stored.appearances?.["eva-study"]).toBe('{"top":"top/shell-ecru"}');
+    expect(stored.appearances?.["adam-study"]).toBe("{}");
   });
 
   it("keeps one address's wardrobe out of another's", () => {
-    writeAvatarChoice("0x0sky", { appearances: { "sky-study": "{}" } });
+    writeAvatarChoice("0x0sky", { appearances: { "adam-study": "{}" } });
     writeAvatarChoice("0aiaiaiai", { modelId: "kai-study" });
     expect(readAvatarChoice("0x0sky").modelId).toBeUndefined();
     expect(readAvatarChoice("0aiaiaiai").appearances).toBeUndefined();
@@ -53,8 +51,8 @@ describe("what a body wears, kept on this device", () => {
   it("answers with the same object until something actually changes", () => {
     writeAvatarChoice("0x0sky", { modelId: "kai-study" });
     expect(readAvatarChoice("0x0sky")).toBe(readAvatarChoice("0x0sky"));
-    writeAvatarChoice("0x0sky", { modelId: "sky-study" });
-    expect(readAvatarChoice("0x0sky").modelId).toBe("sky-study");
+    writeAvatarChoice("0x0sky", { modelId: "adam-study" });
+    expect(readAvatarChoice("0x0sky").modelId).toBe("adam-study");
   });
 
   it("forgets an address that has nothing left to say", () => {

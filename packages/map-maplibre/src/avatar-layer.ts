@@ -79,10 +79,9 @@ export { AVATAR_ASSET_VERSION } from "@nilx-one/map-contract";
 export const AVATAR_ASSET_URLS: Readonly<Record<BodyModelId, string>> = {
   avaia: avatarAssetUrl("avaia"),
   "avaia-cleaner": avatarAssetUrl("avaia-cleaner"),
-  "sky-study": `/avatars/${AVATAR_ASSET_VERSIONS["sky-study"]}/sky-study.glb`,
-  "dasha-study": `/avatars/${AVATAR_ASSET_VERSIONS["dasha-study"]}/dasha-study.glb`,
+  "adam-study": `/avatars/${AVATAR_ASSET_VERSIONS["adam-study"]}/adam-study.glb`,
   "kai-study": `/avatars/${AVATAR_ASSET_VERSIONS["kai-study"]}/kai-study.glb`,
-  "dasha-v2-study": `/avatars/${AVATAR_ASSET_VERSIONS["dasha-v2-study"]}/dasha-v2-study.glb`,
+  "eva-study": `/avatars/${AVATAR_ASSET_VERSIONS["eva-study"]}/eva-study.glb`,
 };
 
 /** An ambient animal's asset, kept apart from the avatar catalogue. */

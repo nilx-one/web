@@ -50,7 +50,7 @@ needed by committed experience and rare claims:
   `__Host-` cookies that carry a session or a remembered Bond are not in
   this list: the browser holds those bytes.
 - **The named study** — `identities.avatar_model`, one of the studies this
-  runtime publishes (`kai-study`, `dasha-v2-study`, and the others the column
+  runtime publishes (`kai-study`, `eva-study`, and the others the column
   allows). That is the identifier the service stores today.
 
 `Bond.location` (`bond_locations`, live or manual) is also service state, but

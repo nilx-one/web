@@ -1263,7 +1263,7 @@ describe("the card's own body", () => {
     renderer.setObservedPositionLabel({
       title: "0x0sky",
       bodyId: "avaia",
-      avatarUrl: "/avatars/0.1.0/kai-study.png",
+      avatarUrl: "/avatars/0.7.0/kai-study.png",
     });
     body(false);
 
@@ -1277,7 +1277,7 @@ describe("reaching for a body on the world", () => {
   function standBody(renderer: ReturnType<typeof readyRenderer>): void {
     renderer.avatars?.upsert({
       id: "bond",
-      modelId: "sky-study",
+      modelId: "adam-study",
       lngLat: [AT_CENTER.longitude, AT_CENTER.latitude],
       bearingDeg: 0,
       clipId: "idle",
@@ -1320,7 +1320,7 @@ describe("reaching for a body on the world", () => {
     renderer.subscribeBodyActivation?.(activated);
     renderer.avatars?.upsert({
       id: "bond",
-      modelId: "sky-study",
+      modelId: "adam-study",
       lngLat: [AT_CENTER.longitude, AT_CENTER.latitude],
       bearingDeg: 0,
       clipId: "idle",
@@ -1416,7 +1416,7 @@ describe("pointing at the ground", () => {
     renderer.subscribeGroundTap?.(tapped);
     renderer.avatars?.upsert({
       id: "avaia",
-      modelId: "sky-study",
+      modelId: "adam-study",
       lngLat: [30.5234, 50.4501],
       bearingDeg: 0,
       clipId: "idle",

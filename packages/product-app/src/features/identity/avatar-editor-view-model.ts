@@ -242,7 +242,7 @@ export function createAvatarEditorViewState(
     editable: model.editable,
     appearanceNote: model.editable
       ? "Hair, clothes and shoes are separate from the body. Changing them never changes who this study is."
-      : `${model.name} is one sculpted study: this body has no separate clothes to change. Dasha 2.0 is the study that does.`,
+      : `${model.name} is one sculpted study: this body has no separate clothes to change.`,
     sections,
     changed,
     canSave: changed && valid && !input.busy,

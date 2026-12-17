@@ -49,7 +49,7 @@ function wheelBodyHandle(overrides: Partial<WheelBodyInput> = {}) {
   return createWheelBodyHandle({
     body: { seat: "bond" },
     address: "0x0sky",
-    study: "dasha-study",
+    study: "eva-study",
     location: located,
     zoom: MAP_BODY_HANDOVER_ZOOM,
     timeMs: 0,
@@ -76,7 +76,7 @@ describe("the body at the wheel", () => {
   it("stands the chosen body where the device observed itself", () => {
     expect(wheelBodyHandle()).toMatchObject({
       id: BODY_HANDLE_IDS.bond,
-      modelId: "dasha-study",
+      modelId: "eva-study",
       lngLat: [30.5234, LATITUDE],
       bearingDeg: 0,
       visible: true,
@@ -103,7 +103,7 @@ describe("the body at the wheel", () => {
   it("holds still when the person asked for reduced motion", () => {
     expect(
       wheelBodyHandle({
-        study: "sky-study",
+        study: "adam-study",
         timeMs: 12_345,
         reducedMotion: true,
       }),
@@ -147,12 +147,7 @@ describe("which body an Avaia wears", () => {
   // Two identities that take turns on one spot have to be told apart, and the
   // study is the only thing distinguishing them at a glance.
   it("never wears its Bond's own study", () => {
-    for (const bond of [
-      "sky-study",
-      "dasha-study",
-      "kai-study",
-      "dasha-v2-study",
-    ] as const) {
+    for (const bond of ["eva-study", "adam-study", "kai-study"] as const) {
       expect(
         wheelBodyHandle({ body: { seat: "avaia" }, study: bond })?.modelId,
       ).toBe("avaia");

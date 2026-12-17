@@ -481,7 +481,7 @@ describe("an Avaia carrying out Core's drive", () => {
     const { result } = render(renderer, {
       core,
       reducedMotion: false,
-      model: "sky-study",
+      model: "adam-study",
       onLine: ({ kind }) => lines.push(kind),
     });
     await settle();
@@ -582,7 +582,7 @@ describe("an Avaia carrying out Core's drive", () => {
       const view = render(renderer, {
         core,
         reducedMotion: false,
-        model: "sky-study",
+        model: "adam-study",
         ...extra,
       });
       await settle();
