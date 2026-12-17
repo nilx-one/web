@@ -3,6 +3,8 @@
 
 import {
   FLIGHT_LOOT_COLORS,
+  XPING_CRUISE_MPS,
+  XPING_ION_CRUISE_MPS,
   type FlightLootRarity,
 } from "@nilx-one/map-contract";
 import {
@@ -20,7 +22,7 @@ import {
 } from "three";
 
 /** xPing's cruise: no air gathers ahead of it yet. */
-export const PING_AIR_FROM_MPS = 30;
+export const PING_AIR_FROM_MPS = XPING_CRUISE_MPS;
 /** xPing's top speed, forced in full: the air is at its thickest. */
 export const PING_AIR_TOP_MPS = 90;
 /** How many clots of air are shed at once, and how often each comes round. */
@@ -265,7 +267,13 @@ export function createPingModel(skin?: "ion") {
           : 0.22;
       }
       const worn = ion ? 0 : Math.min(1, Math.max(0, wear));
-      const density = moving ? airDensity(ion ? speedMps / 1.2 : speedMps) : 0;
+      const density = moving
+        ? airDensity(
+            ion
+              ? (speedMps * XPING_CRUISE_MPS) / XPING_ION_CRUISE_MPS
+              : speedMps,
+          )
+        : 0;
       // Perceived strain rises with real forcing speed and missing energy.
       // Core owns energy and breakdown; no temperature is inferred or saved.
       const strain = density * (0.3 + worn * 0.7);

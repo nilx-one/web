@@ -196,14 +196,17 @@ export function useCourier(input: {
       };
       if (!engine) return depart();
       // A failed skin lookup must never strand a delivery.
+      let timeout: ReturnType<typeof setTimeout>;
       void Promise.race([
         engine
           .readXpingEngine()
           .then((result) => result.kind === "read" && result.ion === true),
-        new Promise<boolean>((resolve) =>
-          setTimeout(() => resolve(false), 1500),
-        ),
-      ]).then(depart, () => depart());
+        new Promise<boolean>((resolve) => {
+          timeout = setTimeout(() => resolve(false), 650);
+        }),
+      ])
+        .then(depart, () => depart())
+        .finally(() => clearTimeout(timeout));
     },
     [start],
   );

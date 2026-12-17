@@ -24,24 +24,26 @@ export function XpingSection({
 }) {
   const { t, resolved } = useLocalization();
   const copy = {
-    "uk-UA": [
-      "Перевірити покупку Ion",
-      "Увімкнути Ion",
-      "Повернути звичайний xPing",
-      "Не вдалося підтвердити зміну. Перевір оплату в 0xda-market або повтори спробу.",
-    ],
-    "ru-RU": [
-      "Проверить покупку Ion",
-      "Включить Ion",
-      "Вернуть обычный xPing",
-      "Не удалось подтвердить изменение. Проверь оплату в 0xda-market или повтори попытку.",
-    ],
-    en: [
-      "Check Ion purchase",
-      "Equip Ion",
-      "Use original xPing",
-      "Change not confirmed. Check payment in 0xda-market or try again.",
-    ],
+    "uk-UA": {
+      claim: "Перевірити покупку Ion",
+      equip: "Увімкнути Ion",
+      restore: "Повернути звичайний xPing",
+      error:
+        "Не вдалося підтвердити зміну. Перевір оплату в 0xda-market або повтори спробу.",
+    },
+    "ru-RU": {
+      claim: "Проверить покупку Ion",
+      equip: "Включить Ion",
+      restore: "Вернуть обычный xPing",
+      error:
+        "Не удалось подтвердить изменение. Проверь оплату в 0xda-market или повтори попытку.",
+    },
+    en: {
+      claim: "Check Ion purchase",
+      equip: "Equip Ion",
+      restore: "Use original xPing",
+      error: "Change not confirmed. Check payment in 0xda-market or try again.",
+    },
   }[resolved];
   const read = engine.read;
   // The service's clock moves on with the device's between reads.
@@ -80,10 +82,14 @@ export function XpingSection({
             engine.setIon?.(read.ion === undefined ? undefined : !read.ion)
           }
         >
-          {read.ion === undefined ? copy[0] : read.ion ? copy[2] : copy[1]}
+          {read.ion === undefined
+            ? copy.claim
+            : read.ion
+              ? copy.restore
+              : copy.equip}
         </button>
       )}
-      {engine.ionFailed && <p role="alert">{copy[3]}</p>}
+      {engine.ionFailed && <p role="alert">{copy.error}</p>}
       <div
         className="xping-section__energy"
         role="meter"

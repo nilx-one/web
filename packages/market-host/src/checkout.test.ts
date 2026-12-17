@@ -112,3 +112,29 @@ it("keeps Ion on the USDT route and rejects mismatched receipts", async () => {
     }),
   );
 });
+
+it("requires a destination, network and server TTL before presenting payment", async () => {
+  const pending = {
+    status: "pending",
+    sku: "0x1_xping_ion",
+    amount: "11.99",
+    currency: "USDT",
+    order_id: "order-1",
+    instructions: "Include memo",
+    expires_at: "2026-12-17T12:00:00Z",
+    network: "test",
+    destination: "vault",
+    ttl_seconds: 600,
+  };
+  const request = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(json(pending))
+    .mockResolvedValueOnce(json({ ...pending, destination: "" }));
+  const checkout = createMarketCheckout(request);
+  await expect(checkout.ion?.(false)).resolves.toMatchObject({
+    orderId: "order-1",
+    network: "test",
+    destination: "vault",
+  });
+  await expect(checkout.ion?.(false)).rejects.toThrow("Invalid Ion status");
+});

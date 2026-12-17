@@ -7,7 +7,7 @@
 // debit the authoritative seeds wallet and update the engine in the SAME
 // session-guarded transaction. The local inventory never pays.
 
-use crate::repository::XpingSeedsRepairRefusal;
+use crate::repository::{IonGrant, XpingSeedsRepairRefusal};
 
 /// The most forcing one report may spend: two full engines.
 const MAX_FORCED_MS: u64 = 2 * nilxone_contracts::XPING_FORCE_FULL_MS;
@@ -102,25 +102,71 @@ async fn read_xping_engine_response(
 
 // Only Identity speaks to the fixed Market endpoint. No browser-supplied
 // receipt, price, order ID or recipient is accepted.
-async fn settled_ion_order(subject: &str) -> Result<Option<String>, ()> {
+async fn settled_ion_order(subject: &str) -> Result<Option<String>, &'static str> {
     let deployment = std::env::var("DEPLOY_ENV").ok();
     let origin = std::env::var("NILX_MARKET_BROWSER_ORIGIN").ok();
-    let endpoints = market_browser_endpoints(deployment.as_deref(), origin.as_deref()).ok_or(())?;
-    let url = endpoints.handoffs.join("/nilx-browser/ion/receipt").map_err(|_| ())?;
-    let token = std::env::var("NILX_BROWSER_HANDOFF_TOKEN").map_err(|_| ())?;
-    if token.len() < 32 { return Err(()); }
+    let endpoints = market_browser_endpoints(deployment.as_deref(), origin.as_deref())
+        .ok_or("market_origin")?;
+    let url = endpoints.handoffs.join("/nilx-browser/ion/receipt").map_err(|_| "url")?;
+    let token = std::env::var("NILX_BROWSER_HANDOFF_TOKEN").map_err(|_| "missing_token")?;
+    if token.len() < 32 {
+        return Err("invalid_token");
+    }
     let response = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(8))
-        .redirect(reqwest::redirect::Policy::none()).build().map_err(|_| ())?
-        .post(url).bearer_auth(token).json(&serde_json::json!({ "subject": subject }))
-        .send().await.map_err(|_| ())?;
-    if response.status().as_u16() == 404 { return Ok(None); }
-    if response.status().as_u16() != 200 { return Err(()); }
-    let receipt = response.json::<serde_json::Value>().await.map_err(|_| ())?;
-    if receipt["subject"] != subject || receipt["status"] != "paid"
-        || receipt["sku"] != "0x1_xping_ion" || receipt["currency"] != "USDT"
-        || receipt["amount"] != "11.99" { return Err(()); }
-    Ok(Some(receipt["order_id"].as_str().ok_or(())?.to_owned()))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|_| "client")?
+        .post(url)
+        .bearer_auth(token)
+        .json(&serde_json::json!({ "subject": subject }))
+        .send()
+        .await
+        .map_err(|error| {
+            tracing::warn!(timeout = error.is_timeout(), connect = error.is_connect(), "Ion receipt transport failed");
+            "transport"
+        })?;
+    let status = response.status().as_u16();
+    if status != 200 && status != 404 {
+        tracing::warn!(status, "Market rejected Ion receipt request");
+        return Err("http");
+    }
+    let receipt = response.json::<serde_json::Value>().await.map_err(|_| "malformed")?;
+    if status == 404 {
+        return if receipt["error"] == "no_receipt" { Ok(None) } else { Err("route") };
+    }
+    validate_ion_receipt(&receipt, subject).map(Some)
+}
+
+fn validate_ion_receipt(receipt: &serde_json::Value, subject: &str) -> Result<String, &'static str> {
+    if receipt["subject"] != subject || receipt["status"] != "paid" {
+        return Err("buyer_or_status");
+    }
+    if receipt["sku"] != "0x1_xping_ion" || receipt["currency"] != "USDT" || receipt["amount"] != "11.99" {
+        return Err("terms");
+    }
+    let order = receipt["order_id"].as_str().ok_or("order")?;
+    if order.is_empty() || order.len() > 128 || !order.bytes().all(|byte| byte.is_ascii_graphic()) {
+        return Err("order");
+    }
+    Ok(order.to_owned())
+}
+
+#[test]
+fn ion_receipts_require_exact_market_terms_and_buyer() {
+    let paid = serde_json::json!({
+        "subject":"buyer", "status":"paid", "sku":"0x1_xping_ion",
+        "currency":"USDT", "amount":"11.99", "order_id":"order-1"
+    });
+    assert_eq!(validate_ion_receipt(&paid, "buyer").unwrap(), "order-1");
+    for (key, value) in [
+        ("subject", "other"), ("status", "pending"), ("amount", "11.98"),
+        ("order_id", ""), ("sku", "0x1_special_1m"), ("currency", "seeds"),
+    ] {
+        let mut wrong = paid.clone();
+        wrong[key] = serde_json::json!(value);
+        assert!(validate_ion_receipt(&wrong, "buyer").is_err());
+    }
 }
 
 async fn command_xping_engine(
@@ -195,18 +241,33 @@ async fn command_xping_engine_response(
                 let order = match settled_ion_order(&subject).await {
                     Ok(Some(order)) => order,
                     Ok(None) => return no_store_error(StatusCode::CONFLICT, "not_paid", "No settled Ion order."),
-                    Err(()) => return unavailable(),
+                    Err(reason) => {
+                        tracing::warn!(reason, "Ion receipt unavailable");
+                        return unavailable();
+                    }
                 };
                 state.repository.grant_xping_ion(
                     &owner, active_session_hash, now_ms, &order, &buyer, &state.secret_digester,
-                ).await
+                ).await.map(|outcome| match outcome {
+                    IonGrant::Granted | IonGrant::AlreadyOwned => true,
+                    other => {
+                        tracing::warn!(?other, "Ion grant refused");
+                        false
+                    }
+                })
             }
             _ => unreachable!(),
         };
         return match result {
             Ok(true) => read_xping_engine_response(state, identity, now).await,
-            Ok(false) => no_store_error(StatusCode::CONFLICT, "not_owned", "Ion is unavailable for this session."),
-            Err(_) => unavailable(),
+            Ok(false) => {
+                tracing::warn!("Ion unavailable for the active session");
+                no_store_error(StatusCode::CONFLICT, "not_owned", "Ion is unavailable for this session.")
+            }
+            Err(error) => {
+                tracing::error!(%error, "Ion storage error");
+                unavailable()
+            }
         };
     }
     if let XpingEngineCommand::Repaired { expected, .. } = &command {
@@ -214,7 +275,10 @@ async fn command_xping_engine_response(
             &owner, active_session_hash, *expected, now_ms
         ).await;
         return match changed {
-            Ok(Ok(engine)) => no_store_json(StatusCode::OK, xping_engine_body(&engine, now_ms)),
+            Ok(Ok(_)) => read_xping_engine_response(state, identity, now).await,
+            Ok(Err(XpingSeedsRepairRefusal::IonEquipped)) => no_store_error(
+                StatusCode::CONFLICT, "ion_equipped", "Ion does not need repair.",
+            ),
             Ok(Err(XpingSeedsRepairRefusal::SessionChanged)) => session_inactive(),
             Ok(Err(XpingSeedsRepairRefusal::StaleEngine)) => no_store_error(
                 StatusCode::CONFLICT, "stale_engine",

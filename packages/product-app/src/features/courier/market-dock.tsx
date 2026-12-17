@@ -111,6 +111,9 @@ type IonOffer =
       status: "pending";
       orderId: string;
       instructions: string;
+      network: string;
+      destination: string;
+      ttlSeconds: number;
       expiresAt: string;
     };
 
@@ -233,41 +236,47 @@ export function MarketDock({
   const [ion, setIon] = useState<IonOffer>();
   useEffect(() => {
     if (ion?.status !== "pending") return;
-    const timeout = setTimeout(
-      () => {
+    // Market supplies the remaining time. Device clock skew cannot prolong an offer.
+    const deadline = Date.now() + ion.ttlSeconds * 1000;
+    let timeout: ReturnType<typeof setTimeout>;
+    const expire = () => {
+      const remaining = deadline - Date.now();
+      if (remaining > 0) {
+        timeout = setTimeout(expire, Math.min(remaining, 2 ** 31 - 1));
+      } else {
         setIon((value) => (value === ion ? { status: "review" } : value));
-      },
-      Math.max(0, Date.parse(ion.expiresAt) - Date.now()),
-    );
+      }
+    };
+    timeout = setTimeout(expire, Math.min(ion.ttlSeconds * 1000, 2 ** 31 - 1));
     return () => clearTimeout(timeout);
   }, [ion]);
   const [ionBusy, setIonBusy] = useState(false);
   const [ionError, setIonError] = useState(false);
   const ionCopy = {
-    "uk-UA": [
-      "Швидкість +20% · безлімітний форсаж · без диму й поломок",
-      "Оформити за 11.99 USDT",
-      "Перевірити оплату",
-      "Оплату підтверджено. Відкрий xPing у 0x1 і натисни «Перевірити покупку Ion».",
-      "Не плати повторно. Перевір стан замовлення в маркеті.",
-      "Сплатити до",
-    ],
-    "ru-RU": [
-      "Скорость +20% · бесконечный форсаж · без дыма и поломок",
-      "Оформить за 11.99 USDT",
-      "Проверить оплату",
-      "Оплата подтверждена. Открой xPing в 0x1 и нажми «Проверить покупку Ion».",
-      "Не плати повторно. Проверь заказ в маркете.",
-      "Оплатить до",
-    ],
-    en: [
-      "20% faster · unlimited boost · no smoke or breakdowns",
-      "Order for 11.99 USDT",
-      "Check payment",
-      "Payment confirmed. Open xPing in 0x1 and select Check Ion purchase.",
-      "Do not pay again. Check the order with Market.",
-      "Pay by",
-    ],
+    "uk-UA": {
+      benefits: "Швидкість +20% · безлімітний форсаж · без диму й поломок",
+      order: "Оформити за 11.99 USDT",
+      verify: "Перевірити оплату",
+      paid: "Оплату підтверджено. Відкрий xPing у 0x1 і натисни «Перевірити покупку Ion».",
+      review: "Не плати повторно. Перевір стан замовлення в маркеті.",
+      deadline: "Сплатити до",
+    },
+    "ru-RU": {
+      benefits: "Скорость +20% · бесконечный форсаж · без дыма и поломок",
+      order: "Оформить за 11.99 USDT",
+      verify: "Проверить оплату",
+      paid: "Оплата подтверждена. Открой xPing в 0x1 и нажми «Проверить покупку Ion».",
+      review: "Не плати повторно. Проверь заказ в маркете.",
+      deadline: "Оплатить до",
+    },
+    en: {
+      benefits: "20% faster · unlimited boost · no smoke or breakdowns",
+      order: "Order for 11.99 USDT",
+      verify: "Check payment",
+      paid: "Payment confirmed. Open xPing in 0x1 and select Check Ion purchase.",
+      review: "Do not pay again. Check the order with Market.",
+      deadline: "Pay by",
+    },
   }[locale];
   useEffect(() => {
     let live = true;
@@ -285,10 +294,12 @@ export function MarketDock({
   }, [checkout, retry]);
   const checkIon = async () => {
     if (!checkout?.ion || ionBusy) return;
+    // A lost POST reply is recovered with a read, never an automatic second buy.
+    const buyNow = ion?.status === "available" && !ionError;
     setIonBusy(true);
     setIonError(false);
     try {
-      setIon(await checkout.ion(ion?.status === "available" && !ionError));
+      setIon(await checkout.ion(buyNow));
     } catch {
       setIonError(true);
     } finally {
@@ -407,15 +418,28 @@ export function MarketDock({
           {ion && (
             <section className="market-dock__detail" aria-live="polite">
               <h3>xPing Ion · 11.99 USDT</h3>
-              <p>{ionCopy[0]}</p>
+              <p>{ionCopy.benefits}</p>
               {ion.status === "pending" && !ionError && (
                 <p>
-                  {ion.instructions} · {ion.orderId} · {ionCopy[5]}{" "}
+                  {ion.instructions}
+                  <br />
+                  USDT · {ion.network}
+                  <br />
+                  <code style={{ overflowWrap: "anywhere" }}>
+                    {ion.destination}
+                  </code>
+                  <br />
+                  Memo ·{" "}
+                  <code style={{ overflowWrap: "anywhere" }}>
+                    {ion.orderId}
+                  </code>
+                  <br />
+                  {ionCopy.deadline}{" "}
                   {new Date(ion.expiresAt).toLocaleString(locale)}
                 </p>
               )}
               {ion.status === "paid" ? (
-                <p>{ionCopy[3]}</p>
+                <p>{ionCopy.paid}</p>
               ) : (
                 <button
                   type="button"
@@ -426,12 +450,12 @@ export function MarketDock({
                   {ionBusy
                     ? copy.placing
                     : ion.status === "available" && !ionError
-                      ? ionCopy[1]
-                      : ionCopy[2]}
+                      ? ionCopy.order
+                      : ionCopy.verify}
                 </button>
               )}
               {(ionError || ion.status === "review") && (
-                <p role="alert">{ionCopy[4]}</p>
+                <p role="alert">{ionCopy.review}</p>
               )}
             </section>
           )}

@@ -36,6 +36,7 @@ export function createMarketCheckout(
   };
   return {
     async ion(buy) {
+      const started = Date.now();
       const expected = {
         sku: "0x1_xping_ion",
         amount: "11.99",
@@ -66,6 +67,13 @@ export function createMarketCheckout(
       if (
         status === "pending" &&
         typeof result.order_id === "string" &&
+        typeof result.network === "string" &&
+        result.network.trim() !== "" &&
+        typeof result.destination === "string" &&
+        result.destination.trim() !== "" &&
+        typeof result.ttl_seconds === "number" &&
+        Number.isSafeInteger(result.ttl_seconds) &&
+        result.ttl_seconds > 0 &&
         typeof result.instructions === "string" &&
         typeof result.expires_at === "string" &&
         Number.isFinite(Date.parse(result.expires_at))
@@ -75,6 +83,12 @@ export function createMarketCheckout(
           orderId: result.order_id,
           instructions: result.instructions,
           expiresAt: result.expires_at,
+          network: result.network,
+          destination: result.destination,
+          ttlSeconds: Math.max(
+            0,
+            result.ttl_seconds - Math.ceil((Date.now() - started) / 1000),
+          ),
         };
       }
       throw new Error("Invalid Ion status");
