@@ -4,13 +4,16 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
 
-// Both optional layers' code is gone: offline, or a hashed chunk a newer
+// Every optional layer's code is gone: offline, or a hashed chunk a newer
 // deploy no longer serves.
 vi.mock("./avatar-layer", () => {
   throw new Error("avatar-layer chunk is gone");
 });
 vi.mock("./monument-layer", () => {
   throw new Error("monument-layer chunk is gone");
+});
+vi.mock("./movement-ribbon-layer", () => {
+  throw new Error("movement-ribbon-layer chunk is gone");
 });
 
 import { createMapLibreRenderer } from "./index";
@@ -76,8 +79,9 @@ describe("optional layers whose code cannot load", () => {
       clipPhase: 0,
       scale: 1,
       visible: true,
+      movementRibbon: "bond",
     });
-    // Let both rejected imports settle.
+    // Let the rejected imports settle.
     await vi.waitFor(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });

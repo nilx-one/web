@@ -846,7 +846,21 @@ export type AvatarClipId =
  */
 export type SubscriptionAuraTier = "special" | "exclusive";
 
+/**
+ * Whose colour a body's movement ribbon takes. It is a presentation role,
+ * never an identity, a permission or a claim about where anyone is.
+ */
+export type MovementRibbonRole = "bond" | "avaia";
+
 export interface AvatarHandle {
+  /**
+   * Opt-in, local presentation: the renderer may trace this body's drawn
+   * movement as a fading ribbon. Set it only for a body whose movement the
+   * caller is already showing on authority it holds; omit it and any ribbon
+   * is cleared at once. The renderer keeps no history beyond the ribbon's
+   * own few seconds and publishes nothing about it.
+   */
+  readonly movementRibbon?: MovementRibbonRole;
   /** Presentation only: caller must resolve a current, authority-backed tier.
    * Omit to clear the effect; pickup preferences and loot rarity cannot set it. */
   readonly subscriptionAura?: SubscriptionAuraTier;

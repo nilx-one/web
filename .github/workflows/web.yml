@@ -37,11 +37,14 @@ jobs:
       - run: node scripts/check-fog-browser.mjs
       - run: node scripts/check-dock-glass-browser.mjs
       - run: node scripts/check-procedural-peer.mjs
+      - run: node scripts/check-movement-ribbons-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: fog-browser-${{ github.sha }}
-          path: test-results/fog
+          path: |
+            test-results/fog
+            test-results/movement-ribbons
           retention-days: 7
 
   full-ci:

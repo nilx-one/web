@@ -67,6 +67,14 @@ function apparentPixels(zoom: number, scale: number): number {
 }
 
 describe("the body at the wheel", () => {
+  it("lets its seat's own body leave a ribbon in the seat's colour", () => {
+    expect(wheelBodyHandle()?.movementRibbon).toBe("bond");
+    expect(
+      wheelBodyHandle({ body: { seat: "avaia" }, avaiaModel: "avaia" })
+        ?.movementRibbon,
+    ).toBe("avaia");
+  });
+
   it("stands on the terrace under it, and on the ground otherwise", () => {
     expect(wheelBodyHandle({ liftMeters: 7.5 })?.liftMeters).toBe(7.5);
     expect(wheelBodyHandle({ liftMeters: 0 })).not.toHaveProperty("liftMeters");

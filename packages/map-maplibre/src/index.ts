@@ -107,6 +107,7 @@ import {
 } from "./bridge-structures";
 import type { MonumentCustomLayer } from "./monument-layer";
 import type { VegetationCustomLayer } from "./vegetation-layer";
+import type { MovementRibbonLayer } from "./movement-ribbon-layer";
 import {
   GREEN_CHARACTER,
   VEGETATION_MIN_ZOOM,
@@ -770,6 +771,10 @@ export function createMapLibreRenderer(
   // never re-requests a chunk that is gone.
   let monumentLayerFailed = false;
   let avatarLayerFailed = false;
+  // Movement ribbons are their own optional layer, beneath the labels, so a
+  // failure to load or draw them leaves bodies and the map exactly as before.
+  let ribbonLayer: MovementRibbonLayer | undefined;
+  let ribbonLayerPromise: Promise<MovementRibbonLayer> | undefined;
   let vegetationLayer: VegetationCustomLayer | undefined;
   let vegetationLayerPromise: Promise<VegetationCustomLayer> | undefined;
   let vegetationPlanted: readonly VegetationInstance[] = [];
@@ -967,6 +972,78 @@ export function createMapLibreRenderer(
     return avatarLayerPromise;
   }
 
+  /**
+   * The ribbon code is fetched the first time a body asks to be traced: a
+   * session that never moves a traced body never downloads it.
+   */
+  function requestRibbonLayer(): Promise<MovementRibbonLayer> {
+    if (ribbonLayer !== undefined) return Promise.resolve(ribbonLayer);
+    if (ribbonLayerPromise !== undefined) return ribbonLayerPromise;
+    const request = import("./movement-ribbon-layer").then(
+      ({ createMovementRibbonLayer }) => {
+        const layer = createMovementRibbonLayer({
+          footprints: paintedFootprints,
+        });
+        // Unmounted while the chunk was on its way: nothing may hold it.
+        if (ribbonLayerPromise !== request) {
+          layer.dispose();
+          return layer;
+        }
+        ribbonLayer = layer;
+        layer.setAppearance(appearance);
+        for (const handle of avatarHandles.values()) layer.observe(handle);
+        if (map !== undefined && firstPaintDone) ensureRibbonLayer(map);
+        return layer;
+      },
+    );
+    ribbonLayerPromise = request;
+    return request;
+  }
+
+  /**
+   * The building footprints the map paints in a box, for a ribbon to lean
+   * on. No building layer at all is no data, not an open square.
+   */
+  function paintedFootprints(
+    bounds: MapBounds,
+  ):
+    | readonly (readonly (readonly (readonly [number, number])[])[])[]
+    | undefined {
+    const mounted = map;
+    if (mounted === undefined) return undefined;
+    const layers = existingLayers(mounted, BUILDING_LAYER_IDS);
+    if (layers.length === 0) return undefined;
+    const polygons: (readonly (readonly (readonly [number, number])[])[])[] =
+      [];
+    // The flat and the raised layers paint the same footprints.
+    for (const layerId of layers) {
+      const painted = polygonsPainted(mounted, layerId, bounds).polygons;
+      if (painted.length === 0) continue;
+      polygons.push(...painted);
+      break;
+    }
+    if (mounted.getLayer(MOTHERLAND_TERRACE_LAYER_ID) !== undefined)
+      polygons.push(
+        ...polygonsPainted(mounted, MOTHERLAND_TERRACE_LAYER_ID, bounds)
+          .polygons,
+      );
+    return polygons;
+  }
+
+  /** Above the buildings, so walls hide it; beneath the labels they carry. */
+  function ensureRibbonLayer(mounted: MapLibreMap): void {
+    if (ribbonLayer === undefined) return;
+    if (mounted.getLayer(ribbonLayer.id) !== undefined) return;
+    const layers = mounted.getStyle()?.layers ?? [];
+    const buildings = layers.findIndex(
+      (layer) => layer.id === BUILDING_EXTRUSION_LAYER_ID,
+    );
+    const before = layers
+      .slice(Math.max(0, buildings + 1))
+      .find((layer) => layer.type === "symbol")?.id;
+    mounted.addLayer(ribbonLayer, buildings < 0 ? undefined : before);
+  }
+
   const droneActivationListeners = new Map<string, Set<() => void>>();
   const systemDrone: SystemDroneLayerContract = {
     subscribeActivation(id, listener) {
@@ -1022,11 +1099,15 @@ export function createMapLibreRenderer(
       avatarHandles.set(handle.id, handle);
       if (avatarLayer !== undefined) avatarLayer.upsert(handle);
       else void requestAvatarLayer().catch(ignoreOptionalLayer);
+      if (ribbonLayer !== undefined) ribbonLayer.observe(handle);
+      else if (handle.movementRibbon !== undefined)
+        void requestRibbonLayer().catch(ignoreOptionalLayer);
       if (handle.id === observedLabel?.bodyId) applyLabelBody();
     },
     remove(id) {
       avatarHandles.delete(id);
       avatarLayer?.remove(id);
+      ribbonLayer?.remove(id);
       if (id === observedLabel?.bodyId) applyLabelBody();
     },
     setCamera(next) {
@@ -2238,6 +2319,7 @@ export function createMapLibreRenderer(
     if (firstPaintDone) syncDroneBeacons(mounted);
     if (firstPaintDone && avatarLayer?.hasInstances())
       ensureAvatarLayer(mounted);
+    if (firstPaintDone) ensureRibbonLayer(mounted);
     if (firstPaintDone) {
       ensureVegetationLayer(mounted);
       ensureMonumentLayer(mounted);
@@ -2820,6 +2902,11 @@ export function createMapLibreRenderer(
       vegetationPlanted = [];
       vegetationKey = "";
       vegetationLayer?.setInstances([]);
+      // The ribbons and their page listener go with the map; a later mount
+      // starts from the next traced movement.
+      ribbonLayer?.dispose();
+      ribbonLayer = undefined;
+      ribbonLayerPromise = undefined;
       map?.remove();
       map = undefined;
       styleResolved = false;
@@ -3134,6 +3221,7 @@ export function createMapLibreRenderer(
 
       appearance = next;
       monumentLayer?.setAppearance(next);
+      ribbonLayer?.setAppearance(next);
 
       if (map === undefined) {
         return;

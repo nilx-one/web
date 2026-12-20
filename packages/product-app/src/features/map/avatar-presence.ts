@@ -185,6 +185,9 @@ export function createWheelBodyHandle({
   return {
     ...(subscriptionAura === undefined ? {} : { subscriptionAura }),
     subscriptionSubject: address,
+    // The seat's own body, drawn where this device already draws it: its
+    // movement may leave a ribbon, blue for the Bond and violet for Avaia.
+    movementRibbon: body.seat,
     reducedMotion,
     backpack: carry === "backpack",
     id: BODY_HANDLE_IDS[body.seat],
