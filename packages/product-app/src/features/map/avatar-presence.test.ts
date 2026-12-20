@@ -16,6 +16,7 @@ import {
   createWheelBodyHandle,
   type WheelBodyInput,
 } from "./avatar-presence";
+import { FOOTFALL_PHASES } from "./avaia-walk";
 import type { DeviceLocationState } from "./device-location";
 
 const LATITUDE = 50.4501;
@@ -67,12 +68,15 @@ function apparentPixels(zoom: number, scale: number): number {
 }
 
 describe("the body at the wheel", () => {
-  it("lets its seat's own body leave a ribbon in the seat's colour", () => {
-    expect(wheelBodyHandle()?.movementRibbon).toBe("bond");
+  it("lets its seat's own body leave footprints in the seat's colour", () => {
+    expect(wheelBodyHandle()?.footprints).toEqual({
+      seat: "bond",
+      footfallPhases: FOOTFALL_PHASES,
+    });
     expect(
       wheelBodyHandle({ body: { seat: "avaia" }, avaiaModel: "avaia" })
-        ?.movementRibbon,
-    ).toBe("avaia");
+        ?.footprints,
+    ).toEqual({ seat: "avaia", footfallPhases: FOOTFALL_PHASES });
   });
 
   it("stands on the terrace under it, and on the ground otherwise", () => {

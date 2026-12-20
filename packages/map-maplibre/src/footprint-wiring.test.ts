@@ -5,25 +5,21 @@ import type { AvatarHandle } from "@nilx-one/map-contract";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { describe, expect, it, vi } from "vitest";
 
-import type { FootprintSource } from "./movement-ribbon-layer";
-
 const created = vi.hoisted(
   () =>
     [] as {
-      footprints: FootprintSource;
       observe: ReturnType<typeof vi.fn>;
       remove: ReturnType<typeof vi.fn>;
       setAppearance: ReturnType<typeof vi.fn>;
       dispose: ReturnType<typeof vi.fn>;
     }[],
 );
-vi.mock("./movement-ribbon-layer", () => ({
-  MOVEMENT_RIBBON_LAYER_ID: "nilx-one-movement-ribbons",
-  createMovementRibbonLayer: (options: { footprints: FootprintSource }) => {
+vi.mock("./footprint-layer", () => ({
+  FOOTPRINT_LAYER_ID: "nilx-one-footprints",
+  createFootprintLayer: () => {
     const layer = {
-      id: "nilx-one-movement-ribbons",
+      id: "nilx-one-footprints",
       type: "custom",
-      footprints: options.footprints,
       observe: vi.fn(),
       remove: vi.fn(),
       setAppearance: vi.fn(),
@@ -78,21 +74,6 @@ function styledMap(options: { buildings?: boolean } = {}) {
     (layer) => options.buildings !== false || !layer.id.startsWith("buildings"),
   );
   const added: { id: string; before: string | undefined }[] = [];
-  const building = {
-    geometry: {
-      type: "Polygon",
-      coordinates: [
-        [
-          [30.5234, 50.4502],
-          [30.5236, 50.4502],
-          [30.5236, 50.4504],
-          [30.5234, 50.4504],
-          [30.5234, 50.4502],
-        ],
-      ],
-    },
-    properties: { height: 12 },
-  };
   const known = {
     on(event: string, listener: (payload?: unknown) => void) {
       if (!listeners.has(event)) listeners.set(event, new Set());
@@ -119,7 +100,6 @@ function styledMap(options: { buildings?: boolean } = {}) {
     addLayer: (layer: { id: string }, before?: string) => {
       added.push({ id: layer.id, before });
     },
-    querySourceFeatures: () => [building],
   };
   const emit = (event: string, payload?: unknown) => {
     for (const listener of [...(listeners.get(event) ?? [])]) listener(payload);
@@ -142,7 +122,7 @@ const walking: AvatarHandle = {
   clipPhase: 0,
   scale: 1,
   visible: true,
-  movementRibbon: "bond",
+  footprints: { seat: "bond", footfallPhases: [0.2222, 0.7222] },
 };
 
 async function ready(options?: { buildings?: boolean }) {
@@ -154,10 +134,10 @@ async function ready(options?: { buildings?: boolean }) {
   return { fake, renderer };
 }
 
-describe("movement ribbons in the renderer", () => {
+describe("footprints in the renderer", () => {
   it("never load for a body that does not ask to be traced", async () => {
     const { renderer } = await ready();
-    const { movementRibbon: _none, ...still } = walking;
+    const { footprints: _none, ...still } = walking;
     renderer.avatars.upsert(still);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(created).toHaveLength(0);
@@ -169,7 +149,7 @@ describe("movement ribbons in the renderer", () => {
     await vi.waitFor(() => expect(created).toHaveLength(1));
     await vi.waitFor(() =>
       expect(fake.added).toContainEqual({
-        id: "nilx-one-movement-ribbons",
+        id: "nilx-one-footprints",
         before: "water-labels",
       }),
     );
@@ -189,19 +169,6 @@ describe("movement ribbons in the renderer", () => {
     expect(layer.remove).toHaveBeenCalledWith("bond");
     renderer.setAppearance("dark");
     expect(layer.setAppearance).toHaveBeenLastCalledWith("dark");
-  });
-
-  it("lean only on footprints the map paints, and report none without them", async () => {
-    const { renderer } = await ready();
-    renderer.avatars.upsert(walking);
-    await vi.waitFor(() => expect(created).toHaveLength(1));
-    const box = { west: 30.52, south: 50.44, east: 30.53, north: 50.46 };
-    expect(created[0]!.footprints(box)).toHaveLength(1);
-
-    const bare = await ready({ buildings: false });
-    bare.renderer.avatars.upsert(walking);
-    await vi.waitFor(() => expect(created).toHaveLength(1));
-    expect(created[0]!.footprints(box)).toBeUndefined();
   });
 
   it("go with the map when it unmounts, and start afresh on the next mount", async () => {

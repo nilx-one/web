@@ -11,6 +11,7 @@ import {
   MAP_BODY_HANDOVER_ZOOM,
   sampleAmbientAvatar,
   type AvatarClipId,
+  type AvatarFootprints,
   type AvatarHandle,
   type AvaiaModelId,
   resolveAvaiaModel,
@@ -19,12 +20,31 @@ import {
 } from "@nilx-one/map-contract";
 
 import type { TranslationKey } from "../../shell/localization";
+import GAIT from "./avatar-gait.json";
 import type { DockSeat } from "./bond-dock-view-model";
 import type { DeviceLocationState } from "./device-location";
 import { deviceLocationPosition } from "./device-location";
 import type { WheelBody } from "./wheel-handover";
 
 type PublishedAvatarModel = (typeof AVATAR_MODELS)[number];
+
+/**
+ * The prints a seat's own body leaves when it walks: in the seat's colour,
+ * and on the footfalls its published walk clip was measured at, so a print
+ * lies under the foot that made it. Without a measured pair it leaves none.
+ */
+const [RIGHT_FOOTFALL, LEFT_FOOTFALL] = GAIT.footfallPhases;
+const SEAT_FOOTPRINTS:
+  Readonly<Record<DockSeat, AvatarFootprints>> | undefined =
+  RIGHT_FOOTFALL === undefined || LEFT_FOOTFALL === undefined
+    ? undefined
+    : {
+        bond: { seat: "bond", footfallPhases: [RIGHT_FOOTFALL, LEFT_FOOTFALL] },
+        avaia: {
+          seat: "avaia",
+          footfallPhases: [RIGHT_FOOTFALL, LEFT_FOOTFALL],
+        },
+      };
 
 /**
  * The body of whichever identity is at the wheel, standing where this device
@@ -186,8 +206,11 @@ export function createWheelBodyHandle({
     ...(subscriptionAura === undefined ? {} : { subscriptionAura }),
     subscriptionSubject: address,
     // The seat's own body, drawn where this device already draws it: its
-    // movement may leave a ribbon, blue for the Bond and violet for Avaia.
-    movementRibbon: body.seat,
+    // steps may print on the ground behind it, blue for the Bond and violet
+    // for Avaia.
+    ...(SEAT_FOOTPRINTS === undefined
+      ? {}
+      : { footprints: SEAT_FOOTPRINTS[body.seat] }),
     reducedMotion,
     backpack: carry === "backpack",
     id: BODY_HANDLE_IDS[body.seat],

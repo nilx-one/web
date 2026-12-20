@@ -1,7 +1,7 @@
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
 
-import type { AvatarHandle, MapBounds } from "@nilx-one/map-contract";
+import type { AvatarHandle } from "@nilx-one/map-contract";
 import {
   Map as MapLibreMap,
   type GeoJSONSource,
@@ -9,15 +9,15 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import { createLocalFrame, type LocalPoint } from "../src/facade-edges";
-import { createMovementRibbonLayer } from "../src/movement-ribbon-layer";
+import { createFootprintLayer } from "../src/footprint-layer";
+import { createLocalFrame, type LocalPoint } from "../src/local-frame";
 
-// The reference scene from the reactive city map direction: a Bond and an
-// Avaia walking on opposite pavements of one street of white facades, past a
-// corner, into an open square. Everything is a local fixture on a virtual
-// clock: no tiles, no network, the same frames on every run.
+// The footprint reference scene: a Bond and an Avaia walking the opposite
+// pavements of one street of white facades and into an open square, each
+// leaving steps that fade behind them. Everything is a local fixture on a
+// virtual clock: no tiles, no network, the same frames on every run.
 // Run with `pnpm exec vite --host 127.0.0.1` and open this page, or use
-// scripts/check-movement-ribbons-browser.mjs.
+// scripts/check-footprints-browser.mjs.
 
 const frame = createLocalFrame(30.5234, 50.4501);
 const box = (
@@ -33,7 +33,7 @@ const box = (
   [west, south],
 ];
 const buildings: { ring: LocalPoint[]; height: number }[] = [
-  // North side of the street, with two alleys to turn into.
+  // North side of the street, with two alleys.
   { ring: box(-75, 9, -36, 30), height: 18 },
   { ring: box(-31, 9, -6, 28), height: 22 },
   { ring: box(-1, 9, 25, 31), height: 16 },
@@ -41,7 +41,7 @@ const buildings: { ring: LocalPoint[]; height: number }[] = [
   { ring: box(-75, -30, -41, -9), height: 20 },
   { ring: box(-35, -27, -12, -9), height: 15 },
   { ring: box(-7, -32, 22, -9), height: 19 },
-  // The far side of the square, out of a ribbon's reach.
+  // The far side of the square.
   { ring: box(72, 30, 100, 60), height: 24 },
   { ring: box(78, -45, 105, -20), height: 17 },
 ];
@@ -56,29 +56,30 @@ const buildingFeatures = {
   })),
 };
 
-/** Piecewise-linear walks at a steady pace. */
+/** Walking pace, and the ground one foot sweeps in a step of the clip. */
 const PACE = 1.4;
-const routes: Record<"bond" | "avaia", LocalPoint[]> = {
+const STEP_METERS = 0.72;
+/** The published walk clip's footfalls, right foot first. */
+const FOOTFALLS = [0.2222, 0.7222] as const;
+type Seat = "bond" | "avaia";
+const routes: Record<Seat, LocalPoint[]> = {
   bond: [
-    [-58, 5.2],
-    [28, 5.2],
-    [38, 9],
-    [52, 19],
+    [-58, 4],
+    [28, 4],
+    [36, 6],
+    [56, 16],
   ],
   avaia: [
-    [-54, -5.2],
-    [26, -5.2],
-    [37, -8],
-    [55, -13],
+    [-55, -4],
+    [26, -4],
+    [36, -7],
+    [56, -12],
   ],
 };
 function along(
   route: LocalPoint[],
   metres: number,
-): {
-  point: LocalPoint;
-  bearingDeg: number;
-} {
+): { point: LocalPoint; bearingDeg: number } {
   let left = Math.max(0, metres);
   for (let index = 0; index < route.length - 1; index += 1) {
     const [ax, ay] = route[index]!;
@@ -160,13 +161,15 @@ const style: StyleSpecification = {
       },
     },
     {
+      // Neutral stand-ins for the bodies, so no pixel of theirs reads as a
+      // print: the real studies are not what this scene is about.
       id: "bodies",
       type: "circle",
       source: "bodies",
       paint: {
-        "circle-radius": 7,
-        "circle-color": ["get", "colour"],
-        "circle-stroke-color": "#ffffff",
+        "circle-radius": 6,
+        "circle-color": dark ? "#c9d2d6" : "#39464c",
+        "circle-stroke-color": dark ? "#39464c" : "#ffffff",
         "circle-stroke-width": 2,
         "circle-pitch-alignment": "map",
       },
@@ -185,24 +188,9 @@ const host = {
     host.listeners.delete(listener);
   },
 };
-let footprintsAvailable = true;
-const layer = createMovementRibbonLayer({
+const layer = createFootprintLayer({
   now: () => clock * 1000,
   document: host as unknown as Document,
-  footprints: (bounds: MapBounds) =>
-    footprintsAvailable
-      ? buildingFeatures.features
-          .map((feature) => feature.geometry.coordinates)
-          .filter((rings) =>
-            rings[0]!.some(
-              ([lng, lat]) =>
-                lng >= bounds.west &&
-                lng <= bounds.east &&
-                lat >= bounds.south &&
-                lat <= bounds.north,
-            ),
-          )
-      : undefined,
 });
 layer.setAppearance(dark ? "dark" : "light");
 
@@ -210,45 +198,44 @@ const map = new MapLibreMap({
   container: "map",
   style,
   center: frame.toLngLat([-6, 0]),
-  // The follow camera's distance: a body is a few dozen pixels tall here.
-  zoom: 20.3,
-  pitch: 60,
-  bearing: 78,
+  zoom: 20.8,
+  pitch: 55,
+  bearing: 90,
   canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
   fadeDuration: 0,
   attributionControl: false,
 });
 
 let reducedMotion = false;
+/** Set for one frame to read the map exactly as it is without any print. */
+let withoutPrints = false;
 const renderTimes: number[] = [];
 const originalRender = layer.render!.bind(layer);
 layer.render = (gl, input) => {
+  if (withoutPrints) return;
   const start = performance.now();
   originalRender(gl, input);
   renderTimes.push(performance.now() - start);
 };
 
-function handle(
-  id: "bond" | "avaia",
-  metres: number,
-  visible = true,
-): AvatarHandle {
-  const { point, bearingDeg } = along(routes[id], metres);
+let distances: Record<Seat, number> = { bond: 0, avaia: 0 };
+function handle(id: Seat): AvatarHandle {
+  const { point, bearingDeg } = along(routes[id], distances[id]);
   return {
     id,
-    modelId: id === "bond" ? "eva-study" : "avaia",
+    modelId: id === "bond" ? "adam-study" : "avaia",
     lngLat: frame.toLngLat(point),
     bearingDeg,
-    clipId: "walk",
-    clipPhase: 0,
+    clipId: reducedMotion ? "idle" : "walk",
+    // The clip is paced by the ground walked, as the product paces it.
+    clipPhase: (distances[id] / (2 * STEP_METERS)) % 1,
     scale: 1,
-    visible,
+    visible: true,
     reducedMotion,
-    movementRibbon: id,
+    footprints: { seat: id, footfallPhases: FOOTFALLS },
   };
 }
 
-let distances = { bond: 0, avaia: 0 };
 /** Keep the camera on the pair, a few metres ahead, as the follow camera does. */
 let follow = true;
 function followPair(): void {
@@ -258,8 +245,8 @@ function followPair(): void {
   const heading = ((bond.bearingDeg + avaia.bearingDeg) / 2) * (Math.PI / 180);
   map.jumpTo({
     center: frame.toLngLat([
-      (bond.point[0] + avaia.point[0]) / 2 + Math.sin(heading) * 3,
-      (bond.point[1] + avaia.point[1]) / 2 + Math.cos(heading) * 3,
+      (bond.point[0] + avaia.point[0]) / 2 + Math.sin(heading) * 4,
+      (bond.point[1] + avaia.point[1]) / 2 + Math.cos(heading) * 4,
     ]),
   });
 }
@@ -268,7 +255,7 @@ function drawBodies(): void {
     type: "FeatureCollection",
     features: (["bond", "avaia"] as const).map((id) => ({
       type: "Feature",
-      properties: { colour: id === "bond" ? "#1f5f8f" : "#55339a" },
+      properties: {},
       geometry: {
         type: "Point",
         coordinates: frame.toLngLat(along(routes[id], distances[id]).point),
@@ -284,18 +271,18 @@ function frameRendered(): Promise<void> {
   });
 }
 
-/** Advance the virtual clock, walking (or not) at 30 updates a second. */
+/** Advance the virtual clock, walking (or not) at 60 updates a second. */
 async function advance(seconds: number, walking: boolean): Promise<void> {
-  const steps = Math.round(seconds * 30);
+  const steps = Math.round(seconds * 60);
   for (let step = 0; step < steps; step += 1) {
-    clock += 1 / 30;
+    clock += 1 / 60;
     if (walking) {
       distances = {
-        bond: distances.bond + PACE / 30,
-        avaia: distances.avaia + PACE / 30,
+        bond: distances.bond + PACE / 60,
+        avaia: distances.avaia + PACE / 60,
       };
-      layer.observe(handle("bond", distances.bond));
-      layer.observe(handle("avaia", distances.avaia));
+      layer.observe(handle("bond"));
+      layer.observe(handle("avaia"));
     }
   }
   drawBodies();
@@ -304,66 +291,130 @@ async function advance(seconds: number, walking: boolean): Promise<void> {
   await frameRendered();
 }
 
-/** Count ribbon-coloured pixels: blue-dominant and violet-dominant. */
-function probe(): {
+interface Blob {
+  readonly x: number;
+  readonly y: number;
+  readonly pixels: number;
+  /** How far the colour stands out from the ground: a proxy for opacity. */
+  readonly strength: number;
+}
+
+/** The drawn frame, read straight from the map's own WebGL framebuffer. */
+function readFrame(): { data: Uint8Array; width: number; height: number } {
+  const gl = map.getCanvas().getContext("webgl2")!;
+  const width = gl.drawingBufferWidth;
+  const height = gl.drawingBufferHeight;
+  const data = new Uint8Array(width * height * 4);
+  // Read the default framebuffer and give MapLibre back whatever it had.
+  const bound = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer;
+  if (bound !== null) gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  if (bound !== null) gl.bindFramebuffer(gl.FRAMEBUFFER, bound);
+  return { data, width, height };
+}
+
+/**
+ * What the prints alone add to the frame: the same frame drawn without them
+ * and with them, compared pixel by pixel, then split into separate blobs of
+ * Bond blue and Avaia violet. A print darkens a pale ground and lights a dark
+ * one, so the colour is told by the change itself: Bond blue moves green
+ * further than red, Avaia violet moves red further than green.
+ */
+async function probe(): Promise<{
   blue: number;
   violet: number;
-  blueCentroid: [number, number] | null;
-  violetCentroid: [number, number] | null;
+  blueBlobs: Blob[];
+  violetBlobs: Blob[];
   bondPixel: [number, number];
   avaiaPixel: [number, number];
-} {
-  const canvas = map.getCanvas();
-  const scratch = document.createElement("canvas");
-  scratch.width = canvas.width;
-  scratch.height = canvas.height;
-  const context = scratch.getContext("2d")!;
-  context.drawImage(canvas, 0, 0);
-  const { data } = context.getImageData(0, 0, scratch.width, scratch.height);
-  const ratio = scratch.width / canvas.clientWidth;
-  const pixel = (id: "bond" | "avaia"): [number, number] => {
+}> {
+  withoutPrints = true;
+  await frameRendered();
+  const before = readFrame();
+  withoutPrints = false;
+  await frameRendered();
+  const { data, width, height } = readFrame();
+  const ratio = width / map.getCanvas().clientWidth;
+  const pixel = (id: Seat): [number, number] => {
     const { x, y } = map.project(
       frame.toLngLat(along(routes[id], distances[id]).point),
     );
     return [x * ratio, y * ratio];
   };
-  const bodies = [pixel("bond"), pixel("avaia")];
-  // The body stand-ins' antialiased rims are blue and violet too: they are
-  // the bodies, not ribbons, and are left out.
-  const onBody = (x: number, y: number) =>
-    bodies.some(([bx, by]) => Math.hypot(x - bx, y - by) < 12 * ratio);
+  // 0 none, 1 blue, 2 violet; rows top-down, as the screen reads.
+  const kind = new Uint8Array(width * height);
+  const strength = new Float32Array(width * height);
   let blue = 0;
   let violet = 0;
-  const sums = { blue: [0, 0], violet: [0, 0] };
-  for (let index = 0; index < data.length; index += 4) {
-    const r = data[index]!;
-    const g = data[index + 1]!;
-    const b = data[index + 2]!;
-    const at = index / 4;
-    if (onBody(at % scratch.width, Math.floor(at / scratch.width))) continue;
-    if (b - r > 28 && g - r > 8 && b > g) {
-      blue += 1;
-      const pixel = index / 4;
-      sums.blue[0]! += pixel % scratch.width;
-      sums.blue[1]! += Math.floor(pixel / scratch.width);
-    } else if (b - g > 28 && r - g > 10) {
-      violet += 1;
-      const pixel = index / 4;
-      sums.violet[0]! += pixel % scratch.width;
-      sums.violet[1]! += Math.floor(pixel / scratch.width);
+  for (let row = 0; row < height; row += 1) {
+    const source = (height - 1 - row) * width * 4;
+    for (let column = 0; column < width; column += 1) {
+      const index = source + column * 4;
+      const dr = data[index]! - before.data[index]!;
+      const dg = data[index + 1]! - before.data[index + 1]!;
+      const db = data[index + 2]! - before.data[index + 2]!;
+      const change = Math.max(Math.abs(dr), Math.abs(dg), Math.abs(db));
+      if (change < 10) continue;
+      const at = row * width + column;
+      const lean = (dg - dr) / change;
+      if (lean > 0.2) {
+        kind[at] = 1;
+        blue += 1;
+      } else if (lean < -0.1) {
+        kind[at] = 2;
+        violet += 1;
+      } else continue;
+      strength[at] = change;
     }
   }
+  const blobs = (wanted: 1 | 2): Blob[] => {
+    const seen = new Uint8Array(width * height);
+    const found: Blob[] = [];
+    const stack: number[] = [];
+    for (let start = 0; start < kind.length; start += 1) {
+      if (kind[start] !== wanted || seen[start] === 1) continue;
+      let count = 0;
+      let sx = 0;
+      let sy = 0;
+      let ss = 0;
+      stack.push(start);
+      seen[start] = 1;
+      while (stack.length > 0) {
+        const at = stack.pop()!;
+        const x = at % width;
+        const y = (at - x) / width;
+        count += 1;
+        sx += x;
+        sy += y;
+        ss += strength[at]!;
+        for (let dy = -1; dy <= 1; dy += 1)
+          for (let dx = -1; dx <= 1; dx += 1) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+            const next = ny * width + nx;
+            if (kind[next] !== wanted || seen[next] === 1) continue;
+            seen[next] = 1;
+            stack.push(next);
+          }
+      }
+      if (count >= 3)
+        found.push({
+          x: sx / count,
+          y: sy / count,
+          pixels: count,
+          strength: ss / count,
+        });
+    }
+    return found;
+  };
   return {
-    bondPixel: bodies[0]!,
-    avaiaPixel: bodies[1]!,
     blue,
     violet,
-    blueCentroid:
-      blue === 0 ? null : [sums.blue[0]! / blue, sums.blue[1]! / blue],
-    violetCentroid:
-      violet === 0
-        ? null
-        : [sums.violet[0]! / violet, sums.violet[1]! / violet],
+    blueBlobs: blobs(1),
+    violetBlobs: blobs(2),
+    bondPixel: pixel("bond"),
+    avaiaPixel: pixel("avaia"),
   };
 }
 
@@ -389,15 +440,32 @@ const scene = {
     follow = next;
   },
   /** Start the walk over from the top of the street. */
-  restart(options: { reducedMotion?: boolean; footprints?: boolean } = {}) {
+  restart(options: { reducedMotion?: boolean } = {}) {
     reducedMotion = options.reducedMotion === true;
-    footprintsAvailable = options.footprints !== false;
     distances = { bond: 0, avaia: 0 };
     layer.clear();
     clock += 30;
   },
   walkTo(metres: number) {
     distances = { bond: metres, avaia: metres };
+    // A body put somewhere is not a body that walked there.
+    layer.remove("bond");
+    layer.remove("avaia");
+  },
+  /** Look closely at the ground just behind one body. */
+  closeUp(id: Seat, options: { behind: number; zoom: number; pitch: number }) {
+    follow = false;
+    const { point, bearingDeg } = along(routes[id], distances[id]);
+    const heading = (bearingDeg * Math.PI) / 180;
+    map.jumpTo({
+      center: frame.toLngLat([
+        point[0] - Math.sin(heading) * options.behind,
+        point[1] - Math.cos(heading) * options.behind,
+      ]),
+      zoom: options.zoom,
+      pitch: options.pitch,
+      bearing: bearingDeg,
+    });
   },
   camera(options: {
     center?: LocalPoint;
@@ -423,4 +491,5 @@ const scene = {
     for (const listener of host.listeners) listener();
   },
 };
-(globalThis as unknown as { ribbonScene: typeof scene }).ribbonScene = scene;
+(globalThis as unknown as { footprintScene: typeof scene }).footprintScene =
+  scene;

@@ -12,8 +12,8 @@ vi.mock("./avatar-layer", () => {
 vi.mock("./monument-layer", () => {
   throw new Error("monument-layer chunk is gone");
 });
-vi.mock("./movement-ribbon-layer", () => {
-  throw new Error("movement-ribbon-layer chunk is gone");
+vi.mock("./footprint-layer", () => {
+  throw new Error("footprint-layer chunk is gone");
 });
 
 import { createMapLibreRenderer } from "./index";
@@ -79,7 +79,7 @@ describe("optional layers whose code cannot load", () => {
       clipPhase: 0,
       scale: 1,
       visible: true,
-      movementRibbon: "bond",
+      footprints: { seat: "bond", footfallPhases: [0.2222, 0.7222] },
     });
     // Let the rejected imports settle.
     await vi.waitFor(async () => {

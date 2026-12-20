@@ -847,20 +847,32 @@ export type AvatarClipId =
 export type SubscriptionAuraTier = "special" | "exclusive";
 
 /**
- * Whose colour a body's movement ribbon takes. It is a presentation role,
- * never an identity, a permission or a claim about where anyone is.
+ * Whose colour a body's footprints take. It is a presentation role, never an
+ * identity, a permission or a claim about where anyone is.
  */
-export type MovementRibbonRole = "bond" | "avaia";
+export type FootprintSeat = "bond" | "avaia";
+
+/** A body's opt-in to leave fading footprints where it is drawn walking. */
+export interface AvatarFootprints {
+  readonly seat: FootprintSeat;
+  /**
+   * Where in the `walk` clip each foot lands, right foot first, as a share of
+   * the stride: the drawn study's own measurement, so a print lies under the
+   * foot that made it rather than on a clock of its own.
+   */
+  readonly footfallPhases: readonly [right: number, left: number];
+}
 
 export interface AvatarHandle {
   /**
-   * Opt-in, local presentation: the renderer may trace this body's drawn
-   * movement as a fading ribbon. Set it only for a body whose movement the
-   * caller is already showing on authority it holds; omit it and any ribbon
-   * is cleared at once. The renderer keeps no history beyond the ribbon's
-   * own few seconds and publishes nothing about it.
+   * Opt-in, local presentation: the renderer may print this body's steps on
+   * the ground behind it, fading with time and with distance from the body.
+   * Set it only for a body whose movement the caller is already showing on
+   * authority it holds; omit it and its prints are cleared at once. The
+   * renderer keeps no step beyond a print's own few seconds and publishes
+   * nothing about it.
    */
-  readonly movementRibbon?: MovementRibbonRole;
+  readonly footprints?: AvatarFootprints;
   /** Presentation only: caller must resolve a current, authority-backed tier.
    * Omit to clear the effect; pickup preferences and loot rarity cannot set it. */
   readonly subscriptionAura?: SubscriptionAuraTier;
