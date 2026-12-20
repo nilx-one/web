@@ -55,6 +55,11 @@ export const FOOTPRINT_PRESET = {
   /** A jump this long between two updates is a teleport, not a step. */
   teleportMeters: 6,
   maxSpeedMetersPerSecond: 14,
+  /**
+   * Slower than this is a walk clip played on the spot, as the ambient
+   * rhythm of a standing body does: it goes nowhere, so it prints nothing.
+   */
+  minSpeedMetersPerSecond: 0.25,
   /** Updates further apart than this lose the stride they would interpolate. */
   maxGapSeconds: 0.5,
   /** A clip that moved on by more than this in one update skipped frames. */
@@ -341,7 +346,9 @@ export function createFootprints(
     const dy = to.y - from.y;
     const distance = Math.hypot(dx, dy);
     if (distance > preset.teleportMeters) return;
-    if (distance / dt > preset.maxSpeedMetersPerSecond) return;
+    const speed = distance / dt;
+    if (speed > preset.maxSpeedMetersPerSecond) return;
+    if (speed < preset.minSpeedMetersPerSecond) return;
     const step = fract(to.phase - from.phase);
     if (step <= 0 || step > preset.maxPhaseStep) return;
     const crossed: { readonly at: number; readonly side: 1 | -1 }[] = [];

@@ -186,8 +186,8 @@ and the walk clip's measured footfalls (`avatar-gait.json`, right foot first).
 A print is laid when the clip passes a foot's mid-stance, on the side of that
 foot, at the point the hips had reached then: it lies under the foot the
 person sees planted, not on a clock or a distance of its own. A body that
-stands, turns on the spot, jumps, stalls or skipped frames lays nothing, and a
-camera move never does.
+stands (even while its ambient rhythm walks on the spot), turns on the spot,
+jumps, stalls or skipped frames lays nothing, and a camera move never does.
 
 Each print is a sole drawn from distance fields: deepest where the weight
 falls on the ball and the heel, thinning to transparency at the arch and its

@@ -222,7 +222,7 @@ describe("footprints", () => {
     expect(skipped.count()).toBe(0);
   });
 
-  it("never stacks prints of a foot that walks on the spot", () => {
+  it("prints nothing for a walk clip played on the spot, as a standing body's rhythm does", () => {
     const prints = createFootprints();
     for (let frame = 0; frame <= 180; frame += 1)
       prints.observe(
@@ -231,8 +231,30 @@ describe("footprints", () => {
           timeSeconds: frame / 60,
         }),
       );
-    // One print for each foot where it stands, and none on top of them.
-    expect(alive(prints, 3)).toHaveLength(2);
+    expect(alive(prints, 3)).toHaveLength(0);
+  });
+
+  it("never stacks prints of a foot that barely moves", () => {
+    // Just over the slowest walk, for three seconds: a little more than a
+    // metre, so each foot is laid only where it moved on from its last print.
+    const prints = createFootprints();
+    const speed = preset.minSpeedMetersPerSecond * 1.2;
+    for (let frame = 0; frame <= 180; frame += 1)
+      prints.observe(
+        observation({
+          lngLat: world.toLngLat([(speed * frame) / 60, 0]),
+          clipPhase: (frame / 60 / CYCLE) % 1,
+          timeSeconds: frame / 60,
+        }),
+      );
+    const laid = alive(prints, 3);
+    for (const side of [1, -1]) {
+      const foot = laid.filter((print) => print.side === side);
+      for (let index = 1; index < foot.length; index += 1)
+        expect(foot[index]!.x - foot[index - 1]!.x).toBeGreaterThanOrEqual(
+          preset.minStrideMeters - 1e-6,
+        );
+    }
   });
 
   it("fades a print with its age and with its distance from the body", () => {
