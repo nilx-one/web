@@ -90,6 +90,8 @@ export type IdentityViewState =
       avaiaPubDress?: string;
       /** The body this Bond chose, absent while it has chosen none. */
       avatarModel?: StoredAvatarModel;
+      /** The scale Core gives that body; absent until a body is chosen. */
+      avatarScale?: number;
       /** The allocated public URL from identity storage, never a guessed slug. */
       pubDressUrl?: string;
       native: boolean;
@@ -114,10 +116,17 @@ function projectedAvaia(avaiaPubDress: string | undefined): {
 // A stored model may be newer than this client. The view state carries what
 // the service recorded; narrowing to a study this build can draw happens where
 // the body is chosen or rendered, never by dropping the person's choice here.
-function projectedAvatar(avatarModel: StoredAvatarModel | undefined): {
+function projectedAvatar({
+  avatarModel,
+  avatarScale,
+}: Pick<IdentityProjection, "avatarModel" | "avatarScale">): {
   avatarModel?: StoredAvatarModel;
+  avatarScale?: number;
 } {
-  return avatarModel === undefined ? {} : { avatarModel };
+  return {
+    ...(avatarModel === undefined ? {} : { avatarModel }),
+    ...(avatarScale === undefined ? {} : { avatarScale }),
+  };
 }
 
 /** Public DNS allocation belongs to the identity service, not the UI. */
@@ -199,7 +208,7 @@ export function createNativeIdentityViewState(
       kind: "authenticated",
       pubDress: authentication.identity.pubDress,
       ...projectedAvaia(authentication.identity.avaiaPubDress),
-      ...projectedAvatar(authentication.identity.avatarModel),
+      ...projectedAvatar(authentication.identity),
       ...projectedPublicUrl(authentication.identity.pubDressUrl),
       native: true,
     };
@@ -209,7 +218,7 @@ export function createNativeIdentityViewState(
       kind: "authenticated",
       pubDress: registration.identity.pubDress,
       ...projectedAvaia(registration.identity.avaiaPubDress),
-      ...projectedAvatar(registration.identity.avatarModel),
+      ...projectedAvatar(registration.identity),
       ...projectedPublicUrl(registration.identity.pubDressUrl),
       native: true,
     };
@@ -228,7 +237,7 @@ export function createNativeIdentityViewState(
       kind: "authenticated",
       pubDress: context.identity.pubDress,
       ...projectedAvaia(context.identity.avaiaPubDress),
-      ...projectedAvatar(context.identity.avatarModel),
+      ...projectedAvatar(context.identity),
       ...projectedPublicUrl(context.identity.pubDressUrl),
       native: true,
     };
@@ -301,7 +310,7 @@ export function createProviderIdentityViewState(
         kind: "authenticated",
         pubDress: passwordSetup.identity.pubDress,
         ...projectedAvaia(passwordSetup.identity.avaiaPubDress),
-        ...projectedAvatar(passwordSetup.identity.avatarModel),
+        ...projectedAvatar(passwordSetup.identity),
         ...projectedPublicUrl(passwordSetup.identity.pubDressUrl),
         native: false,
       };
@@ -320,7 +329,7 @@ export function createProviderIdentityViewState(
       kind: "authenticated",
       pubDress: registration.identity.pubDress,
       ...projectedAvaia(registration.identity.avaiaPubDress),
-      ...projectedAvatar(registration.identity.avatarModel),
+      ...projectedAvatar(registration.identity),
       ...projectedPublicUrl(registration.identity.pubDressUrl),
       native: false,
     };
@@ -330,7 +339,7 @@ export function createProviderIdentityViewState(
       kind: "authenticated",
       pubDress: identity.identity.pubDress,
       ...projectedAvaia(identity.identity.avaiaPubDress),
-      ...projectedAvatar(identity.identity.avatarModel),
+      ...projectedAvatar(identity.identity),
       ...projectedPublicUrl(identity.identity.pubDressUrl),
       native: false,
     };

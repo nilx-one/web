@@ -68,15 +68,22 @@ function apparentPixels(zoom: number, scale: number): number {
 }
 
 describe("the body at the wheel", () => {
+  it("stands at its own height, which the service gives as a scale", () => {
+    expect(wheelBodyHandle({ bodyScale: 0.95 })?.scale).toBeCloseTo(
+      AVATAR_PRESENTATION_SCALE * 0.95,
+    );
+    expect(wheelBodyHandle()?.scale).toBe(AVATAR_PRESENTATION_SCALE);
+  });
+
   it("lets its seat's own body leave footprints in the seat's colour", () => {
     expect(wheelBodyHandle()?.footprints).toEqual({
       seat: "bond",
       footfallPhases: FOOTFALL_PHASES,
     });
-    expect(
-      wheelBodyHandle({ body: { seat: "avaia" }, avaiaModel: "avaia" })
-        ?.footprints,
-    ).toEqual({ seat: "avaia", footfallPhases: FOOTFALL_PHASES });
+    expect(wheelBodyHandle({ body: { seat: "avaia" } })?.footprints).toEqual({
+      seat: "avaia",
+      footfallPhases: FOOTFALL_PHASES,
+    });
   });
 
   it("stands on the terrace under it, and on the ground otherwise", () => {

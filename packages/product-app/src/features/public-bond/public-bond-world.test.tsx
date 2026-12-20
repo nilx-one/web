@@ -83,6 +83,21 @@ describe("PublicBondWorld", () => {
     );
   });
 
+  it("stands the Avaia at her own height, and at the chassis's without one", () => {
+    const tall = renderWorld("bond", {
+      ...BOND,
+      avaia: { ...BOND.avaia!, avatarScale: 1300 / 1659 },
+    });
+    expect(tall.renderer.avatars?.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ scale: 1300 / 1659 }),
+    );
+    cleanup();
+    const plain = renderWorld("bond");
+    expect(plain.renderer.avatars?.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ scale: 1 }),
+    );
+  });
+
   it("uses the base chassis for unknown models and requires a published location", () => {
     const unknown = renderWorld("bond", {
       ...BOND,

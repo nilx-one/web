@@ -13,7 +13,6 @@ import {
   type AvatarClipId,
   type AvatarFootprints,
   type AvatarHandle,
-  type AvaiaModelId,
   resolveAvaiaModel,
   type AvatarModelId,
   type SubscriptionAuraTier,
@@ -126,7 +125,11 @@ export interface WheelBodyInput {
   /** The address that seeds this identity's own ambient rhythm. */
   readonly address: string;
   readonly study?: PublishedAvatarModel;
-  readonly avaiaModel?: AvaiaModelId;
+  /**
+   * This identity's own height over its model's reference height, as the
+   * identity service reports it. Absent draws the model at its own height.
+   */
+  readonly bodyScale?: number | undefined;
   /**
    * What this identity is wearing. Absent means nothing was ever chosen, which
    * the study's own default answers — never an empty body.
@@ -169,7 +172,7 @@ export function createWheelBodyHandle({
   body,
   address,
   study,
-  avaiaModel,
+  bodyScale,
   appearance,
   location,
   zoom,
@@ -195,7 +198,7 @@ export function createWheelBodyHandle({
     stance?.clipId !== undefined && !reducedMotion ? stance : undefined;
   // The same resolver the settings preview and the editor draw from, so a
   // person cannot be wearing one thing in the editor and another on the world.
-  const modelId = body.seat === "avaia" ? resolveAvaiaModel(avaiaModel) : study;
+  const modelId = body.seat === "avaia" ? resolveAvaiaModel() : study;
   if (modelId === undefined) return null;
   const visibleNodes =
     body.seat === "bond" && study !== undefined
@@ -231,7 +234,7 @@ export function createWheelBodyHandle({
       : moving?.clipId !== undefined
         ? (moving.clipPhase ?? 0)
         : ambient.clipPhase,
-    scale: AVATAR_PRESENTATION_SCALE,
+    scale: AVATAR_PRESENTATION_SCALE * (bodyScale ?? 1),
     visible: zoom >= AVATAR_MIN_ZOOM,
     visibleNodes,
   };

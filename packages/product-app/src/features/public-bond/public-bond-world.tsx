@@ -36,6 +36,8 @@ export interface PublicBondWorldBond {
     readonly configured: boolean;
     /** The study the owner chose, as stored; drawn only when known here. */
     readonly avatarModel?: string;
+    /** Her height over her chassis's own, as the identity service says. */
+    readonly avatarScale?: number;
     /** The owner-published location, never a live position. */
     readonly location?: {
       readonly longitude: number;
@@ -79,7 +81,8 @@ function PublicWorldMap({
   // The Avaia stands where its owner published it, in the body it was given.
   // Nothing else is drawn: a public page knows of no one's live position.
   const location = bond.avaia?.location;
-  const model = resolveAvaiaModel(bond.avaia?.avatarModel);
+  const model = resolveAvaiaModel();
+  const scale = bond.avaia?.avatarScale ?? 1;
   const ready = status.kind === "ready";
   useEffect(() => {
     const avatars = renderer.avatars;
@@ -92,11 +95,11 @@ function PublicWorldMap({
       bearingDeg: 0,
       clipId: "idle",
       clipPhase: 0,
-      scale: 1,
+      scale,
       visible: true,
     });
     return () => avatars.remove(PUBLIC_AVAIA_BODY);
-  }, [renderer, ready, location, model]);
+  }, [renderer, ready, location, model, scale]);
 
   // Opening the Avaia brings the world to where it stands.
   useEffect(() => {

@@ -53,7 +53,6 @@ import {
   avatarPreviewUrl,
   resolveAvaiaModel,
   mapDistanceMeters,
-  type AvaiaModelId,
   type AvatarHandle,
   type AvatarModelId,
   type MapDimension,
@@ -506,8 +505,6 @@ export interface AuthenticatedMapHomeViewProps {
   readonly onBringAvaia?: (
     position: MapPointSelection,
   ) => Promise<AvaiaTravelResult>;
-  /** Legacy host callback. The base-only view never requests a model change. */
-  readonly onAvaiaAvatarModel?: (model: AvaiaModelId) => void;
   /**
    * Saves the whole address and answers with what the service stored. The
    * answer is what closes the screen, so a return to the world is never a guess
@@ -518,6 +515,8 @@ export interface AuthenticatedMapHomeViewProps {
   >;
   /** The body this Bond is represented by, and the studies it may choose. */
   readonly avatarChoice?: AvatarChoiceViewState;
+  /** The Bond's height over its body's reference height, from the service. */
+  readonly bondBodyScale?: number;
   /**
    * Choose the body this Bond is represented by. It answers with what the
    * service said, because the editor cannot commit an outfit for a body the
@@ -1036,6 +1035,7 @@ export function AuthenticatedMapHomeView({
   onAvaiaSetupSubmit,
   onBringAvaia,
   avatarChoice,
+  bondBodyScale,
   onAvatarChoice,
   onSlugChange,
   onSlugSubmit,
@@ -1424,6 +1424,7 @@ export function AuthenticatedMapHomeView({
   // resolved differently on different screens.
   const bondAvatar = useAvatarSelection(pubDress, avatarChoice?.rendered);
   const avaiaModel = resolveAvaiaModel();
+  const avaiaBodyScale = avaiaSetup?.avatarScale;
   const wheelStudy = wheel === "bond" ? bondAvatar?.modelId : avaiaModel;
   // The card names whoever is driving, not the Bond regardless of the wheel —
   // the observation is drawn at this device's own position either way, but
@@ -3048,7 +3049,7 @@ export function AuthenticatedMapHomeView({
               body,
               address: address(body.seat),
               ...(bondStudy === undefined ? {} : { study: bondStudy }),
-              avaiaModel,
+              bodyScale: body.seat === "avaia" ? avaiaBodyScale : bondBodyScale,
               appearance: bondAvatar?.appearance,
               location: location.state,
               zoom: cameraZoom,
@@ -3124,7 +3125,9 @@ export function AuthenticatedMapHomeView({
     subscriptionTier,
     avaiaAddress,
     avaiaModel,
+    avaiaBodyScale,
     avatarChoice?.rendered,
+    bondBodyScale,
     avaiaWalk,
     bondAvatar?.appearance,
     cameraZoom,

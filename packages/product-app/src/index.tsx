@@ -46,7 +46,6 @@ import {
   type CoreRuntimePort,
   type IdentityAccessPort,
   type AvatarModel,
-  type AvaiaProfileReadResult,
   type AvaiaTravelResult,
   type NativeIdentityContextResult,
   type ProviderPasswordHost,
@@ -1551,43 +1550,6 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
                           }
                         },
                       }),
-                  ...(avaiaProfileAccess.chooseAvaiaAvatarModel === undefined
-                    ? {}
-                    : {
-                        // Drawn at once, kept by the service; a refusal reads
-                        // back whatever the service actually holds.
-                        onAvaiaAvatarModel: (model: string) => {
-                          const current =
-                            queryClient.getQueryData<AvaiaProfileReadResult>([
-                              "avaia-profile",
-                            ]);
-                          if (current?.kind === "available") {
-                            queryClient.setQueryData(["avaia-profile"], {
-                              kind: "available",
-                              profile: {
-                                ...current.profile,
-                                avatarModel: model,
-                              },
-                            });
-                          }
-                          void avaiaProfileAccess.chooseAvaiaAvatarModel!(model)
-                            .catch(
-                              () => ({ kind: "service-unavailable" }) as const,
-                            )
-                            .then((result) => {
-                              if (result.kind === "chosen") {
-                                queryClient.setQueryData(["avaia-profile"], {
-                                  kind: "available",
-                                  profile: result.profile,
-                                });
-                              } else {
-                                void queryClient.invalidateQueries({
-                                  queryKey: ["avaia-profile"],
-                                });
-                              }
-                            });
-                        },
-                      }),
                   onAvaiaSetupChange: (slugStem: string) => {
                     saveAvaiaProfile.reset();
                     setAvaiaProfileSlugStemDraft(slugStem);
@@ -1635,6 +1597,10 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
               setSlugDraft(undefined);
             }}
             avatarChoice={avatarChoice}
+            {...(identityState.kind !== "authenticated" ||
+            identityState.avatarScale === undefined
+              ? {}
+              : { bondBodyScale: identityState.avatarScale })}
             onAvatarChoice={async (model) =>
               chooseAvatar.isPending
                 ? undefined

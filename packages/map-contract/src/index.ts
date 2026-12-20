@@ -787,8 +787,8 @@ export type AvatarModelId = "eva-study" | "adam-study" | "kai-study";
 export type AvaiaModelId = "avaia" | "avaia-cleaner";
 export type BodyModelId = AvatarModelId | AvaiaModelId;
 
-/** Saved preferences cannot activate a work skin. Keep legacy inputs readable. */
-export function resolveAvaiaModel(_stored?: string): AvaiaModelId {
+/** Saved preferences cannot activate a work skin: every Avaia is the base body. */
+export function resolveAvaiaModel(): AvaiaModelId {
   return "avaia";
 }
 

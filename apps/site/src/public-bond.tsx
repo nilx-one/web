@@ -1,6 +1,7 @@
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
 
+import { parseAvatarScale } from "@nilx-one/identity-http";
 import { useLocalization } from "@nilx-one/product-app/localization";
 import { standingForPublishedExperience } from "@nilx-one/product-app/progression";
 import { useEffect, useState, type ReactNode } from "react";
@@ -26,6 +27,8 @@ export interface PublicAvaiaLocation {
 export interface PublicAvaiaProjection {
   pubDress: string;
   avatarModel?: string;
+  /** This Avaia's height over its chassis's own, from the identity service. */
+  avatarScale?: number;
   configurationState?: "configured" | "unconfigured";
   location?: PublicAvaiaLocation;
 }
@@ -91,6 +94,11 @@ function parseAvaiaLocation(value: unknown): PublicAvaiaLocation | undefined {
   return coordinate === undefined ? undefined : { coordinate };
 }
 
+function avatarScale(value: unknown): { avatarScale?: number } {
+  const scale = parseAvatarScale(value);
+  return scale === undefined ? {} : { avatarScale: scale };
+}
+
 function parseAvaiaProjection(
   value: unknown,
 ): PublicAvaiaProjection | undefined {
@@ -108,6 +116,7 @@ function parseAvaiaProjection(
     ...(typeof value.avatar_model === "string"
       ? { avatarModel: value.avatar_model }
       : {}),
+    ...avatarScale(value.avatar_scale),
     ...(configurationState === undefined ? {} : { configurationState }),
     ...(location === undefined ? {} : { location }),
   };
