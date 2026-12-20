@@ -18,15 +18,11 @@ person chooses which represents them rather than being assigned one
 Avaia uses the articulated ceramic chassis in `tools/avatars/avaia/build_model.py`.
 The bare body and cleaner share one set of rigid joints and five animation clips.
 The cleaner adds a cap, bib overalls, apron pocket and mop. The two baked outfits
-are served from `/avatars/0.6.0/`. The chosen chassis is identity state: the
-owner posts it to `POST /api/v1/identity/avaia/avatar`, the owned Avaia profile
-and the public Bond read it back, and Core's schema admits only `avaia` and
-`avaia-cleaner` for an Avaia (and only human studies for a Bond). The picker
-also notes the choice on this device, which stands in until the service has
-answered or where it keeps none. Legacy human model choices resolve to the
-bare chassis on the map, in the card, in shared cutscenes and on the public
-profile. Stations use the bare chassis. Bond's picker and the voice library
-retain their human study IDs.
+are served from `/avatars/0.6.0/`. The Web client renders the base Avaia on
+the map, in cards, in cutscenes and on public profiles. Cleaner is a reserved
+work skin. Neither a saved profile value nor a device preference activates
+it. The asset stays available for future work activities. Bond's picker and
+the voice library retain their human study IDs.
 
 ## Study contract 0.7.0
 

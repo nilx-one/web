@@ -787,9 +787,9 @@ export type AvatarModelId = "eva-study" | "adam-study" | "kai-study";
 export type AvaiaModelId = "avaia" | "avaia-cleaner";
 export type BodyModelId = AvatarModelId | AvaiaModelId;
 
-/** Legacy human studies and unrecognised device choices resolve to the bare chassis. */
-export function resolveAvaiaModel(stored?: string): AvaiaModelId {
-  return stored === "avaia-cleaner" ? stored : "avaia";
+/** Saved preferences cannot activate a work skin. Keep legacy inputs readable. */
+export function resolveAvaiaModel(_stored?: string): AvaiaModelId {
+  return "avaia";
 }
 
 /** Eva, Adam and Kai are built together and published under one version. */

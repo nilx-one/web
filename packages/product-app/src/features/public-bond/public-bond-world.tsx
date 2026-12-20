@@ -138,10 +138,6 @@ function AvaiaScreen({
   const { t } = useLocalization();
   const avaia = bond.avaia;
   if (avaia === undefined) return null;
-  const name =
-    resolveAvaiaModel(avaia.avatarModel) === "avaia-cleaner"
-      ? t("dock.avaiaCleaner")
-      : "Avaia";
   return (
     <div className="bond-profile bond-profile--summary">
       <SubscriptionIdentity address={avaia.pubDress} badge />
@@ -156,7 +152,7 @@ function AvaiaScreen({
         </div>
         <div>
           <dt>{t("dock.threeDModel")}</dt>
-          <dd>{name}</dd>
+          <dd>Avaia</dd>
         </div>
         {avaia.location === undefined ? null : (
           <div>

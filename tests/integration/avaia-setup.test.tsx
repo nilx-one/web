@@ -185,12 +185,10 @@ describe("Avaia setup from the Bond dock", () => {
     // body, so there is nothing left to decide but Create.
     const address = await screen.findByLabelText("pub_dress");
     await waitFor(() => expect(address).toHaveValue("sk"));
-    expect(screen.getByRole("combobox", { name: "3D model" })).toBeVisible();
+    expect(screen.queryByRole("combobox", { name: "3D model" })).toBeNull();
     // The world is the environment, not a screen the Dock replaced.
     expect(renderer.mount).toHaveBeenCalledOnce();
     expect(renderer.unmount).not.toHaveBeenCalled();
-    // The address is the only textbox this surface itself owns; the body an
-    // Avaia is represented by is a separate, real control below it.
     expect(screen.getAllByRole("textbox")).toEqual([address]);
 
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
@@ -211,12 +209,12 @@ describe("Avaia setup from the Bond dock", () => {
     // Skipping is a cut: there is no walk off left to hurry along.
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    // The body offered is now a choice, not a default.
+    // Setup does not create a wardrobe preference.
     expect(
       JSON.parse(
         window.localStorage.getItem("nilx-one.avatar.wardrobe") ?? "{}",
       ) as unknown,
-    ).toMatchObject({ x0skai: { modelId: "avaia" } });
+    ).not.toHaveProperty("x0skai");
 
     // The Bond keeps the wheel; the Avaia can now be handed it.
     expect(

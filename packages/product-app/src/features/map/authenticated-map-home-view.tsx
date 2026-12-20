@@ -153,11 +153,6 @@ import {
   type AvatarDraft,
   type AvatarSubject,
 } from "../identity/avatar-editor-view-model";
-import {
-  readAvatarChoice,
-  useAvatarChoice,
-  writeAvatarChoice,
-} from "../identity/avatar-wardrobe-store";
 import { AvatarModelField } from "../identity/avatar-model-field";
 import {
   useAvatarSelection,
@@ -511,10 +506,7 @@ export interface AuthenticatedMapHomeViewProps {
   readonly onBringAvaia?: (
     position: MapPointSelection,
   ) => Promise<AvaiaTravelResult>;
-  /**
-   * Keeps the chosen chassis with the Avaia's identity, so every device and
-   * the public Bond draw the same one. Absent where the service cannot.
-   */
+  /** Legacy host callback. The base-only view never requests a model change. */
   readonly onAvaiaAvatarModel?: (model: AvaiaModelId) => void;
   /**
    * Saves the whole address and answers with what the service stored. The
@@ -1043,7 +1035,6 @@ export function AuthenticatedMapHomeView({
   onAvaiaSetupChange,
   onAvaiaSetupSubmit,
   onBringAvaia,
-  onAvaiaAvatarModel,
   avatarChoice,
   onAvatarChoice,
   onSlugChange,
@@ -1432,12 +1423,7 @@ export function AuthenticatedMapHomeView({
   // Reading them together in one place keeps the two halves from being
   // resolved differently on different screens.
   const bondAvatar = useAvatarSelection(pubDress, avatarChoice?.rendered);
-  const storedAvaia = useAvatarChoice(avaiaAddress);
-  // The service keeps the chassis; this device's note stands in only until it
-  // has answered, or where it keeps none.
-  const avaiaModel = resolveAvaiaModel(
-    avaiaSetup?.avatarModel ?? storedAvaia.modelId,
-  );
+  const avaiaModel = resolveAvaiaModel();
   const wheelStudy = wheel === "bond" ? bondAvatar?.modelId : avaiaModel;
   // The card names whoever is driving, not the Bond regardless of the wheel —
   // the observation is drawn at this device's own position either way, but
@@ -3345,10 +3331,6 @@ export function AuthenticatedMapHomeView({
     ) {
       return;
     }
-    writeAvatarChoice(result.profile.pubDress, {
-      ...readAvatarChoice(result.profile.pubDress),
-      modelId: avaiaModel,
-    });
     // She comes back to say what it paid.
     const current = progressionSnapshot(pubDress);
     guide.play("reward", {
@@ -4760,39 +4742,12 @@ export function AuthenticatedMapHomeView({
                       {xpingEngine === undefined ? null : (
                         <XpingSection engine={xping} />
                       )}
-                      {/* A host that cannot read the Avaia's profile configures
-                        nothing here; what this device noted is still its own. */}
                       {avaiaSetup === undefined ? null : (
-                        <>
-                          <AvaiaSetupView
-                            state={avaiaSetup}
-                            onDraftChange={(value) =>
-                              onAvaiaSetupChange?.(value)
-                            }
-                            onSubmit={() => void submitAvaiaSetup()}
-                          />
-                          <label>
-                            {t("dock.threeDModel")}
-                            <select
-                              value={avaiaModel}
-                              onChange={(event) => {
-                                const model = resolveAvaiaModel(
-                                  event.target.value,
-                                );
-                                writeAvatarChoice(avaiaAddress, {
-                                  ...storedAvaia,
-                                  modelId: model,
-                                });
-                                onAvaiaAvatarModel?.(model);
-                              }}
-                            >
-                              <option value="avaia">Avaia</option>
-                              <option value="avaia-cleaner">
-                                {t("dock.avaiaCleaner")}
-                              </option>
-                            </select>
-                          </label>
-                        </>
+                        <AvaiaSetupView
+                          state={avaiaSetup}
+                          onDraftChange={(value) => onAvaiaSetupChange?.(value)}
+                          onSubmit={() => void submitAvaiaSetup()}
+                        />
                       )}
                       {avaiaWalk.favourites.length === 0 ? null : (
                         <section

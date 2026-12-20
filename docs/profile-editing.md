@@ -121,8 +121,7 @@ changes the body a person is represented by and nothing about how it moves. See
 
 ## The 3D model field, and the editor behind it
 
-Bond settings and Avaia settings each carry a **3D model** field: the name of
-the study that subject is represented by, a small preview of the body as it is
+Bond settings carry a **3D model** field with the name of the selected study, a small preview of the body as it is
 actually saved, and a disclosure. The whole field opens the editor — a person
 reaching for the little figure is reaching for the body, not for a picture
 beside a separate control.
@@ -148,10 +147,8 @@ placement records that residence as the device's: an appearance is not server
 state, and this repository does not define the identifier a future
 customization would have (see [State placement](state-placement.md)).
 
-An Avaia's body is its own. Where nothing has been chosen for it, it is derived
-from its address so that an Avaia never wears the study of the Bond that owns
-it; a choice made in the editor is kept on the device, because the contract has
-no field for an Avaia's body either.
+Avaia setup has no model picker. Every Avaia uses the base chassis, including
+profiles and devices that previously selected the cleaner work skin.
 
 Settings, the editor and the world all resolve a body through one resolver, so
 the same saved state cannot look like one person in a preview and another one
