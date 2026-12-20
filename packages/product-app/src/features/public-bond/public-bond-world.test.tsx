@@ -113,7 +113,13 @@ describe("PublicBondWorld", () => {
   });
 
   it("reads the Avaia one level down and brings the world to it", () => {
-    const { renderer, container } = renderWorld("avaia");
+    const { renderer, container } = renderWorld("avaia", {
+      ...BOND,
+      avaia: { ...BOND.avaia!, avatarModel: "avaia-cleaner" },
+    });
+    expect(renderer.avatars?.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ modelId: "avaia" }),
+    );
 
     expect(
       container.querySelector(".bond-dock__detail-header h2"),

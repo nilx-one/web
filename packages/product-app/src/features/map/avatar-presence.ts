@@ -13,7 +13,6 @@ import {
   type AvatarClipId,
   type AvatarFootprints,
   type AvatarHandle,
-  type AvaiaModelId,
   resolveAvaiaModel,
   type AvatarModelId,
   type SubscriptionAuraTier,
@@ -126,7 +125,6 @@ export interface WheelBodyInput {
   /** The address that seeds this identity's own ambient rhythm. */
   readonly address: string;
   readonly study?: PublishedAvatarModel;
-  readonly avaiaModel?: AvaiaModelId;
   /**
    * This identity's own height over its model's reference height, as the
    * identity service reports it. Absent draws the model at its own height.
@@ -174,7 +172,6 @@ export function createWheelBodyHandle({
   body,
   address,
   study,
-  avaiaModel,
   bodyScale,
   appearance,
   location,
@@ -201,7 +198,7 @@ export function createWheelBodyHandle({
     stance?.clipId !== undefined && !reducedMotion ? stance : undefined;
   // The same resolver the settings preview and the editor draw from, so a
   // person cannot be wearing one thing in the editor and another on the world.
-  const modelId = body.seat === "avaia" ? resolveAvaiaModel(avaiaModel) : study;
+  const modelId = body.seat === "avaia" ? resolveAvaiaModel() : study;
   if (modelId === undefined) return null;
   const visibleNodes =
     body.seat === "bond" && study !== undefined

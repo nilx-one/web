@@ -80,10 +80,10 @@ describe("the body at the wheel", () => {
       seat: "bond",
       footfallPhases: FOOTFALL_PHASES,
     });
-    expect(
-      wheelBodyHandle({ body: { seat: "avaia" }, avaiaModel: "avaia" })
-        ?.footprints,
-    ).toEqual({ seat: "avaia", footfallPhases: FOOTFALL_PHASES });
+    expect(wheelBodyHandle({ body: { seat: "avaia" } })?.footprints).toEqual({
+      seat: "avaia",
+      footfallPhases: FOOTFALL_PHASES,
+    });
   });
 
   it("stands on the terrace under it, and on the ground otherwise", () => {

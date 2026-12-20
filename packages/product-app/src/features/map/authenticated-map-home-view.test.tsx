@@ -1525,8 +1525,8 @@ describe("AuthenticatedMapHomeView", () => {
     expect(handle?.visibleNodes).not.toContain("wear:shoes/loafers-black");
   });
 
-  it("replaces legacy human choices with the robot and equips its cleaner outfit", async () => {
-    writeAvatarChoice("x0skai", { modelId: "kai-study" });
+  it("ignores a saved cleaner skin on the map and card without a picker", async () => {
+    writeAvatarChoice("x0skai", { modelId: "avaia-cleaner" });
     const mapRenderer = createMapRendererDouble({ kind: "ready" });
     const avaiaSetup = createAvaiaSetupViewState({
       load: {
@@ -1555,16 +1555,11 @@ describe("AuthenticatedMapHomeView", () => {
 
     await vi.waitFor(() => expect(avaiaHandle()?.modelId).toBe("avaia"));
     fireEvent.click(screen.getByRole("button", { name: "Edit x0skai" }));
-    const picker = screen.getByRole("combobox", { name: "3D model" });
-    fireEvent.change(picker, { target: { value: "avaia-cleaner" } });
-    await vi.waitFor(() =>
-      expect(avaiaHandle()?.modelId).toBe("avaia-cleaner"),
-    );
+    expect(screen.queryByRole("combobox", { name: "3D model" })).toBeNull();
 
-    // The card carries the same choice once the body is too far to read.
     const label = vi.mocked(mapRenderer.setObservedPositionLabel).mock
       .lastCall?.[0];
-    expect(label?.avatarUrl).toBe(avatarPreviewUrl("avaia-cleaner"));
+    expect(label?.avatarUrl).toBe(avatarPreviewUrl("avaia"));
   });
 
   it("shows connected providers as marks that open the external account", () => {

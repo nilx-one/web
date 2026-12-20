@@ -81,7 +81,7 @@ function PublicWorldMap({
   // The Avaia stands where its owner published it, in the body it was given.
   // Nothing else is drawn: a public page knows of no one's live position.
   const location = bond.avaia?.location;
-  const model = resolveAvaiaModel(bond.avaia?.avatarModel);
+  const model = resolveAvaiaModel();
   const scale = bond.avaia?.avatarScale ?? 1;
   const ready = status.kind === "ready";
   useEffect(() => {
@@ -141,10 +141,6 @@ function AvaiaScreen({
   const { t } = useLocalization();
   const avaia = bond.avaia;
   if (avaia === undefined) return null;
-  const name =
-    resolveAvaiaModel(avaia.avatarModel) === "avaia-cleaner"
-      ? t("dock.avaiaCleaner")
-      : "Avaia";
   return (
     <div className="bond-profile bond-profile--summary">
       <SubscriptionIdentity address={avaia.pubDress} badge />
@@ -159,7 +155,7 @@ function AvaiaScreen({
         </div>
         <div>
           <dt>{t("dock.threeDModel")}</dt>
-          <dd>{name}</dd>
+          <dd>Avaia</dd>
         </div>
         {avaia.location === undefined ? null : (
           <div>
