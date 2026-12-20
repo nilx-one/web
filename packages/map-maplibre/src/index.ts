@@ -107,6 +107,7 @@ import {
 } from "./bridge-structures";
 import type { MonumentCustomLayer } from "./monument-layer";
 import type { VegetationCustomLayer } from "./vegetation-layer";
+import { createRibbonLayer } from "./ribbon-layer";
 import type { FootprintLayer } from "./footprint-layer";
 import {
   GREEN_CHARACTER,
@@ -773,6 +774,7 @@ export function createMapLibreRenderer(
   let avatarLayerFailed = false;
   // Footprints are their own optional layer, beneath the labels, so a
   // failure to load or draw them leaves bodies and the map exactly as before.
+  let ribbons: ReturnType<typeof createRibbonLayer> | undefined;
   let footprintLayer: FootprintLayer | undefined;
   let footprintLayerPromise: Promise<FootprintLayer> | undefined;
   let vegetationLayer: VegetationCustomLayer | undefined;
@@ -1065,6 +1067,19 @@ export function createMapLibreRenderer(
     },
     upsert(handle) {
       avatarHandles.set(handle.id, handle);
+      const mounted = map;
+      if (
+        mounted &&
+        styleResolved &&
+        handle.ribbonSource &&
+        handle.visible &&
+        !handle.reducedMotion
+      ) {
+        ribbons ??= createRibbonLayer(mounted, (bounds) =>
+          viewPolygons(mounted, BUILDING_EXTRUSION_LAYER_ID, bounds),
+        );
+      }
+      ribbons?.observe(handle);
       if (avatarLayer !== undefined) avatarLayer.upsert(handle);
       else void requestAvatarLayer().catch(ignoreOptionalLayer);
       if (footprintLayer !== undefined) footprintLayer.observe(handle);
@@ -1073,6 +1088,7 @@ export function createMapLibreRenderer(
       if (handle.id === observedLabel?.bodyId) applyLabelBody();
     },
     remove(id) {
+      ribbons?.remove(id);
       avatarHandles.delete(id);
       avatarLayer?.remove(id);
       footprintLayer?.remove(id);
@@ -2872,6 +2888,8 @@ export function createMapLibreRenderer(
       vegetationLayer?.setInstances([]);
       // The prints and their page listener go with the map; a later mount
       // starts from the next step taken.
+      ribbons?.dispose();
+      ribbons = undefined;
       footprintLayer?.dispose();
       footprintLayer = undefined;
       footprintLayerPromise = undefined;
@@ -3204,6 +3222,8 @@ export function createMapLibreRenderer(
       // Detach it before replacing the style so an in-flight presentation
       // change cannot rebind the outgoing style's DEM source.
       map.setTerrain(null);
+      ribbons?.dispose();
+      ribbons = undefined;
       map.setStyle(styleUrls[next]);
     },
 

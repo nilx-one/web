@@ -208,6 +208,11 @@ export function createWheelBodyHandle({
   return {
     ...(subscriptionAura === undefined ? {} : { subscriptionAura }),
     subscriptionSubject: address,
+    ...(stance
+      ? { ribbonSource: "stance" as const }
+      : location.kind === "active"
+        ? { ribbonSource: "device" as const }
+        : {}),
     // The seat's own body, drawn where this device already draws it: its
     // steps may print on the ground behind it, blue for the Bond and violet
     // for Avaia.
