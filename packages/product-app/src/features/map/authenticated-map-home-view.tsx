@@ -526,6 +526,8 @@ export interface AuthenticatedMapHomeViewProps {
   >;
   /** The body this Bond is represented by, and the studies it may choose. */
   readonly avatarChoice?: AvatarChoiceViewState;
+  /** The Bond's height over its body's reference height, from the service. */
+  readonly bondBodyScale?: number;
   /**
    * Choose the body this Bond is represented by. It answers with what the
    * service said, because the editor cannot commit an outfit for a body the
@@ -1045,6 +1047,7 @@ export function AuthenticatedMapHomeView({
   onBringAvaia,
   onAvaiaAvatarModel,
   avatarChoice,
+  bondBodyScale,
   onAvatarChoice,
   onSlugChange,
   onSlugSubmit,
@@ -1438,6 +1441,7 @@ export function AuthenticatedMapHomeView({
   const avaiaModel = resolveAvaiaModel(
     avaiaSetup?.avatarModel ?? storedAvaia.modelId,
   );
+  const avaiaBodyScale = avaiaSetup?.avatarScale;
   const wheelStudy = wheel === "bond" ? bondAvatar?.modelId : avaiaModel;
   // The card names whoever is driving, not the Bond regardless of the wheel —
   // the observation is drawn at this device's own position either way, but
@@ -3063,6 +3067,7 @@ export function AuthenticatedMapHomeView({
               address: address(body.seat),
               ...(bondStudy === undefined ? {} : { study: bondStudy }),
               avaiaModel,
+              bodyScale: body.seat === "avaia" ? avaiaBodyScale : bondBodyScale,
               appearance: bondAvatar?.appearance,
               location: location.state,
               zoom: cameraZoom,
@@ -3138,7 +3143,9 @@ export function AuthenticatedMapHomeView({
     subscriptionTier,
     avaiaAddress,
     avaiaModel,
+    avaiaBodyScale,
     avatarChoice?.rendered,
+    bondBodyScale,
     avaiaWalk,
     bondAvatar?.appearance,
     cameraZoom,

@@ -74,6 +74,9 @@ export function PublicPersonPage({ bond }: { bond: PublicBondProjection }) {
                 ...(avaia.avatarModel === undefined
                   ? {}
                   : { avatarModel: avaia.avatarModel }),
+                ...(avaia.avatarScale === undefined
+                  ? {}
+                  : { avatarScale: avaia.avatarScale }),
                 ...(avaia.location === undefined
                   ? {}
                   : { location: avaia.location.coordinate }),

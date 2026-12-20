@@ -28,11 +28,29 @@ export function isAvatarModel(value: unknown): value is StoredAvatarModel {
   return typeof value === "string" && value.length > 0;
 }
 
+/**
+ * A body scale the service sent, or `undefined` for anything a renderer must
+ * not apply: a body is never flattened, inverted or blown up by a bad value.
+ */
+export function parseAvatarScale(value: unknown): number | undefined {
+  return typeof value === "number" &&
+    Number.isFinite(value) &&
+    value > 0.5 &&
+    value < 2
+    ? value
+    : undefined;
+}
+
 export interface IdentityProjection {
   pubDress: string;
   avaiaPubDress?: string;
   /** The body this Bond chose. Absent only while it has chosen none. */
   avatarModel?: StoredAvatarModel;
+  /**
+   * How much larger than its published model this Bond's body stands, as
+   * Core draws it. Applied uniformly; never shown or turned into a height.
+   */
+  avatarScale?: number;
   /**
    * The public address allocated for this Bond, absent while the identity
    * service has not allocated one. It is stored, not computed: the fold from a

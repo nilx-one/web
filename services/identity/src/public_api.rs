@@ -140,9 +140,18 @@ async fn read_public_identity(State(state): State<PublicApiState>, headers: Head
                                 return unavailable();
                             }
                         };
+                    let avatar_scale =
+                        match state.repository.avaia_avatar_scale(owner.as_str()).await {
+                            Ok(value) => value,
+                            Err(error) => {
+                                tracing::error!(%error, "public Avaia scale lookup failed");
+                                return unavailable();
+                            }
+                        };
                     Some(PublicAvaiaProjection {
                         pub_dress: avaia_pub_dress.clone(),
                         avatar_model,
+                        avatar_scale,
                         configuration_state,
                         location: location.map(|location| PublicAvaiaLocation {
                             coordinate: location.coordinate,
@@ -397,6 +406,9 @@ struct PublicAvaiaProjection {
     pub_dress: String,
     // The chassis its owner chose; the bare one while nothing was chosen.
     avatar_model: String,
+    /// The scale Core gives this Avaia's body; drawn uniformly, never shown.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avatar_scale: Option<f64>,
     configuration_state: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     location: Option<PublicAvaiaLocation>,
@@ -618,6 +630,13 @@ mod tests {
         assert_eq!(body["pub_dress"], "0x1sky");
         assert_eq!(body["avaia"]["pub_dress"], "x1skai");
         assert_eq!(body["avaia"]["avatar_model"], "avaia");
+        let scale = body["avaia"]["avatar_scale"]
+            .as_f64()
+            .expect("every Avaia has a scale");
+        assert!(
+            (1200.0 / 1659.0..=1400.0 / 1659.0).contains(&scale),
+            "{scale}"
+        );
 
         // Once its owner chooses a chassis, the public Bond draws that one.
         assert!(

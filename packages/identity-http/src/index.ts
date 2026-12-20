@@ -18,6 +18,7 @@ import {
   type XpingEngineResult,
   type XpingEngineState,
   isAvatarModel,
+  parseAvatarScale,
   formatPubDress,
   parsePubDress,
   isBondProviderType,
@@ -135,6 +136,7 @@ function parseIdentity(value: unknown): IdentityProjection | undefined {
     ...(isAvatarModel(value.avatar_model)
       ? { avatarModel: value.avatar_model }
       : {}),
+    ...avatarScale(value.avatar_scale),
     ...(typeof value.pub_dress_url === "string"
       ? { pubDressUrl: value.pub_dress_url }
       : {}),
@@ -209,7 +211,13 @@ function parseAvaiaProfile(value: unknown): AvaiaProfileProjection | undefined {
     ...(typeof value.avatar_model === "string"
       ? { avatarModel: value.avatar_model }
       : {}),
+    ...avatarScale(value.avatar_scale),
   };
+}
+
+function avatarScale(value: unknown): { avatarScale?: number } {
+  const scale = parseAvatarScale(value);
+  return scale === undefined ? {} : { avatarScale: scale };
 }
 
 function parseErrorCode(value: unknown): string | undefined {
@@ -2232,3 +2240,5 @@ export function createIdentityHttpAdapter(
 }
 
 export { createBusinessSurfaceHttp } from "./business-surface";
+/** The public pages read the same body scale the private client does. */
+export { parseAvatarScale } from "@nilx-one/application";

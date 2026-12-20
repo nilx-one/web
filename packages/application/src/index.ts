@@ -229,6 +229,7 @@ export {
   ChooseAvatarModel,
   RenameAvaiaSlug,
   isAvatarModel,
+  parseAvatarScale,
   type AvatarModel,
   type AvatarModelResult,
   type PublishedAvatarModel,

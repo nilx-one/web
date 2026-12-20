@@ -1635,6 +1635,10 @@ function FoundationSurface({ dependencies, section }: FoundationSurfaceProps) {
               setSlugDraft(undefined);
             }}
             avatarChoice={avatarChoice}
+            {...(identityState.kind !== "authenticated" ||
+            identityState.avatarScale === undefined
+              ? {}
+              : { bondBodyScale: identityState.avatarScale })}
             onAvatarChoice={async (model) =>
               chooseAvatar.isPending
                 ? undefined

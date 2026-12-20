@@ -249,6 +249,10 @@ struct AvaiaIdentityProjection {
     /// chosen: clients then draw the bare chassis.
     #[serde(skip_serializing_if = "Option::is_none")]
     avatar_model: Option<String>,
+    /// How much larger than its published chassis this Avaia stands. Clients
+    /// scale uniformly and never show it as a height.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avatar_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     can_travel: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -264,14 +268,15 @@ struct AvaiaLocationProjection {
 fn avaia_identity_projection(
     profile: crate::AvaiaIdentityRecord,
     location: Option<crate::AvaiaLocation>,
-    avatar_model: Option<String>,
+    avatar: AvaiaAvatar,
 ) -> AvaiaIdentityProjection {
     AvaiaIdentityProjection {
         pub_dress: profile.pub_dress,
         owner_pub_dress: profile.owner_pub_dress,
         configuration_state: profile.configuration_state.as_str(),
         model_ref: None,
-        avatar_model,
+        avatar_model: avatar.model,
+        avatar_scale: avatar.scale,
         can_travel: None,
         location: location.map(|location| AvaiaLocationProjection {
             coordinate: location.coordinate,
@@ -483,14 +488,23 @@ async fn bring_owned_avaia_response(
 
 /// The chassis the owned Avaia wears, as stored; `None` while none was chosen.
 /// A failed read is logged here; the caller answers it as unavailable.
-async fn owned_avaia_avatar_model(state: &ApiState, owner: &PubDress) -> Result<Option<String>, ()> {
-    state
-        .repository
-        .avaia_avatar_model(owner.as_str())
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "owned Avaia avatar model lookup failed");
+async fn owned_avaia_avatar_model(state: &ApiState, owner: &PubDress) -> Result<AvaiaAvatar, ()> {
+    let read = async {
+        Ok::<_, crate::RepositoryError>(AvaiaAvatar {
+            model: state.repository.avaia_avatar_model(owner.as_str()).await?,
+            scale: state.repository.avaia_avatar_scale(owner.as_str()).await?,
         })
+    };
+    read.await.map_err(|error| {
+        tracing::error!(%error, "owned Avaia avatar model lookup failed");
+    })
+}
+
+/// The chassis an Avaia wears and the scale Core gives its body: every Avaia
+/// has one, whatever it wears.
+struct AvaiaAvatar {
+    model: Option<String>,
+    scale: Option<f64>,
 }
 
 /// The Avaia chassis. An Avaia is never drawn from a human study, and a Bond
@@ -588,10 +602,11 @@ async fn choose_owned_avaia_avatar_model_response(
             return unavailable();
         }
     };
-    no_store_json(
-        StatusCode::OK,
-        avaia_identity_projection(profile, location, Some(request.model)),
-    )
+    let avatar = match owned_avaia_avatar_model(state, &owner).await {
+        Ok(value) => value,
+        Err(()) => return unavailable(),
+    };
+    no_store_json(StatusCode::OK, avaia_identity_projection(profile, location, avatar))
 }
 
 #[cfg(test)]
