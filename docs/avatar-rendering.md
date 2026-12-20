@@ -177,4 +177,31 @@ application chooses the body and the moment (`createSelfAvatarHandle`), the
 renderer owns playback, and the ambient clip is resampled once per slot rather
 than per frame. A person who asked for reduced motion is left standing still.
 
+## Footprints
+
+A seat's own body leaves steps on the ground behind it while it walks:
+sky blue for the Bond, violet for Avaia. The application opts a body in with
+`AvatarHandle.footprints`, which names the seat whose colour the prints take
+and the walk clip's measured footfalls (`avatar-gait.json`, right foot first).
+A print is laid when the clip passes a foot's mid-stance, on the side of that
+foot, at the point the hips had reached then: it lies under the foot the
+person sees planted, not on a clock or a distance of its own. A body that
+stands (even while its ambient rhythm walks on the spot), turns on the spot,
+jumps, stalls or skipped frames lays nothing, and a camera move never does.
+
+Each print is a sole drawn from distance fields: deepest where the weight
+falls on the ball and the heel, thinning to transparency at the arch and its
+edge, with tread grooves once it is large enough to hold them. Prints fade
+with their age and with their distance from the body that made them, and
+are drawn a little larger than life and never smaller than a few pixels, so
+a step still reads at street scale. All of them are one instanced draw over
+the depth the buildings left; only the prints laid since the last frame are
+sent to the GPU, and age and distance are worked out in the vertex stage.
+
+The prints are presentation. They keep nothing past their few seconds, are
+never sent or stored, and are cleared at once when the body is hidden or
+removed, when it stops opting in, when the host is hidden and when the map
+goes away. Reduced motion draws no stride, so it prints no step.
+`scripts/check-footprints-browser.mjs` holds the reference scene to this.
+
 © 2026 aiaiaiai · aiaiaiai.org

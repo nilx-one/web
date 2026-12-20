@@ -107,6 +107,7 @@ import {
 } from "./bridge-structures";
 import type { MonumentCustomLayer } from "./monument-layer";
 import type { VegetationCustomLayer } from "./vegetation-layer";
+import type { FootprintLayer } from "./footprint-layer";
 import {
   GREEN_CHARACTER,
   VEGETATION_MIN_ZOOM,
@@ -770,6 +771,10 @@ export function createMapLibreRenderer(
   // never re-requests a chunk that is gone.
   let monumentLayerFailed = false;
   let avatarLayerFailed = false;
+  // Footprints are their own optional layer, beneath the labels, so a
+  // failure to load or draw them leaves bodies and the map exactly as before.
+  let footprintLayer: FootprintLayer | undefined;
+  let footprintLayerPromise: Promise<FootprintLayer> | undefined;
   let vegetationLayer: VegetationCustomLayer | undefined;
   let vegetationLayerPromise: Promise<VegetationCustomLayer> | undefined;
   let vegetationPlanted: readonly VegetationInstance[] = [];
@@ -967,6 +972,46 @@ export function createMapLibreRenderer(
     return avatarLayerPromise;
   }
 
+  /**
+   * The footprint code is fetched the first time a body asks to leave
+   * prints: a session that never walks such a body never downloads it.
+   */
+  function requestFootprintLayer(): Promise<FootprintLayer> {
+    if (footprintLayer !== undefined) return Promise.resolve(footprintLayer);
+    if (footprintLayerPromise !== undefined) return footprintLayerPromise;
+    const request = import("./footprint-layer").then(
+      ({ createFootprintLayer }) => {
+        const layer = createFootprintLayer();
+        // Unmounted while the chunk was on its way: nothing may hold it.
+        if (footprintLayerPromise !== request) {
+          layer.dispose();
+          return layer;
+        }
+        footprintLayer = layer;
+        layer.setAppearance(appearance);
+        for (const handle of avatarHandles.values()) layer.observe(handle);
+        if (map !== undefined && firstPaintDone) ensureFootprintLayer(map);
+        return layer;
+      },
+    );
+    footprintLayerPromise = request;
+    return request;
+  }
+
+  /** Above the buildings, so walls hide a print; beneath the labels. */
+  function ensureFootprintLayer(mounted: MapLibreMap): void {
+    if (footprintLayer === undefined) return;
+    if (mounted.getLayer(footprintLayer.id) !== undefined) return;
+    const layers = mounted.getStyle()?.layers ?? [];
+    const buildings = layers.findIndex(
+      (layer) => layer.id === BUILDING_EXTRUSION_LAYER_ID,
+    );
+    const before = layers
+      .slice(Math.max(0, buildings + 1))
+      .find((layer) => layer.type === "symbol")?.id;
+    mounted.addLayer(footprintLayer, buildings < 0 ? undefined : before);
+  }
+
   const droneActivationListeners = new Map<string, Set<() => void>>();
   const systemDrone: SystemDroneLayerContract = {
     subscribeActivation(id, listener) {
@@ -1022,11 +1067,15 @@ export function createMapLibreRenderer(
       avatarHandles.set(handle.id, handle);
       if (avatarLayer !== undefined) avatarLayer.upsert(handle);
       else void requestAvatarLayer().catch(ignoreOptionalLayer);
+      if (footprintLayer !== undefined) footprintLayer.observe(handle);
+      else if (handle.footprints !== undefined)
+        void requestFootprintLayer().catch(ignoreOptionalLayer);
       if (handle.id === observedLabel?.bodyId) applyLabelBody();
     },
     remove(id) {
       avatarHandles.delete(id);
       avatarLayer?.remove(id);
+      footprintLayer?.remove(id);
       if (id === observedLabel?.bodyId) applyLabelBody();
     },
     setCamera(next) {
@@ -2238,6 +2287,7 @@ export function createMapLibreRenderer(
     if (firstPaintDone) syncDroneBeacons(mounted);
     if (firstPaintDone && avatarLayer?.hasInstances())
       ensureAvatarLayer(mounted);
+    if (firstPaintDone) ensureFootprintLayer(mounted);
     if (firstPaintDone) {
       ensureVegetationLayer(mounted);
       ensureMonumentLayer(mounted);
@@ -2820,6 +2870,11 @@ export function createMapLibreRenderer(
       vegetationPlanted = [];
       vegetationKey = "";
       vegetationLayer?.setInstances([]);
+      // The prints and their page listener go with the map; a later mount
+      // starts from the next step taken.
+      footprintLayer?.dispose();
+      footprintLayer = undefined;
+      footprintLayerPromise = undefined;
       map?.remove();
       map = undefined;
       styleResolved = false;
@@ -3134,6 +3189,7 @@ export function createMapLibreRenderer(
 
       appearance = next;
       monumentLayer?.setAppearance(next);
+      footprintLayer?.setAppearance(next);
 
       if (map === undefined) {
         return;
