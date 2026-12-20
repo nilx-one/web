@@ -128,6 +128,11 @@ export interface WheelBodyInput {
   readonly study?: PublishedAvatarModel;
   readonly avaiaModel?: AvaiaModelId;
   /**
+   * This identity's own height over its model's reference height, as the
+   * identity service reports it. Absent draws the model at its own height.
+   */
+  readonly bodyScale?: number | undefined;
+  /**
    * What this identity is wearing. Absent means nothing was ever chosen, which
    * the study's own default answers — never an empty body.
    */
@@ -170,6 +175,7 @@ export function createWheelBodyHandle({
   address,
   study,
   avaiaModel,
+  bodyScale,
   appearance,
   location,
   zoom,
@@ -231,7 +237,7 @@ export function createWheelBodyHandle({
       : moving?.clipId !== undefined
         ? (moving.clipPhase ?? 0)
         : ambient.clipPhase,
-    scale: AVATAR_PRESENTATION_SCALE,
+    scale: AVATAR_PRESENTATION_SCALE * (bodyScale ?? 1),
     visible: zoom >= AVATAR_MIN_ZOOM,
     visibleNodes,
   };

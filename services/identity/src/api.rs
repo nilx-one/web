@@ -275,7 +275,7 @@ async fn read_native_context(State(state): State<ApiState>, headers: HeaderMap) 
                     Some(value) => value,
                     None => return unavailable(),
                 };
-                let avatar_model = match state.repository.avatar_model(&identity.pub_dress).await {
+                let avatar_model = match bond_avatar(&state, &identity.pub_dress).await {
                     Ok(value) => value,
                     Err(_) => return unavailable(),
                 };
@@ -296,7 +296,7 @@ async fn read_native_context(State(state): State<ApiState>, headers: HeaderMap) 
     if let Some(product) = state.product.as_ref() {
         match product.bond(&state.repository, &headers, now).await {
             Ok(Some((identity, _))) => {
-                let avatar_model = match state.repository.avatar_model(&identity.pub_dress).await {
+                let avatar_model = match bond_avatar(&state, &identity.pub_dress).await {
                     Ok(value) => value,
                     Err(_) => return unavailable(),
                 };
@@ -1231,7 +1231,7 @@ async fn identity_response(
         Ok(value) => value,
         Err(_) => return unavailable(),
     };
-    let avatar_model = match state.repository.avatar_model(&identity.pub_dress).await {
+    let avatar_model = match bond_avatar(state, &identity.pub_dress).await {
         Ok(value) => value,
         Err(_) => return unavailable(),
     };
@@ -1432,6 +1432,23 @@ async fn rename_pub_dress_response(
     }
 }
 
+/// A Bond's chosen study and the scale Core gives its body. Both are `None`
+/// until a study is chosen.
+struct BondAvatar {
+    model: Option<String>,
+    scale: Option<f64>,
+}
+
+async fn bond_avatar(
+    state: &ApiState,
+    pub_dress: &str,
+) -> Result<BondAvatar, crate::RepositoryError> {
+    Ok(BondAvatar {
+        model: state.repository.avatar_model(pub_dress).await?,
+        scale: state.repository.avatar_scale(pub_dress).await?,
+    })
+}
+
 /// The published avatar studies. A body is chosen, never assigned: an address
 /// with no choice recorded carries no model at all.
 const AVATAR_MODELS: [&str; 3] = ["eva-study", "adam-study", "kai-study"];
@@ -1497,10 +1514,13 @@ async fn choose_avatar_model_response(
         .set_avatar_model(&identity.pub_dress, &request.model)
         .await
     {
-        Ok(true) => no_store_json(
-            StatusCode::OK,
-            IdentityProjection::with_avatar(identity, Some(request.model)),
-        ),
+        Ok(true) => match bond_avatar(state, &identity.pub_dress).await {
+            Ok(avatar) => no_store_json(StatusCode::OK, IdentityProjection::with_avatar(identity, avatar)),
+            Err(error) => {
+                tracing::error!(%error, "avatar read-back failed");
+                unavailable()
+            }
+        },
         Ok(false) => unauthorized(),
         Err(error) => {
             tracing::error!(%error, "avatar model update failed");
@@ -2108,14 +2128,14 @@ impl NativeContextResponse {
         }
     }
 
-    fn ais_authenticated(identity: IdentityRecord, avatar_model: Option<String>) -> Self {
+    fn ais_authenticated(identity: IdentityRecord, avatar_model: BondAvatar) -> Self {
         Self {
             session_authority: Some("ais"),
             ..Self::authenticated(identity, avatar_model)
         }
     }
 
-    fn authenticated(identity: IdentityRecord, avatar_model: Option<String>) -> Self {
+    fn authenticated(identity: IdentityRecord, avatar_model: BondAvatar) -> Self {
         Self {
             state: "authenticated",
             session_authority: None,
@@ -2170,6 +2190,11 @@ struct IdentityProjection {
     /// absence says this response does not carry one, never that none exists.
     #[serde(skip_serializing_if = "Option::is_none")]
     avatar_model: Option<String>,
+    /// How much larger than its published model this Bond's body stands, set
+    /// by Core once a model is chosen. Clients scale uniformly and never turn
+    /// it back into a height to show.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avatar_scale: Option<f64>,
     /// Present only when the repository record carries a persisted public-label
     /// allocation. The URL itself is a deployment projection, never stored identity state.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2177,9 +2202,10 @@ struct IdentityProjection {
 }
 
 impl IdentityProjection {
-    fn with_avatar(identity: IdentityRecord, avatar_model: Option<String>) -> Self {
+    fn with_avatar(identity: IdentityRecord, avatar: BondAvatar) -> Self {
         Self {
-            avatar_model,
+            avatar_model: avatar.model,
+            avatar_scale: avatar.scale,
             ..Self::from(identity)
         }
     }
@@ -2192,6 +2218,7 @@ impl From<IdentityRecord> for IdentityProjection {
             pub_dress: identity.pub_dress,
             avaia_pub_dress: identity.avaia_pub_dress,
             avatar_model: None,
+            avatar_scale: None,
             pub_dress_url,
         }
     }
@@ -3888,7 +3915,13 @@ mod tests {
             .expect("response");
         assert_eq!(chosen.status(), StatusCode::OK);
         assert_eq!(chosen.headers()[CACHE_CONTROL], "no-store");
-        assert_eq!(json_body(chosen).await["avatar_model"], "kai-study");
+        let chosen = json_body(chosen).await;
+        assert_eq!(chosen["avatar_model"], "kai-study");
+        // Core draws the body's height at the first choice; only a scale
+        // leaves it, and never a height.
+        let scale = chosen["avatar_scale"].as_f64().expect("scale with the choice");
+        assert!((1550.0 / 1760.0..=1850.0 / 1760.0).contains(&scale), "{scale}");
+        assert!(chosen.get("height").is_none() && chosen.get("embodiment_height_mm").is_none());
 
         let context = Request::get("/api/v1/auth/native/context")
             .header("cookie", cookies.clone())

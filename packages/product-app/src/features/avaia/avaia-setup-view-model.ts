@@ -81,6 +81,8 @@ export interface AvaiaSetupViewState {
   };
   /** The chassis the service keeps for this Avaia; absent while none. */
   readonly avatarModel?: string;
+  /** The service's ratio of this Avaia's height to its chassis's own. */
+  readonly avatarScale?: number;
   readonly configurationLabel: string;
   /** Contract-owned address text rendered outside the editable control. */
   readonly prefix: string;
@@ -194,6 +196,9 @@ export function createAvaiaSetupViewState(
     ...(profile?.avatarModel === undefined
       ? {}
       : { avatarModel: profile.avatarModel }),
+    ...(profile?.avatarScale === undefined
+      ? {}
+      : { avatarScale: profile.avatarScale }),
     configurationLabel: configurationLabel(profile?.configurationState),
     prefix: storedParts?.prefix ?? "",
     suffix: AVAIA_ADDRESS_SUFFIX,

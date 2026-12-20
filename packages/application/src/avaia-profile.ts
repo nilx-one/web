@@ -44,6 +44,8 @@ export interface AvaiaProfileProjection {
    * was chosen; the renderer resolves it, so an unknown value is never drawn.
    */
   readonly avatarModel?: string;
+  /** The scale Core gives this Avaia's body; applied uniformly, never shown. */
+  readonly avatarScale?: number;
 }
 
 export type AvaiaProfileReadResult =
