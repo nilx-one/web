@@ -191,7 +191,9 @@ describe("ClientActivationGate", () => {
     await userEvent.click(screen.getByRole("button", { name: "Play here" }));
     expect(access.requestActivation).toHaveBeenCalledOnce();
     expect(
-      screen.getByRole("region", { name: "Moving the game" }),
+      screen.getByRole("dialog", {
+        name: "Confirm sign-in on one active client",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
   });
