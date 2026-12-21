@@ -135,7 +135,11 @@ export function ClientActivationGate({
         onBrowserSessionState?.(reading.view.active);
         const next = reading.view;
         const request = next.request;
-        if (request !== null && requestOpen(next) && request.status !== "pending")
+        if (
+          request !== null &&
+          requestOpen(next) &&
+          request.status !== "pending"
+        )
           openRequests.current.add(request.id);
         if (
           next.state === "authenticated_active" &&
