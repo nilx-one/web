@@ -67,6 +67,7 @@ import type { AvaiaAvailability } from "./bond-dock-view-model";
 import { avaiaVoiceStudy } from "./avatar-presence";
 import { avaiaLines } from "./avaia-lines";
 import { avaiaVoiceUrl } from "./avaia-voice";
+import { readRevealJobs, revealRemainingMs } from "./fog-reveal";
 import { forgetNotebookCache } from "./landmark-notebook";
 import { SPEECH_MS } from "./use-avaia-walk";
 import { HANDOVER_MS } from "./wheel-handover";
@@ -3248,7 +3249,31 @@ describe("AuthenticatedMapHomeView", () => {
       expect(lastAvaia(mapRenderer)).toMatchObject({ clipId: "walk" });
       expect(screen.getByRole("status")).toHaveTextContent("Revealing 1 of 3");
 
-      act(() => vi.advanceTimersByTime(60_000));
+      // The reveal clock starts at arrival and the Core quote includes any
+      // artifacts in this week's cell. Flush React effects between travel
+      // ticks, then use the persisted job's actual deadline.
+      const jobForCell = () =>
+        readRevealJobs("0x0sky").find((job) => job.cell.id === next);
+      for (let tick = 0; tick < 120; tick += 1) {
+        if (jobForCell()?.waiting !== true) break;
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1_000);
+        });
+      }
+      const job = jobForCell();
+      if (job === undefined || job.waiting === true) {
+        throw new Error("Avaia did not start revealing the requested cell");
+      }
+      expect(job.pausedAt).toBeUndefined();
+      const remaining = revealRemainingMs(job, Date.now());
+      expect(remaining).toBeGreaterThan(0);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(remaining - 1);
+      });
+      expect(fog.isRevealed(next)).toBe(false);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
       expect(fog.isRevealed(next)).toBe(true);
       expect(
         vi
