@@ -166,10 +166,7 @@ async fn signing_in_again_on_the_active_client_keeps_it_active() {
     let first = product_sign_in(&fixture, &site, IPHONE, None).await;
     let state = state_of(&site, &first).await;
     assert_eq!(state["state"], "authenticated_active");
-    assert_eq!(
-        state["client_label"],
-        crate::repository::session_client_label("Browser", Some(IPHONE))
-    );
+    assert_eq!(state["client_label"], "Web — Telegram (iOS)");
 
     let again = product_sign_in(&fixture, &site, IPHONE, Some(&first)).await;
     assert_ne!(again, first);
@@ -326,12 +323,29 @@ async fn native_takes_the_key(fixture: &Fixture, site: &Router, phone: &str) -> 
     desk
 }
 
+async fn approve_browser(site: &Router, phone: &str, mac: &str) {
+    let pending = state_of(site, mac).await;
+    assert_eq!(pending["state"], "activation_pending");
+    assert_eq!(pending["may_act"], false);
+    assert_eq!(publish(site, mac).await.0, StatusCode::FORBIDDEN);
+    let id = pending["request"]["id"].as_str().unwrap();
+    let (status, value) = step(
+        site,
+        phone,
+        &format!("/api/v1/session/activation/requests/{id}/approve"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{value}");
+    assert_eq!(value["active"], true);
+}
+
 #[tokio::test]
-async fn browsers_are_one_hosted_client_active_together_that_ask_nobody() {
+async fn browsers_are_active_together_after_approval() {
     let fixture = fixture().await;
     let site = product_site(&fixture).await;
     let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
     let mac = product_sign_in(&fixture, &site, MAC, None).await;
+    approve_browser(&site, &phone, &mac).await;
     for cookie in [&phone, &mac] {
         let state = state_of(&site, cookie).await;
         assert_eq!(state["state"], "authenticated_active", "{state}");
@@ -347,6 +361,7 @@ async fn a_hosted_agreement_is_the_switch_to_a_native_device() {
     let site = product_site(&fixture).await;
     let phone = product_sign_in(&fixture, &site, IPHONE, None).await;
     let mac = product_sign_in(&fixture, &site, MAC, None).await;
+    approve_browser(&site, &phone, &mac).await;
     let desk = native_sign_in(&fixture, &phone, NATIVE).await;
 
     let state = state_of(&site, &desk).await;
@@ -495,19 +510,15 @@ async fn the_hosted_client_comes_back_only_after_a_completed_sync() {
     assert_eq!(value["state"], "authenticated_active");
     assert_eq!(value["may_act"], true);
 
-    // Back on hosted, every live hosted session is active again.
+    // The native transfer admits only its requester.
     assert_eq!(state_of(&site, &desk).await["state"], "active_elsewhere");
     assert_eq!(
         publish(&site, &desk).await,
         (StatusCode::FORBIDDEN, "session_inactive".to_owned())
     );
-    for cookie in [&mac, &phone] {
-        assert_eq!(
-            state_of(&site, cookie).await["state"],
-            "authenticated_active"
-        );
-        assert_eq!(publish(&site, cookie).await.0, StatusCode::OK);
-    }
+    assert_eq!(state_of(&site, &mac).await["state"], "authenticated_active");
+    assert_eq!(publish(&site, &mac).await.0, StatusCode::OK);
+    assert_eq!(publish(&site, &phone).await.0, StatusCode::FORBIDDEN);
 }
 
 #[tokio::test]
@@ -657,10 +668,7 @@ async fn a_sign_in_elsewhere_names_where_it_came_from_by_the_configured_edge() {
     .await;
     let asked = state_of(&site, &desk).await;
     assert_eq!(asked["state"], "approval_requested");
-    assert_eq!(
-        asked["request"]["to_label"],
-        crate::repository::session_client_label("Browser", Some(MAC))
-    );
+    assert_eq!(asked["request"]["to_label"], "Web — Safari (macOS)");
     assert_eq!(asked["request"]["to_place"], "Kyiv, UA");
     // A percent-encoded city and an unknown country.
     product_sign_in_from(
@@ -689,10 +697,9 @@ async fn a_sign_in_elsewhere_names_where_it_came_from_by_the_configured_edge() {
         state_of(&site, &tablet).await["state"],
         "activation_pending"
     );
-    assert!(
-        state_of(&site, &desk).await["request"]
-            .get("to_place")
-            .is_none()
+    assert_eq!(
+        state_of(&site, &desk).await["request"]["to_place"],
+        "місто невідоме"
     );
 }
 
@@ -712,7 +719,7 @@ async fn without_a_configured_edge_no_header_names_a_place() {
     .await;
     let asked = state_of(&site, &desk).await;
     assert_eq!(asked["state"], "approval_requested");
-    assert!(asked["request"].get("to_place").is_none(), "{asked}");
+    assert_eq!(asked["request"]["to_place"], "місто невідоме");
 }
 
 #[tokio::test]
