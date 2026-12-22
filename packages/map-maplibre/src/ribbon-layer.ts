@@ -39,10 +39,10 @@ export function createRibbonLayer(
     }
     return cache.rings.flatMap((p) => (p[0] ? [p[0].map(frame.toLocal)] : []));
   }
-  function clear() {
+  /** Takes the drawing down and keeps what is known about movement. */
+  function drop() {
     clearTimeout(timer);
     timer = undefined;
-    trails.clear();
     caches.clear();
     try {
       if (map.getLayer(id)) map.removeLayer(id);
@@ -50,6 +50,10 @@ export function createRibbonLayer(
     } catch {
       disabled = true;
     }
+  }
+  function clear() {
+    trails.clear();
+    drop();
   }
   function draw() {
     clearTimeout(timer);
@@ -61,7 +65,7 @@ export function createRibbonLayer(
     const now = performance.now();
     const current = trails.current(now);
     if (!current.size) {
-      clear();
+      drop();
       return;
     }
     try {
@@ -155,14 +159,11 @@ export function createRibbonLayer(
         !h.ribbonSource ||
         !h.subscriptionSubject
       ) {
-        if (
-          [...trails.current(performance.now()).values()].some(
-            (t) => t.id === h.id,
-          )
-        ) {
-          trails.remove(h.id);
-          draw();
-        }
+        const drawn = [...trails.current(performance.now()).values()].some(
+          (t) => t.id === h.id,
+        );
+        trails.remove(h.id);
+        if (drawn) draw();
         return;
       }
       const now = performance.now();

@@ -1803,10 +1803,10 @@ class IdentityHttpAdapter
       return { kind: "unavailable" };
     }
     const body = await response.text().catch(() => "");
-    const read = this.options.core?.readActivationState;
-    if (read === undefined) return { kind: "unavailable" };
+    const core = this.options.core;
+    if (core?.readActivationState === undefined) return { kind: "unavailable" };
     try {
-      return await read(response.ok, body);
+      return await core.readActivationState(response.ok, body);
     } catch {
       return { kind: "unavailable" };
     }
