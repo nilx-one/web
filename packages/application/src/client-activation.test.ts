@@ -45,6 +45,7 @@ function state(
       clientLabel: "iPhone · Telegram",
       activeClientLabel: null,
       request: {
+        kind: "device",
         id: ID,
         role: "approver",
         status: "approved",

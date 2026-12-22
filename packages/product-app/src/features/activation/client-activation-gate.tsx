@@ -135,11 +135,7 @@ export function ClientActivationGate({
         onBrowserSessionState?.(reading.view.active);
         const next = reading.view;
         const request = next.request;
-        if (
-          request !== null &&
-          requestOpen(next) &&
-          request.status !== "pending"
-        )
+        if (request !== null && requestOpen(next) && request.kind === "device")
           openRequests.current.add(request.id);
         if (
           next.state === "authenticated_active" &&
@@ -427,6 +423,25 @@ function ActivationOverlay(input: OverlayInput) {
       />
     );
 
+  // A login waits for a tap; only a device request is drawn as a transfer.
+  if (view.state === "activation_pending" && request?.kind === "login")
+    return (
+      <ActivationNotice
+        title={t("activation.pending")}
+        detail={attemptOrigin(request.toLabel, request.toPlace)}
+        actions={
+          <button
+            type="button"
+            className="client-activation__button"
+            disabled={busy}
+            onClick={() => input.onCancel(request.id)}
+          >
+            {t("activation.cancel")}
+          </button>
+        }
+      />
+    );
+
   switch (view.state) {
     case "authenticated_active":
       if (input.finished !== null)
@@ -441,7 +456,11 @@ function ActivationOverlay(input: OverlayInput) {
             "{device}",
             attemptOrigin(request.toLabel, request.toPlace),
           )}
-          detail={t("activation.approval.detail")}
+          detail={t(
+            request.kind === "login"
+              ? "activation.approval.login"
+              : "activation.approval.detail",
+          )}
           actions={
             <>
               <button
@@ -486,22 +505,6 @@ function ActivationOverlay(input: OverlayInput) {
         />
       );
     case "activation_pending":
-      return request === null ? null : (
-        <ActivationNotice
-          title={t("activation.pending")}
-          detail={attemptOrigin(request.toLabel, request.toPlace)}
-          actions={
-            <button
-              type="button"
-              className="client-activation__button"
-              disabled={busy}
-              onClick={() => input.onCancel(request.id)}
-            >
-              {t("activation.cancel")}
-            </button>
-          }
-        />
-      );
     case "activation_approved":
     case "activation_syncing":
       return request === null ? null : (

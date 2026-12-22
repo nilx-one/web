@@ -25,7 +25,9 @@ export const ACTIVATION_EN = {
   "activation.stop": "Stop transfer",
   "activation.approval.title": "A sign-in attempt from {device} was noticed",
   "activation.approval.detail":
-    "Only approve your own sign-in. A native device will take over the game. You have 15 minutes.",
+    "If it was you, approve to move the game there. You keep playing until the transfer starts. You have 15 minutes to answer.",
+  "activation.approval.login":
+    "If it was you, approve. The sign-in is added and you keep playing here. You have 15 minutes to answer.",
   "activation.attempt.notYou": "Not you? Change the password",
   "activation.missed.title": "A sign-in attempt from {device} was noticed",
   "activation.missed.detail": "Nobody answered it within 15 minutes.",
@@ -71,7 +73,9 @@ export const ACTIVATION_UK: Readonly<
   "activation.stop": "Зупинити перенесення",
   "activation.approval.title": "Було помічено спробу увійти з {device}",
   "activation.approval.detail":
-    "Підтвердьте лише власний вхід. Для нативного застосунку це перенесе гру. На відповідь є 15 хвилин.",
+    "Якщо це ви, підтвердіть, щоб перенести гру туди. Ви граєте далі, доки перенесення не почнеться. На відповідь є 15 хвилин.",
+  "activation.approval.login":
+    "Якщо це ви, підтвердіть. Вхід додасться, а гра лишиться й тут. На відповідь є 15 хвилин.",
   "activation.attempt.notYou": "Це не ви? Змінити пароль",
   "activation.missed.title": "Було помічено спробу увійти з {device}",
   "activation.missed.detail": "Ви не відповіли протягом 15 хвилин.",
@@ -117,7 +121,9 @@ export const ACTIVATION_RU: Readonly<
   "activation.stop": "Остановить перенос",
   "activation.approval.title": "Замечена попытка войти с {device}",
   "activation.approval.detail":
-    "Подтверждайте только свой вход. Для нативного приложения это перенесёт игру. На ответ есть 15 минут.",
+    "Если это вы, подтвердите, чтобы перенести игру туда. Вы играете дальше, пока перенос не начнётся. На ответ есть 15 минут.",
+  "activation.approval.login":
+    "Если это вы, подтвердите. Вход добавится, а игра останется и здесь. На ответ есть 15 минут.",
   "activation.attempt.notYou": "Это не вы? Сменить пароль",
   "activation.missed.title": "Замечена попытка войти с {device}",
   "activation.missed.detail": "Вы не ответили в течение 15 минут.",

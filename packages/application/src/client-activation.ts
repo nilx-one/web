@@ -75,6 +75,8 @@ export interface ActivationProgress {
 }
 
 export interface ActivationRequestView {
+  /** `login` is a new hosted sign-in to admit; `device` moves the game. */
+  readonly kind: "device" | "login";
   readonly id: string;
   readonly role: ActivationRole;
   readonly status: ActivationRequestStatus;

@@ -47,6 +47,7 @@ const STATUSES = new Set<ActivationRequestStatus>([
   "interrupted",
 ]);
 const ROLES = new Set<ActivationRole>(["requester", "approver"]);
+const KINDS = new Set<ActivationRequestView["kind"]>(["device", "login"]);
 const STEPS = new Set<ActivationStep>(["confirm", "sync", "switch"]);
 const STEP_STATES = new Set<ActivationStepState>([
   "done",
@@ -118,6 +119,7 @@ function decodeRequest(value: unknown): ActivationRequestView | null {
   if (value === null || value === undefined) return null;
   const request = record(value);
   return {
+    kind: member(KINDS, request.kind),
     id: text(request.id),
     role: member(ROLES, request.role),
     status: member(STATUSES, request.status),
