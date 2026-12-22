@@ -24,6 +24,25 @@ function adapter(response: Response) {
 }
 
 describe("client activation routes", () => {
+  it("keeps the runtime receiver when reading the session", async () => {
+    class Runtime {
+      private readonly answer = { kind: "unavailable" as const };
+
+      async readActivationState() {
+        return this.answer;
+      }
+    }
+    const core = new Runtime();
+    const http = createIdentityHttpAdapter({
+      fetch: async () => new Response("{}"),
+      getAuthorization: () => undefined,
+      core,
+    });
+    expect(await http.readActivationState()).toBe(
+      await core.readActivationState(),
+    );
+  });
+
   it("hands every answer to Core, success or not", async () => {
     const { fetch, readActivationState, http } = adapter(
       new Response('{"error":{"code":"sync_incomplete"}}', { status: 409 }),
