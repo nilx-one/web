@@ -38,6 +38,7 @@ jobs:
       - run: node scripts/check-dock-glass-browser.mjs
       - run: node scripts/check-procedural-peer.mjs
       - run: node scripts/check-footprints-browser.mjs
+      - run: node scripts/check-ribbons-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -45,6 +46,7 @@ jobs:
           path: |
             test-results/fog
             test-results/footprints
+            test-results/ribbons
           retention-days: 7
 
   full-ci:
