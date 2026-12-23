@@ -9,6 +9,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
+import { createRibbonLayer } from "../src/ribbon-layer";
 import { createFootprintLayer } from "../src/footprint-layer";
 import { createLocalFrame, type LocalPoint } from "../src/local-frame";
 
@@ -62,16 +63,18 @@ const STEP_METERS = 0.72;
 /** The published walk clip's footfalls, right foot first. */
 const FOOTFALLS = [0.2222, 0.7222] as const;
 type Seat = "bond" | "avaia";
+const withRibbons = new URLSearchParams(location.search).has("ribbons");
+const sidewalk = withRibbons ? 6 : 4;
 const routes: Record<Seat, LocalPoint[]> = {
   bond: [
-    [-58, 4],
-    [28, 4],
+    [-58, sidewalk],
+    [28, sidewalk],
     [36, 6],
     [56, 16],
   ],
   avaia: [
-    [-55, -4],
-    [26, -4],
+    [-55, -sidewalk],
+    [26, -sidewalk],
     [36, -7],
     [56, -12],
   ],
@@ -285,6 +288,13 @@ async function advance(seconds: number, walking: boolean): Promise<void> {
       layer.observe(handle("avaia"));
     }
   }
+  if (walking && ribbons)
+    for (const seat of ["bond", "avaia"] as const)
+      ribbons.observe({
+        ...handle(seat),
+        ribbonSource: "stance",
+        subscriptionSubject: seat,
+      });
   drawBodies();
   followPair();
   await frameRendered();
@@ -418,7 +428,21 @@ async function probe(): Promise<{
   };
 }
 
+const ribbons = withRibbons
+  ? createRibbonLayer(map, () => buildings.map((b) => [lngLatRing(b.ring)]))
+  : undefined;
 const scene = {
+  ribbonColors: () =>
+    map.getLayer("nilx-movement-ribbons")
+      ? Array.from(
+          new Set(
+            map
+              .queryRenderedFeatures({ layers: ["nilx-movement-ribbons"] })
+              .map((f) => f.properties?.["color"]),
+          ),
+        )
+      : [],
+
   ready: new Promise<void>((resolve) =>
     map.once("load", () => {
       // Above the buildings, as the renderer inserts it beneath its labels.
@@ -443,6 +467,8 @@ const scene = {
   restart(options: { reducedMotion?: boolean } = {}) {
     reducedMotion = options.reducedMotion === true;
     distances = { bond: 0, avaia: 0 };
+    ribbons?.remove("bond");
+    ribbons?.remove("avaia");
     layer.clear();
     clock += 30;
   },
@@ -483,6 +509,7 @@ const scene = {
     });
   },
   hide() {
+    if (ribbons) document.dispatchEvent(new Event("visibilitychange"));
     host.visibilityState = "hidden";
     for (const listener of host.listeners) listener();
   },
