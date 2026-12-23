@@ -230,3 +230,13 @@ it("keeps an independent Avaia stance when device location is unavailable", () =
     expect(wheelBodyHandle({ body: { seat: "bond" }, location })).toBeNull();
   }
 });
+
+it("offers no ribbon once the observation is lost, even where a fix remains", () => {
+  expect(wheelBodyHandle()?.ribbonSource).toBe("device");
+  for (const location of [
+    { ...located, kind: "denied" },
+    { ...located, kind: "unavailable" },
+  ] as DeviceLocationState[]) {
+    expect(wheelBodyHandle({ location })?.ribbonSource).toBeUndefined();
+  }
+});
