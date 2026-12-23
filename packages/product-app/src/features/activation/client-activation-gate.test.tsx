@@ -18,6 +18,7 @@ import { TransferCard } from "./transfer-card";
 const ID = "0123456789abcdef0123456789abcdef";
 
 const SYNCING: ActivationRequestView = {
+  kind: "device",
   id: ID,
   role: "requester",
   status: "syncing",
@@ -36,6 +37,16 @@ const SYNCING: ActivationRequestView = {
     uploadedBytes: 1048576,
     deliveredBytes: 614400,
   },
+};
+
+const LOGIN: ActivationRequestView = {
+  kind: "login",
+  id: ID,
+  role: "requester",
+  status: "pending",
+  fromLabel: "iPhone · Telegram",
+  toLabel: "Mac · Safari",
+  createdAt: 1,
 };
 
 function reading(
@@ -194,6 +205,22 @@ describe("ClientActivationGate", () => {
       screen.getByRole("region", { name: "Moving the game" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+  });
+
+  it("shows a waiting sign-in as a prompt, not as a transfer", async () => {
+    await renderGate(port(reading("activation_pending", false, LOGIN)));
+    expect(
+      screen.getByRole("dialog", {
+        name: "Confirm sign-in on one active client",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+  });
+
+  it("tells an approver a sign-in keeps the game here", async () => {
+    await renderGate(port(reading("approval_requested", true, LOGIN)));
+    expect(screen.getByText(/you keep playing here/)).toBeInTheDocument();
   });
 
   it("asks the active client to approve while the game keeps running", async () => {

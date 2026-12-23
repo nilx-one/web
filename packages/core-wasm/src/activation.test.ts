@@ -31,6 +31,7 @@ const SYNCING = JSON.stringify({
   client_label: "Mac · Safari",
   active_client_label: "iPhone · Telegram",
   request: {
+    kind: "device",
     id: "0123456789abcdef0123456789abcdef",
     role: "requester",
     status: "syncing",
@@ -65,6 +66,7 @@ describe("Core's reading of client activation", () => {
         clientLabel: "Mac · Safari",
         activeClientLabel: "iPhone · Telegram",
         request: {
+          kind: "device",
           id: "0123456789abcdef0123456789abcdef",
           role: "requester",
           status: "syncing",
@@ -98,6 +100,7 @@ describe("Core's reading of client activation", () => {
       client_label: "iPhone · Telegram",
       active_client_label: null,
       request: {
+        kind: "device",
         id: "0123456789abcdef0123456789abcdef",
         role: "approver",
         status: "pending",

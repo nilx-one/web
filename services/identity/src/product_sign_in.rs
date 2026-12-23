@@ -92,7 +92,7 @@ impl PlaceHeaders {
         };
         let place = match (read(&self.city), read(&self.country)) {
             (Some(city), Some(country)) => format!("{city}, {country}"),
-            (None, Some(country)) => country,
+            (None, Some(country)) => format!("місто невідоме, {country}"),
             (Some(city), None) => city,
             (None, None) => String::new(),
         };
@@ -371,6 +371,42 @@ struct CallbackQuery {
     error: Option<String>,
 }
 
+// Display hints only. Never use the User-Agent to grant access.
+fn login_label(user_agent: Option<&str>) -> String {
+    let ua = user_agent.unwrap_or_default();
+    let os = if ua.contains("iPhone") || ua.contains("iPod") {
+        "iOS"
+    } else if ua.contains("iPad") {
+        "iPadOS"
+    } else if ua.contains("Android") {
+        "Android"
+    } else if ua.contains("Windows NT") {
+        "Windows"
+    } else if ua.contains("Macintosh") {
+        "macOS"
+    } else if ua.contains("Linux") {
+        "Linux"
+    } else {
+        "ОС невідома"
+    };
+    let app = if ua.contains("Telegram") {
+        "Telegram"
+    } else if ua.contains("Edg/") || ua.contains("EdgiOS/") || ua.contains("EdgA/") {
+        "Edge"
+    } else if ua.contains("Firefox/") || ua.contains("FxiOS/") {
+        "Firefox"
+    } else if ua.contains("OPR/") {
+        "Opera"
+    } else if ua.contains("Chrome/") || ua.contains("CriOS/") {
+        "Chrome"
+    } else if ua.contains("Safari/") && ua.contains("Version/") {
+        "Safari"
+    } else {
+        "Browser"
+    };
+    format!("Web — {app} ({os})")
+}
+
 async fn callback(
     State(state): State<ProductState>,
     headers: HeaderMap,
@@ -434,13 +470,13 @@ async fn callback(
     // signing in again on the active client keeps it active.
     let previous =
         read_cookie(&headers, PRODUCT_SESSION_COOKIE).map(|previous| sign_in.token_hash(&previous));
-    let client_label =
-        crate::repository::session_client_label("Browser", request_user_agent(&headers));
+    let client_label = login_label(request_user_agent(&headers));
     let client_place = sign_in
         .place_headers
         .as_ref()
         .map(|place| place.place(&headers))
-        .unwrap_or_default();
+        .filter(|place| !place.is_empty())
+        .unwrap_or_else(|| "місто невідоме".to_owned());
     if sign_in
         .service
         .repository()

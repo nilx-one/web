@@ -1297,6 +1297,7 @@ dependencies = [
  "axum",
  "ed25519-dalek",
  "nilxone-api",
+ "nilxone-contracts",
  "nilxone-identity",
  "serde",
  "serde_json",

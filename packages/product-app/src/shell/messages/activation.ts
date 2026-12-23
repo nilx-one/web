@@ -8,6 +8,7 @@
 export const ACTIVATION_EN = {
   "activation.checking": "Checking your game session…",
   "activation.checkFailed": "Could not check your game session",
+  "activation.pending": "Confirm sign-in on one active client",
   "activation.card.title": "Moving the game",
   "activation.step.confirm": "Checking it’s you",
   "activation.step.sync": "Syncing the 0x1 world",
@@ -25,6 +26,8 @@ export const ACTIVATION_EN = {
   "activation.approval.title": "A sign-in attempt from {device} was noticed",
   "activation.approval.detail":
     "If it was you, approve to move the game there. You keep playing until the transfer starts. You have 15 minutes to answer.",
+  "activation.approval.login":
+    "If it was you, approve. The sign-in is added and you keep playing here. You have 15 minutes to answer.",
   "activation.attempt.notYou": "Not you? Change the password",
   "activation.missed.title": "A sign-in attempt from {device} was noticed",
   "activation.missed.detail": "Nobody answered it within 15 minutes.",
@@ -53,6 +56,7 @@ export const ACTIVATION_UK: Readonly<
 > = {
   "activation.checking": "Перевіряємо ігрову сесію…",
   "activation.checkFailed": "Не вдалося перевірити ігрову сесію",
+  "activation.pending": "Підтвердьте вхід на одному з активних клієнтів",
   "activation.card.title": "Перенесення гри",
   "activation.step.confirm": "Перевіряємо, що це ти",
   "activation.step.sync": "Синхронізуємо світ 0x1",
@@ -70,6 +74,8 @@ export const ACTIVATION_UK: Readonly<
   "activation.approval.title": "Було помічено спробу увійти з {device}",
   "activation.approval.detail":
     "Якщо це ви, підтвердіть, щоб перенести гру туди. Ви граєте далі, доки перенесення не почнеться. На відповідь є 15 хвилин.",
+  "activation.approval.login":
+    "Якщо це ви, підтвердіть. Вхід додасться, а гра лишиться й тут. На відповідь є 15 хвилин.",
   "activation.attempt.notYou": "Це не ви? Змінити пароль",
   "activation.missed.title": "Було помічено спробу увійти з {device}",
   "activation.missed.detail": "Ви не відповіли протягом 15 хвилин.",
@@ -98,6 +104,7 @@ export const ACTIVATION_RU: Readonly<
 > = {
   "activation.checking": "Проверяем игровую сессию…",
   "activation.checkFailed": "Не удалось проверить игровую сессию",
+  "activation.pending": "Подтвердите вход на одном из активных клиентов",
   "activation.card.title": "Перенос игры",
   "activation.step.confirm": "Проверяем, что это ты",
   "activation.step.sync": "Синхронизируем мир 0x1",
@@ -115,6 +122,8 @@ export const ACTIVATION_RU: Readonly<
   "activation.approval.title": "Замечена попытка войти с {device}",
   "activation.approval.detail":
     "Если это вы, подтвердите, чтобы перенести игру туда. Вы играете дальше, пока перенос не начнётся. На ответ есть 15 минут.",
+  "activation.approval.login":
+    "Если это вы, подтвердите. Вход добавится, а игра останется и здесь. На ответ есть 15 минут.",
   "activation.attempt.notYou": "Это не вы? Сменить пароль",
   "activation.missed.title": "Замечена попытка войти с {device}",
   "activation.missed.detail": "Вы не ответили в течение 15 минут.",
