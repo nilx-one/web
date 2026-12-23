@@ -46,13 +46,13 @@ jobs:
             apps/site/public/core/0.1.0
             apps/telegram-mini-app/public/core/0.1.0
             apps/discord-activity/public/core/0.1.0
-          key: core-wasm-v1-${{ runner.os }}-a92e2e25832d70c233987d0c5bb3069a3f9d901a-wbg-0.2.127-${{ hashFiles('scripts/prepare_core_wasm_runtime.sh', 'scripts/core-wasm.Cargo.lock') }}
+          key: core-wasm-v1-${{ runner.os }}-5fe566e4eb0767927f3327fdab62a4bda61fd23c-wbg-0.2.127-${{ hashFiles('scripts/prepare_core_wasm_runtime.sh', 'scripts/core-wasm.Cargo.lock') }}
       - name: Checkout pinned Core runtime source
         if: steps.core-runtime-cache.outputs.cache-hit != 'true'
         uses: actions/checkout@v4
         with:
           repository: nilx-one/core
-          ref: a92e2e25832d70c233987d0c5bb3069a3f9d901a
+          ref: 5fe566e4eb0767927f3327fdab62a4bda61fd23c
           path: .core-source
           persist-credentials: false
       - name: Install matching wasm-bindgen CLI
@@ -66,7 +66,7 @@ jobs:
       - name: Verify pinned Core Wasm runtime
         run: |
           set -Eeuo pipefail
-          expected_core=a92e2e25832d70c233987d0c5bb3069a3f9d901a
+          expected_core=5fe566e4eb0767927f3327fdab62a4bda61fd23c
           expected_wasm=e49c5c56641a73d4052da7c8eb68530f3d14acc2413489da0dce695d1b00be25
           for host in site telegram-mini-app discord-activity; do
             runtime="apps/$host/public/core/0.1.0"
