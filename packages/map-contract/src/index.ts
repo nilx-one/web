@@ -873,6 +873,8 @@ export interface AvatarHandle {
    * nothing about it.
    */
   readonly footprints?: AvatarFootprints;
+  /** Transient local movement only. Omit on permission loss or stale input. */
+  readonly ribbonSource?: "stance" | "device";
   /** Presentation only: caller must resolve a current, authority-backed tier.
    * Omit to clear the effect; pickup preferences and loot rarity cannot set it. */
   readonly subscriptionAura?: SubscriptionAuraTier;
