@@ -11,9 +11,11 @@ import {
 } from "react";
 import type {
   CoreRuntimePort,
+  SubscriptionSnapshot,
   SubscriptionStatus,
   SubscriptionStatusPort,
 } from "@nilx-one/application";
+import { useLocalization } from "../../shell/localization";
 import "./subscription.css";
 import {
   createSubscriptionPreview,
@@ -28,6 +30,8 @@ interface StatusContext {
   owner: string;
   avaia: string | undefined;
   status: SubscriptionStatus;
+  /** When the authority's record ends, beside the status Core read from it. */
+  endsAt?: number | undefined;
   preview?: SubscriptionPreviewPhase | undefined;
 }
 const Context = createContext<StatusContext>({
@@ -35,6 +39,13 @@ const Context = createContext<StatusContext>({
   avaia: undefined,
   status: UNKNOWN,
 });
+
+function recordedEnd(
+  snapshot: SubscriptionSnapshot | null,
+): number | undefined {
+  const end = Number(snapshot?.entitlement?.expires_at_ms);
+  return Number.isSafeInteger(end) && end > 0 ? end : undefined;
+}
 
 /** One authority read + Core decision shared by every React/map surface. */
 export function SubscriptionStatusProvider({
@@ -65,6 +76,7 @@ export function SubscriptionStatusProvider({
     source: SubscriptionStatusPort;
     core: CoreRuntimePort;
     status: SubscriptionStatus;
+    endsAt?: number | undefined;
   }>();
   useEffect(() => {
     if (!source || !core.subscriptionStatus) return;
@@ -82,12 +94,13 @@ export function SubscriptionStatusProvider({
       setResult({ owner, source, core, status: UNKNOWN });
       void source
         .read(owner, abort.signal)
-        .then((snapshot) =>
-          core.subscriptionStatus!(snapshot, owner, Date.now()),
-        )
-        .then((status) => {
+        .then(async (snapshot) => ({
+          status: await core.subscriptionStatus!(snapshot, owner, Date.now()),
+          endsAt: recordedEnd(snapshot),
+        }))
+        .then(({ status, endsAt }) => {
           if (stopped || current !== generation) return;
-          setResult({ owner, source, core, status });
+          setResult({ owner, source, core, status, endsAt });
           const delay =
             status.kind === "unknown"
               ? 30_000
@@ -120,12 +133,15 @@ export function SubscriptionStatusProvider({
       document.removeEventListener("visibilitychange", visible);
     };
   }, [owner, core, source]);
-  const status =
+  const reading =
     result?.owner === owner && result.source === source && result.core === core
-      ? result.status
-      : UNKNOWN;
+      ? result
+      : undefined;
+  const status = reading?.status ?? UNKNOWN;
   return (
-    <Context.Provider value={{ owner, avaia, status, preview }}>
+    <Context.Provider
+      value={{ owner, avaia, status, endsAt: reading?.endsAt, preview }}
+    >
       {children}
     </Context.Provider>
   );
@@ -144,6 +160,57 @@ export function useSubscriptionTier(address: string) {
   return status.tier;
 }
 
+/**
+ * When an active subscription ends, as the authority recorded it. Core still
+ * decides whether it is active at all; `valid_until_ms` says only how long
+ * that reading may be kept. A preview has no record, so it names no day.
+ */
+export function useSubscriptionEnd(address: string): number | undefined {
+  const { endsAt, preview } = useContext(Context);
+  const tier = useSubscriptionTier(address);
+  return tier === undefined || preview !== undefined ? undefined : endsAt;
+}
+
+const TIER_NAMES = { special: "Special", exclusive: "Exclusive" } as const;
+
+const DAY_MS = 86_400_000;
+
+/**
+ * What an address is subscribed to and until when, as one row of a definition
+ * list. Without an active subscription there is no row, not an empty one.
+ */
+export function SubscriptionTerm({ address }: { address: string }) {
+  const { t, resolved } = useLocalization();
+  const tier = useSubscriptionTier(address);
+  const endsAt = useSubscriptionEnd(address);
+  const [openedAt] = useState(() => Date.now());
+  if (tier === undefined) return null;
+  const days =
+    endsAt === undefined ? 0 : Math.ceil((endsAt - openedAt) / DAY_MS);
+  return (
+    <div>
+      <dt>{t("card.subscription")}</dt>
+      <dd>
+        <span className="subscription-term">
+          <strong>{TIER_NAMES[tier]}</strong>
+          {endsAt === undefined || days < 1 ? null : (
+            <small>
+              {t("card.subscriptionUntil").replace(
+                "{date}",
+                new Intl.DateTimeFormat(resolved, {
+                  dateStyle: "medium",
+                }).format(endsAt),
+              )}
+              {" · "}
+              {t("card.subscriptionDays").replace("{days}", String(days))}
+            </small>
+          )}
+        </span>
+      </dd>
+    </div>
+  );
+}
+
 /** Shared name treatment: never infer another person's tier from this owner. */
 export function SubscriptionIdentity({
   address,
@@ -155,12 +222,7 @@ export function SubscriptionIdentity({
   const tier = useSubscriptionTier(address);
   const { owner, avaia } = useContext(Context);
   const isSubject = address === owner || address === avaia;
-  const name =
-    tier === "exclusive"
-      ? "Exclusive"
-      : tier === "special"
-        ? "Special"
-        : undefined;
+  const name = tier === undefined ? undefined : TIER_NAMES[tier];
   return (
     <span
       key={address}

@@ -1,0 +1,286 @@
+/* © 2026 aiaiaiai · aiaiaiai.org */
+/* SPDX-License-Identifier: MPL-2.0 */
+
+.dock-shelf {
+  padding: 0 0.6rem 0.6rem;
+}
+
+.dock-shelf__open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 0.2rem;
+  border: 0;
+  border-radius: 0.8rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dock-shelf__tiles {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.42rem;
+}
+
+/* The session in hand has more to say, so it gets more room to say it. */
+.dock-shelf__tiles--sessions {
+  grid-template-columns: minmax(0, 1.24fr);
+}
+
+.dock-shelf__note {
+  align-self: center;
+  margin: 0;
+  color: var(--map-ink-muted);
+  font-size: 0.74rem;
+}
+
+.dock-session,
+.dock-quick {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--dock-line);
+  border-bottom-color: var(--dock-line-low);
+  border-radius: 0.95rem;
+  color: var(--map-ink);
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.095),
+    rgb(255 255 255 / 0.025)
+  );
+  font: inherit;
+  cursor: pointer;
+}
+
+.dock-session {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-height: 2.95rem;
+  padding: 0.3rem 0.45rem;
+  text-align: left;
+}
+
+.dock-session > .dock-icon {
+  width: 1.62rem;
+  height: 1.62rem;
+}
+
+/* A service is known by its own colour; everything else stays glass. */
+.dock-session[data-service="telegram"] > .dock-icon,
+.dock-session[data-service="discord"] > .dock-icon {
+  padding: 0.24rem;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(180deg, #52b9f0, #2496d9);
+}
+
+.dock-session[data-service="discord"] > .dock-icon {
+  background: linear-gradient(180deg, #7c87f7, #5865f2);
+}
+
+.dock-session > span {
+  display: grid;
+  min-width: 0;
+}
+
+.dock-session strong,
+.dock-session small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-session strong {
+  font-size: 0.76rem;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.dock-session small {
+  color: var(--map-ink-muted);
+  font-size: 0.66rem;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.dock-session[data-connected="false"] {
+  border-style: dashed;
+}
+
+.dock-session[data-connected="false"] > .dock-icon {
+  opacity: 0.55;
+}
+
+.dock-session[data-current="true"] {
+  border: 1.25px solid #c9f3ff;
+  background:
+    radial-gradient(
+      ellipse 90% 120% at 50% 50%,
+      rgb(24 66 96 / 0.5) 40%,
+      rgb(34 140 200 / 0.42)
+    ),
+    rgb(20 40 62 / 0.5);
+  box-shadow:
+    0 0 0.95rem rgb(48 176 255 / 0.52),
+    inset 0 0 0.7rem rgb(60 180 255 / 0.32);
+}
+
+.dock-session__check {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.2rem;
+  display: grid;
+  place-items: center;
+  width: 1.02rem;
+  height: 1.02rem;
+  border-radius: 999px;
+  color: #fff;
+  background: #35c04a;
+  box-shadow: 0 0 0.5rem rgb(60 210 90 / 0.55);
+}
+
+.dock-session__check .dock-icon {
+  width: 0.76rem;
+  height: 0.76rem;
+  stroke-width: 3;
+}
+
+.dock-quick {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.24rem;
+  min-height: 3.35rem;
+  padding: 0.3rem 0.15rem;
+}
+
+.dock-quick .dock-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.dock-quick > span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.7rem;
+  font-weight: 540;
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Gold: ready, and worth pressing now. */
+.dock-quick[data-lit="true"] {
+  border: 1.25px solid rgb(255 200 116 / 0.95);
+  background:
+    radial-gradient(
+      ellipse 74% 44% at 50% -6%,
+      rgb(255 176 74 / 0.62),
+      transparent 80%
+    ),
+    radial-gradient(
+      ellipse 74% 40% at 50% 108%,
+      rgb(255 170 66 / 0.5),
+      transparent 80%
+    ),
+    rgb(110 82 56 / 0.4);
+  box-shadow:
+    0 0 1rem rgb(255 158 56 / 0.4),
+    inset 0 0 0.7rem rgb(255 170 74 / 0.26);
+}
+
+.dock-quick[data-lit="true"] .dock-icon {
+  color: var(--dock-gold);
+  filter: drop-shadow(0 0 4px rgb(255 160 50 / 0.85));
+}
+
+@media (hover: hover) {
+  .dock-session:not([data-current="true"]):hover,
+  .dock-quick:not([data-lit="true"]):hover {
+    border-color: rgb(255 232 198 / 0.5);
+    background-color: rgb(255 255 255 / 0.05);
+  }
+}
+
+@container dock (min-width: 26rem) {
+  .dock-shelf {
+    padding: 0 0.72rem 0.72rem;
+  }
+
+  .dock-shelf__tiles {
+    gap: 0.55rem;
+  }
+
+  /* Each session is as wide as what it has to say; the rest is shared. */
+  .dock-shelf__tiles--sessions {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, auto);
+  }
+
+  .dock-session {
+    gap: 0.6rem;
+    min-height: 3.35rem;
+    padding: 0.35rem 0.65rem;
+  }
+
+  .dock-session > .dock-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .dock-session strong {
+    font-size: 0.86rem;
+  }
+
+  .dock-session small {
+    font-size: 0.74rem;
+  }
+
+  .dock-session__check {
+    top: 0.3rem;
+    right: 0.3rem;
+  }
+
+  .dock-quick {
+    min-height: 3.9rem;
+  }
+
+  .dock-quick > span {
+    font-size: 0.8rem;
+  }
+}
+
+/* On a phone a word beside an icon loses its end; under it, it does not. */
+@container dock (max-width: 25.99rem) {
+  .dock-session {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.16rem;
+    min-height: 4.05rem;
+    padding: 0.35rem 0.2rem;
+    text-align: center;
+  }
+
+  .dock-shelf__tiles--sessions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dock-session > span {
+    justify-items: center;
+    max-width: 100%;
+  }
+
+  .dock-session :is(strong, small) {
+    max-width: 100%;
+  }
+}

@@ -28,14 +28,11 @@ export interface AppShellProps extends Omit<
   readonly safeArea: ShellSafeArea;
   /** The persistent spatial surface every overlay floats above. */
   readonly world: ReactNode;
-  readonly header: ReactNode;
   /** The bottom-anchored contextual surface. It grows upward, never downward. */
   readonly dock: ReactNode;
-  /** Where the Dock is: anchored in the bottom-left corner, under the Dock. */
-  readonly path?: ReactNode;
+  /** The navigation, attached to the bottom edge, with the Dock above it. */
+  readonly nav?: ReactNode;
   readonly toasts?: ReactNode;
-  /** Low-frequency system status. Compact by contract, never a toast. */
-  readonly statusRail?: ReactNode;
   /** Transient menus, popovers and announcements above every other layer. */
   readonly overlay?: ReactNode;
   /**
@@ -46,19 +43,17 @@ export interface AppShellProps extends Omit<
 }
 
 /**
- * The viewport root. Header, toast stack and Dock are independent overlay
- * layers anchored to the viewport; the world persists behind all of them at
+ * The viewport root. The toast stack and the Dock are independent overlay
+ * layers anchored to the viewport; the world persists behind both of them at
  * every supported size.
  */
 export function AppShell({
   presentation,
   safeArea,
   world,
-  header,
   dock,
-  path,
+  nav,
   toasts,
-  statusRail,
   overlay,
   frame,
   className,
@@ -113,16 +108,10 @@ export function AppShell({
       {...rest}
     >
       <div className="app-shell__world">{world}</div>
-      <div className="app-shell__header">{header}</div>
       <ToastViewport>{toasts}</ToastViewport>
       <div className="app-shell__bottom" ref={bottomRef}>
-        {path === undefined ? null : (
-          <div className="app-shell__path">{path}</div>
-        )}
+        {nav === undefined ? null : <div className="app-shell__nav">{nav}</div>}
         <div className="app-shell__dock">{dock}</div>
-        {statusRail === undefined ? null : (
-          <div className="app-shell__status">{statusRail}</div>
-        )}
       </div>
       {overlay === undefined ? null : (
         <div className="app-shell__overlay">{overlay}</div>

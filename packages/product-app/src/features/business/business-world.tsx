@@ -7,6 +7,7 @@ import { AppShell } from "../../shell/app-shell";
 import { useLocalization } from "../../shell/localization";
 import { useShellPresentation } from "../../shell/shell-presentation";
 import { BusinessDock, type BusinessDockProps } from "./business-dock";
+import "../dock/dock-glass.css";
 
 function BusinessMap({ renderer }: { renderer: MapRenderer }) {
   const container = useRef<HTMLDivElement>(null);
@@ -48,10 +49,10 @@ export function BusinessWorld({
   const presentation = useShellPresentation();
   return (
     <AppShell
+      className="business-world"
       presentation={presentation}
       safeArea={{ top: 0, right: 0, bottom: 0, left: 0 }}
       world={<BusinessMap renderer={renderer} />}
-      header={null}
       dock={content ?? <BusinessDock {...dock} />}
     />
   );

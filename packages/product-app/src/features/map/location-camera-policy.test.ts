@@ -191,7 +191,7 @@ describe("taking the wheel", () => {
 });
 
 describe("responsive camera padding", () => {
-  it("clears header, Dock and safe-area chrome", () => {
+  it("clears the Dock and safe-area chrome", () => {
     const padding = locationCameraPadding({
       ...VOLUMETRIC,
       safeArea: { top: 44, right: 0, bottom: 34, left: 0 },
@@ -202,7 +202,7 @@ describe("responsive camera padding", () => {
     expect(padding.left).toBeGreaterThan(0);
   });
 
-  it("reserves more room where the chrome is larger", () => {
+  it("clears the Dock below a phone's world and left of a desk's", () => {
     const compact = locationCameraPadding({
       ...VOLUMETRIC,
       presentation: "compact",
@@ -214,7 +214,33 @@ describe("responsive camera padding", () => {
       safeArea: SAFE_AREA,
     });
 
-    expect(wide.bottom).toBeGreaterThan(compact.bottom);
+    expect(compact.bottom).toBeGreaterThan(wide.bottom);
+    expect(wide.left).toBeGreaterThan(compact.left);
+  });
+
+  it("takes the Dock as it is laid out over the resting guess", () => {
+    const folded = locationCameraPadding({
+      ...VOLUMETRIC,
+      presentation: "compact",
+      safeArea: { top: 0, right: 0, bottom: 34, left: 0 },
+      chrome: { bottom: 96, left: 0 },
+    });
+
+    // A measured edge already stands clear of the safe area, so the inset is
+    // not counted twice, and an edge nothing covers keeps its gutter.
+    expect(folded.bottom).toBe(96);
+    expect(folded.left).toBe(folded.right);
+  });
+
+  it("never gives up the safe area to a Dock that is not there", () => {
+    const bare = locationCameraPadding({
+      ...VOLUMETRIC,
+      presentation: "wide",
+      safeArea: { top: 0, right: 0, bottom: 34, left: 0 },
+      chrome: { bottom: 0, left: 0 },
+    });
+
+    expect(bare.bottom).toBeGreaterThan(34);
   });
 });
 

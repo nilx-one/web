@@ -116,6 +116,7 @@ export function useAvaiaLife({
       writeStored(key, answer.state);
       setSignal({
         intent: answer.intent,
+        hunger: answer.hunger,
         energy: answer.energy,
         home: answer.home,
       });

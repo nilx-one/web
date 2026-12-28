@@ -1,0 +1,158 @@
+/* © 2026 aiaiaiai · aiaiaiai.org */
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* Where the sheet is held. A finger moves the frame; the block inside keeps
+   its own transform for its weight. */
+.dock-frame {
+  --dock-drag: 0px;
+  display: flex;
+  width: min(var(--shell-dock-width), 100%);
+  min-height: 0;
+  translate: 0 var(--dock-drag);
+  transition: translate 420ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.dock-frame[data-dragging] {
+  transition: none;
+}
+
+.dock-frame:empty {
+  display: none;
+}
+
+.dock-sheet {
+  --dock-pad: 0.62rem;
+  container: dock / inline-size;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 100%;
+  min-height: 0;
+  border-radius: 1.9rem;
+}
+
+.dock-sheet__grip {
+  flex: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.dock-frame[data-dragging] .dock-sheet__grip {
+  cursor: grabbing;
+}
+
+/* The line is thin, what a finger can hit is not. */
+.dock-sheet__handle {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 1.05rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: inherit;
+}
+
+.dock-sheet__handle::before {
+  position: absolute;
+  top: 0.44rem;
+  left: 50%;
+  width: 2.1rem;
+  height: 0.27rem;
+  content: "";
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.42);
+  transform: translateX(-50%);
+  transition:
+    background-color 160ms ease,
+    width 160ms ease;
+}
+
+.dock-sheet__handle:hover::before,
+.dock-sheet__handle:focus-visible::before {
+  width: 2.8rem;
+  background: rgb(255 255 255 / 0.7);
+}
+
+.authenticated-map-home .app-shell__bottom .dock-sheet__handle:focus-visible {
+  outline: 0;
+}
+
+/* The Dock's own header folds up for a screen that brings its own, on the
+   same clock and curve the screens travel on. */
+.dock-sheet__header {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 420ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 240ms ease;
+}
+
+.dock-sheet__header > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dock-sheet[data-root="true"] .dock-sheet__header {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* What the sheet carries is the sheet's own: no second pane of glass. */
+.authenticated-map-home.authenticated-map-home .dock-sheet > .bond-dock {
+  --dock-pad-inline: 0.95rem;
+  flex: 0 1 auto;
+  width: 100%;
+  max-height: none;
+  padding: 0.35rem var(--dock-pad-inline) 0.95rem;
+  border: 0;
+  border-radius: 0 0 1.9rem 1.9rem;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.authenticated-map-home.authenticated-map-home
+  .dock-sheet
+  > .bond-dock[data-screen="home"] {
+  overflow: hidden;
+  padding: 0;
+}
+
+.dock-sheet > .bond-dock[data-screen="home"] .bond-dock__scroll {
+  padding: 0.2rem var(--dock-pad) var(--dock-pad);
+  scrollbar-width: none;
+}
+
+.dock-sheet
+  > .bond-dock[data-screen="home"]
+  .bond-dock__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* On a phone the Dock leaves the world above it, unless pulled all the way
+   up; a screen opened from it takes the room it needs. */
+.authenticated-map-home[data-presentation="compact"]
+  .dock-sheet[data-root="true"][data-grown="false"] {
+  max-height: calc(80dvh - 4.6rem - var(--safe-bottom, 0px));
+}
+
+.dock-home {
+  display: grid;
+  gap: 0.5rem;
+}
+
+@container dock (min-width: 26rem) {
+  .dock-home {
+    gap: 0.62rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-frame,
+  .dock-sheet__header {
+    transition: none;
+  }
+}

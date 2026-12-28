@@ -4,7 +4,6 @@
 /* While a scene plays the chrome steps aside, the way a game's interface
    gives the screen to a cutscene. The world keeps rendering underneath: it is
    what the camera is filming. */
-.app-shell[data-cutscene="true"] .app-shell__header,
 .app-shell[data-cutscene="true"] .app-shell__toasts,
 .app-shell[data-cutscene="true"] .app-shell__bottom,
 .app-shell[data-cutscene="true"]
@@ -540,7 +539,6 @@
     display: none;
   }
 
-  .app-shell[data-cutscene="true"] .app-shell__header,
   .app-shell[data-cutscene="true"] .app-shell__toasts,
   .app-shell[data-cutscene="true"] .app-shell__bottom,
   .app-shell[data-cutscene="true"]
@@ -550,8 +548,8 @@
   }
 }
 
-/* What was paid, once it has left the scene: stacked in the corner the Dock
-   stands in, above it, over the letterbox while a scene still plays. */
+/* What was paid, once it has left the scene: stacked above the Dock, over the
+   letterbox while a scene still plays. */
 .guide-reward-toasts {
   --guide-xp-bond: #5fe3ee;
   --guide-xp-bond-deep: #00bfd4;
@@ -575,6 +573,15 @@
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+}
+
+/* Where the Dock stands to one side, what was paid stands beside its foot. */
+.app-shell[data-presentation="wide"] .guide-reward-toasts {
+  bottom: var(--shell-bottom, 1rem);
+  left: calc(
+    var(--shell-inset, 1rem) + var(--safe-left, 0px) +
+      var(--shell-dock-width, 30rem) + var(--shell-gap, 0.75rem)
+  );
 }
 
 .guide-toast {

@@ -7,17 +7,15 @@ import { describe, expect, it } from "vitest";
 
 import { AppShell } from "./app-shell";
 
-function renderShell(extra: { readonly path?: ReactNode } = {}) {
+function renderShell(extra: { readonly nav?: ReactNode } = {}) {
   return render(
     <AppShell
       {...extra}
       presentation="wide"
       safeArea={{ top: 44, right: 8, bottom: 34, left: 8 }}
       world={<div data-testid="world" />}
-      header={<header data-testid="header" />}
       toasts={<div data-testid="toasts" />}
       dock={<section data-testid="dock" />}
-      statusRail={<span data-testid="status" />}
       overlay={<span data-testid="overlay" />}
     />,
   );
@@ -31,12 +29,11 @@ function layerOrder(container: HTMLElement): string[] {
 }
 
 describe("AppShell", () => {
-  it("stacks the world, the header, the toast stack and the Dock as separate layers", () => {
+  it("stacks the world, the toast stack and the Dock as separate layers", () => {
     const { container } = renderShell();
 
     expect(layerOrder(container)).toEqual([
       "app-shell__world",
-      "app-shell__header",
       "app-shell__toasts",
       "app-shell__bottom",
       "app-shell__overlay",
@@ -54,25 +51,25 @@ describe("AppShell", () => {
     expect(toasts?.contains(getByTestId("dock"))).toBe(false);
   });
 
-  it("puts the Dock last in the bottom layer so growth moves its upper edge", () => {
-    const { container } = renderShell();
-    const bottom = container.querySelector(".app-shell__bottom");
-    const children = [...(bottom?.children ?? [])].map(
-      (child) => child.className,
-    );
-
-    // The bottom layer is reversed in flow: the Dock is the first child and
-    // stays visually attached to the bottom while the status rail rides above.
-    expect(children).toEqual(["app-shell__dock", "app-shell__status"]);
-  });
-
-  it("anchors the path under the Dock, in the bottom-left corner", () => {
-    const { container } = renderShell({ path: <nav data-testid="path" /> });
+  it("attaches the navigation to the bottom edge with the Dock above it", () => {
+    const { container } = renderShell({ nav: <nav data-testid="nav" /> });
     const bottom = container.querySelector(".app-shell__bottom");
 
+    // The bottom layer is reversed in flow: its first child stays on the
+    // bottom edge, and the Dock's growth moves only its own upper edge.
     expect(
       [...(bottom?.children ?? [])].map((child) => child.className),
-    ).toEqual(["app-shell__path", "app-shell__dock", "app-shell__status"]);
+    ).toEqual(["app-shell__nav", "app-shell__dock"]);
+  });
+
+  it("lets a page without a navigation keep the Dock alone on that edge", () => {
+    const { container } = renderShell();
+
+    expect(
+      [...(container.querySelector(".app-shell__bottom")?.children ?? [])].map(
+        (child) => child.className,
+      ),
+    ).toEqual(["app-shell__dock"]);
   });
 
   it("publishes the host safe area to every layer", () => {

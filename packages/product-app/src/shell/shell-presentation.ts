@@ -10,9 +10,9 @@ import { useEffect, useState } from "react";
  */
 export type ShellPresentation = "compact" | "regular" | "wide";
 
-/** Explicit URL-like route labels only earn their room on a wide viewport. */
+/** From here on the Dock stands beside the world, not over its lower part. */
 const WIDE_MIN_WIDTH = 1024;
-/** Below this a gear plus a host label crowds the header on a narrow phone. */
+/** Below this the Dock takes the whole width; above it, only its own. */
 const REGULAR_MIN_WIDTH = 600;
 
 export function shellPresentationForWidth(width: number): ShellPresentation {

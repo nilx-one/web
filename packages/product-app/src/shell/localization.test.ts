@@ -88,7 +88,7 @@ describe("frontend localization", () => {
 
   it("translates settings, sign-out, and host chrome without renaming Bond or Core", () => {
     expect(translate("uk-UA", "header.signOut")).toBe("Вийти");
-    expect(translate("uk-UA", "settings.application")).toBe("Застосунок");
+    expect(translate("uk-UA", "header.settings")).toBe("Налаштування");
     expect(translate("uk-UA", "settings.appearance.lightDetail")).toBe(
       "Залишити мапу світлою",
     );
@@ -97,7 +97,7 @@ describe("frontend localization", () => {
     expect(translate("uk-UA", "settings.presentation")).toContain("BondChain");
     expect(translate("uk-UA", "settings.presentation")).toContain("Core");
     expect(translate("uk-UA", "runtime.ready")).toBe("Спільний Core готовий");
-    expect(translate("uk-UA", "runtime.contract")).toBe("контракт {version}");
+    expect(translate("uk-UA", "about.contract")).toBe("Контракт");
     expect(translate("uk-UA", "host.browser")).toBe("хост браузера");
     expect(translate("en", "header.signOut")).toBe("Sign out");
 

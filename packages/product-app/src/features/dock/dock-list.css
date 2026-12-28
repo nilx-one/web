@@ -1,0 +1,167 @@
+/* © 2026 aiaiaiai · aiaiaiai.org */
+/* SPDX-License-Identifier: MPL-2.0 */
+
+.dock-list {
+  margin: 0;
+  padding: 0.15rem 0;
+  list-style: none;
+}
+
+.dock-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.45rem 0.85rem 0.45rem 0.9rem;
+  border: 0;
+  color: var(--map-ink);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+button.dock-row,
+a.dock-row {
+  cursor: pointer;
+}
+
+button.dock-row:disabled {
+  opacity: 0.46;
+  cursor: not-allowed;
+}
+
+/* The hairline starts where the words do, not where the icon does. */
+.dock-list > li + li .dock-row::before,
+.dock-list > li.dock-row + li.dock-row::before {
+  position: absolute;
+  top: 0;
+  right: 0.85rem;
+  left: 3.05rem;
+  height: 1px;
+  content: "";
+  background: var(--dock-line-low);
+}
+
+.dock-row > .dock-icon:first-child {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.dock-row > .dock-icon:last-child:not(:first-child) {
+  width: 1.05rem;
+  height: 1.05rem;
+  opacity: 0.72;
+}
+
+.dock-row__text {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 0.08rem;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 520;
+  line-height: 1.3;
+}
+
+.dock-row__text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-row__text small {
+  color: var(--map-ink-muted);
+  font-size: 0.75rem;
+  font-weight: 450;
+  line-height: 1.35;
+}
+
+/* What it is set to gives way before what it is called: a label that lost a
+   tenth of a pixel would lose its last letters too. */
+.dock-row__text:has(~ .dock-row__value) {
+  flex-shrink: 0;
+  max-width: 72%;
+}
+
+.dock-row__value {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 55%;
+  overflow: hidden;
+  color: var(--map-ink-muted);
+  font-size: 0.82rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-row__value:has(> .dock-service) {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.3rem;
+}
+
+/* A service, shown by its own mark. */
+.dock-service {
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 999px;
+  color: #fff;
+  background: rgb(255 255 255 / 0.18);
+}
+
+.dock-service .dock-icon {
+  width: 1.02rem;
+  height: 1.02rem;
+}
+
+.dock-service[data-service="telegram"] {
+  background: linear-gradient(180deg, #52b9f0, #2496d9);
+}
+
+.dock-service[data-service="discord"] {
+  background: linear-gradient(180deg, #7c87f7, #5865f2);
+}
+
+/* The person's own row, larger, over the list. */
+.dock-list--profile .dock-row {
+  min-height: 4.1rem;
+}
+
+.dock-list--profile .bond-emblem {
+  flex: none;
+  width: 2.7rem;
+}
+
+.dock-list--profile .dock-row__text {
+  font-size: 1.08rem;
+  font-weight: 660;
+}
+
+@media (hover: hover) {
+  button.dock-row:not(:disabled):hover,
+  a.dock-row:hover {
+    background: rgb(255 255 255 / 0.055);
+  }
+}
+
+.dock-list > li:first-child > .dock-row {
+  border-radius: 1rem 1rem 0 0;
+}
+
+.dock-list > li:last-child > .dock-row {
+  border-radius: 0 0 1rem 1rem;
+}
+
+.dock-list > li:only-child > .dock-row {
+  border-radius: 1rem;
+}
+
+.authenticated-map-home .app-shell__bottom .dock-row:focus-visible {
+  outline-offset: -3px;
+}

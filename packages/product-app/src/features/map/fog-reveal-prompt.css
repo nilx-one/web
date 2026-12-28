@@ -1,17 +1,16 @@
 /* © 2026 aiaiaiai · aiaiaiai.org */
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* The fog question floats over the world above the Dock's measured height,
-   beside the location control rather than over it. */
+/* The fog question floats over the world, clear of the Dock and one line
+   above the world's own controls. */
 .fog-reveal {
   position: absolute;
   left: calc(var(--shell-inset) + var(--safe-left, 0px));
-  right: calc(
-    var(--shell-inset) + var(--safe-right, 0px) + 44px + var(--shell-gap)
-  );
+  right: calc(var(--shell-inset) + var(--safe-right, 0px));
   bottom: calc(
     var(--shell-inset) + var(--safe-bottom, 0px) +
-      var(--shell-bottom-height, 0px) + var(--shell-gap)
+      var(--shell-dock-clearance, var(--shell-bottom-height, 0px)) + 56px +
+      var(--shell-gap)
   );
   display: grid;
   gap: var(--shell-gap);
@@ -22,6 +21,12 @@
 
 .fog-reveal > * {
   pointer-events: auto;
+}
+
+/* A desk keeps the Dock in the left corner, so the question moves right. */
+.app-shell[data-presentation="wide"] .fog-reveal {
+  left: auto;
+  justify-items: end;
 }
 
 .fog-reveal__prompt {

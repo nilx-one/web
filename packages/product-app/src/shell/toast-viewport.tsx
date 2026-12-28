@@ -57,8 +57,8 @@ export interface ToastViewportProps {
 }
 
 /**
- * The top-right stack below the header. It never repositions the Dock and the
- * Dock never contains it.
+ * The stack under the top edge. It never repositions the Dock and the Dock
+ * never contains it.
  */
 export function ToastViewport({ children }: ToastViewportProps) {
   const attach = useContext(ToastViewportContext)?.attach;

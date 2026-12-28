@@ -190,7 +190,7 @@ The second half is curiosity, and it runs in two steps.
 What an Avaia learns about a landmark is exactly what the archive declares for
 that feature: its name, its kind, and every other attribute the tile carries,
 verbatim. Nothing is generated, looked up elsewhere, or invented. The studied
-entries appear on the Avaia's own screen in the Dock ("Landmarks studied").
+entries appear under **World** in the Dock ("Landmarks studied").
 
 What it describes on the way is kept too. A landmark it steps aside for and
 names (`landmark.glanced`) goes into the notebook as seen: which landmark,
@@ -302,7 +302,7 @@ kept for its Avaia's address, in local storage under
 never training signal. It is transport-eligible, not synced state (see
 [State placement](state-placement.md)). It asserts nothing about presence,
 attendance or any Bond: it is about where a body this device draws liked to
-stand. The Dock lists the favourites on the Avaia's own screen ("Favourite
+stand. The Dock lists the favourites under **World** ("Favourite
 places"), loved ones first, read at the time the world opens or the last
 visit ended; a favourite left alone fades out of the list when its time
 comes, while the page is open too.

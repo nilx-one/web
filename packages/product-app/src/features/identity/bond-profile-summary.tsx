@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 
 import { useLocalization, type Translate } from "../../shell/localization";
 import type { LevelStanding } from "../progression/progression";
-import { SubscriptionIdentity } from "../subscription/subscription-status";
+import { DockHero } from "../dock/dock-emblem";
+import { SubscriptionTerm } from "../subscription/subscription-status";
 
 /** A standing as every Bond screen words it: level, experience, next level. */
 export function levelSummary(t: Translate, standing: LevelStanding): string {
@@ -57,24 +58,28 @@ export function BondProfileSummary({
   const { t } = useLocalization();
   return (
     <div className="bond-profile bond-profile--summary">
-      <SubscriptionIdentity address={pubDress} badge />
-      {publicUrl === undefined ? null : (
-        // The public page is the same world under another address, and its
-        // way back returns here, so it opens in place rather than beside.
-        <a
-          className="bond-dock__public-url"
-          href={publicHref ?? publicUrl}
-          rel="noopener"
-        >
-          {publicUrl.replace(/^https:\/\//, "").replace(/\/?$/, "/")}
-          <span aria-hidden="true"> ↗</span>
-        </a>
-      )}
+      <DockHero seat="bond">
+        {publicUrl === undefined ? (
+          <strong>{pubDress}</strong>
+        ) : (
+          // The public page is the same world under another address, and its
+          // way back returns here, so it opens in place rather than beside.
+          <a
+            className="bond-dock__public-url"
+            href={publicHref ?? publicUrl}
+            rel="noopener"
+          >
+            {publicUrl.replace(/^https:\/\//, "").replace(/\/?$/, "/")}
+            <span aria-hidden="true"> ↗</span>
+          </a>
+        )}
+      </DockHero>
       <dl className="bond-profile__rows">
         <div>
           <dt>Bond</dt>
           <dd>{bond}</dd>
         </div>
+        <SubscriptionTerm address={pubDress} />
         {avaia === undefined ? null : (
           <div>
             <dt>Avaia</dt>

@@ -177,6 +177,19 @@ export interface LevelStanding {
   readonly nextLevelXp: number;
 }
 
+/** From this level to the next, 0 to 1, on that seat's own curve. */
+export function levelFill(
+  standing: LevelStanding,
+  seat: "bond" | "avaia",
+): number {
+  const currentLevelXp =
+    seat === "avaia"
+      ? avaiaExperienceForLevel(standing.level)
+      : bondExperienceForLevel(standing.level);
+  const levelSpan = standing.nextLevelXp - currentLevelXp;
+  return levelSpan > 0 ? (standing.xp - currentLevelXp) / levelSpan : 0;
+}
+
 export interface ProgressionStanding {
   readonly bond: LevelStanding;
   readonly avaia: LevelStanding;
@@ -583,11 +596,14 @@ const publicationFlights = new Map<
  * total. A refusal leaves the local record as it was, so the next attempt
  * can offer the same awards again. Overlapping calls for one Bond collapse
  * into one flight.
+ *
+ * Answers whether the service took the last offer; a call that joined a
+ * flight already on its way answers nothing, because that flight does.
  */
 export async function publishProgression(
   owner: string,
   port: PubInfoAccessPort,
-): Promise<void> {
+): Promise<boolean | undefined> {
   const flight = publicationFlights.get(owner) ?? {
     running: false,
     again: false,
@@ -595,23 +611,25 @@ export async function publishProgression(
   publicationFlights.set(owner, flight);
   if (flight.running) {
     flight.again = true;
-    return;
+    return undefined;
   }
   flight.running = true;
+  let taken: boolean;
   try {
     do {
       flight.again = false;
-      await flushProgression(owner, port);
+      taken = await flushProgression(owner, port);
     } while (flight.again);
   } finally {
     flight.running = false;
   }
+  return taken;
 }
 
 async function flushProgression(
   owner: string,
   port: PubInfoAccessPort,
-): Promise<void> {
+): Promise<boolean> {
   const current = progressionSnapshot(owner);
   const payload = experienceToPublish(current);
   const acknowledged = payload.events.map((event) => event.id);
@@ -622,11 +640,12 @@ async function flushProgression(
       ? await port.publishExperience(payload)
       : await port.readPubInfo();
   } catch {
-    return;
+    return false;
   }
-  if (result.kind !== "published") return;
+  if (result.kind !== "published") return false;
   const experience = result.experience;
   updateProgression(owner, (latest) =>
     notePublishedExperience(latest, experience, sending ? acknowledged : []),
   );
+  return true;
 }

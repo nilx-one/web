@@ -13,15 +13,19 @@ import { AppShell } from "../../shell/app-shell";
 import { DockWindow } from "../../shell/dock-window";
 import { useLocalization } from "../../shell/localization";
 import { useShellPresentation } from "../../shell/shell-presentation";
+import { DockBar, DockHero } from "../dock/dock-emblem";
+import { DockIcon } from "../dock/dock-icon";
 import {
   BondProfileSummary,
   levelSummary,
 } from "../identity/bond-profile-summary";
 import {
+  levelFill,
   standingForPublishedExperience,
   type ProgressionStanding,
 } from "../progression/progression";
 import { SubscriptionIdentity } from "../subscription/subscription-status";
+import "../dock/dock-glass.css";
 import "../map/authenticated-map-home-view.css";
 import "../map/authenticated-map-settings.css";
 import "./public-bond-world.css";
@@ -143,12 +147,11 @@ function AvaiaScreen({
   if (avaia === undefined) return null;
   return (
     <div className="bond-profile bond-profile--summary">
-      <SubscriptionIdentity address={avaia.pubDress} badge />
+      <DockHero seat="avaia">
+        <span>{levelSummary(t, standing.avaia)}</span>
+        <DockBar fill={levelFill(standing.avaia, "avaia")} />
+      </DockHero>
       <dl className="bond-profile__rows">
-        <div>
-          <dt>Avaia</dt>
-          <dd>{levelSummary(t, standing.avaia)}</dd>
-        </div>
         <div>
           <dt>Bond</dt>
           <dd>{bond.pubDress}</dd>
@@ -209,7 +212,6 @@ export function PublicBondWorld({
           screen={screen}
         />
       }
-      header={null}
       dock={
         <section className="bond-dock" data-screen={screen} aria-label={title}>
           <DockWindow screen={screen} depth={screen === "bond" ? 1 : 2}>
@@ -221,7 +223,7 @@ export function PublicBondWorld({
                   aria-label={t("settings.back")}
                   onClick={onBack}
                 >
-                  <span aria-hidden="true">←</span>
+                  <DockIcon name="back" />
                 </button>
                 <div>
                   <span className="interface-settings__eyebrow">

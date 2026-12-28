@@ -35,7 +35,7 @@ destination, named by the BusinessPoint's localized display name ("150 m to
 50 and 200 m, and whole metres within 50 m. It stays legible on short routes
 without showing raw frame-to-frame fractional noise.
 
-While expanded the Dock and status rail stand down. The bottom of the screen
+While expanded the Dock and its navigation stand down. The bottom of the screen
 is the activity row (distance and **↗ xPing**), with the steering right above
 it; the location and camera controls return when collapsed or finished.
 
@@ -43,7 +43,7 @@ it; the location and camera controls return when collapsed or finished.
 flying (including the homeward leg). **↗ xPing** on the activity row, or
 tapping the drone, expands it again from its current position. **Cancel**
 asks "Cancel the flight?" with Yes/No; No (or Escape) dismisses that dialog
-without stopping the flight. The action row sits below the header and
+without stopping the flight. The action row sits in the top corner and
 toasts below the action row. A collapsed flight never restores a stale
 camera upon finishing, and expanding captures the latest world camera as
 its new restoration target.
@@ -186,9 +186,9 @@ retains the camera already in use. The activity row tells the way back as the di
 
 xPing's engine is Core's rules (`docs/xping-engine.md` in core), stored by the
 identity service at its own clock (`/api/v1/identity/xping/engine`). The
-Avaia's Dock window has an **xPing** section: the engine's energy and smoke,
-when it is full again or, broken, when it mends itself, and a repair priced by
-Core (50 Seed ₴€£ for an empty or broken engine, 25 for half).
+Dock has an **xPing** screen, behind its quick action: the engine's energy and
+smoke, when it is full again or, broken, when it mends itself, and a repair
+priced by Core (50 Seed ₴€£ for an empty or broken engine, 25 for half).
 
 A repair runs inside the owner's inventory queue (`features/xping`): read the
 engine and the service's clock, let Core's `xping_repair` price it against the

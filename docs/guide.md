@@ -21,7 +21,7 @@ real Bond or someone's Avaia.
 A scene is played on the world itself, the way a game plays a cutscene in its
 own engine:
 
-- the chrome steps aside — header, Dock, toasts and world controls fade out —
+- the chrome steps aside — Dock, navigation, toasts and world controls fade out —
   and the frame narrows to letterbox;
 - she walks up to the Bond's body in the same renderer that draws it, and
   she is never its twin: Adam and Kai meet her as Eva, Eva meets her as
@@ -101,17 +101,18 @@ xSasha   Almost forgot — here, 0x0sky.
 at a time, the Bond's first and then its Avaia's: 20 Bond experience and
 level 1 for the Avaia, and, where this deployment can download an on-device
 model, that the next step waits in Settings. A Bond's gain is **cyan** — the
-colour of its frame in the Dock and of its `pub_dress` in the header — and an
-Avaia's **violet** (`--guide-xp-bond`, `--guide-xp-avaia`), each number counts
-up from nothing, and each subject's first entry goes off in a burst of
-confetti in its own colour. A person who asked for reduced motion finds her
-already facing them and reads the numbers whole, without the burst.
+colour of its ring and its level on the Dock — and an Avaia's **violet**
+(`--guide-xp-bond`, `--guide-xp-avaia`), each number counts up from nothing,
+and each subject's first entry goes off in a burst of confetti in its own
+colour. A person who asked for reduced motion finds her already facing them
+and reads the numbers whole, without the burst.
 
 Once the numbers have counted up, the entries leave the scene: they fly, on
 the curve the Dock moves its screens with, to the corner the Dock stands in,
-stacked just above it. There the top one stays 3 s, the next 3.5 s and the
-bottom one 4 s before each fades — whether the scene is still playing or not.
-A scene moved on sooner sends them on their way from where they were.
+stacked just above it, or beside its foot on a wide view. There the top one
+stays 3 s, the next 3.5 s and the bottom one 4 s before each fades — whether the
+scene is still playing or not. A scene moved on sooner sends them on their way
+from where they were.
 
 This is the Avaia configured dialog, said by her. "Here" is how she says it,
 not what pays it: the save configured the Avaia and the achievement was

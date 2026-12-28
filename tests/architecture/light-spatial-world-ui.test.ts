@@ -13,6 +13,14 @@ const css = readFileSync(
   "utf8",
 );
 
+const glassCss = readFileSync(
+  resolve(
+    process.cwd(),
+    "packages/product-app/src/features/dock/dock-glass.css",
+  ),
+  "utf8",
+);
+
 const mapVisualLanguage = readFileSync(
   resolve(process.cwd(), "docs/map-visual-language.md"),
   "utf8",
@@ -22,7 +30,6 @@ describe("authenticated light spatial world", () => {
   it("keeps the near-white world and cyan focus as presentation tokens", () => {
     expect(css).toContain("--map-substrate: #f7f9fa");
     expect(css).toContain("--map-accent-spatial: #37d7e5");
-    expect(css).toContain("--header-accent: var(--map-accent-spatial-strong)");
     expect(css).not.toContain("--map-accent-primary: #8a63ff");
     expect(css).not.toContain("--map-accent-counterpart: #ff735f");
   });
@@ -43,6 +50,31 @@ describe("authenticated light spatial world", () => {
     expect(css).toContain('.authenticated-map-home[data-theme="dark"]');
     expect(css).toContain("--map-substrate: #070c0e");
     expect(css).toContain("--map-accent-spatial: #37d7e5");
+  });
+
+  it("smokes the glass over the world, never the world under it", () => {
+    expect(glassCss).toContain(
+      ":is(.app-shell__bottom, .app-shell__toasts, .app-shell__overlay)",
+    );
+    expect(glassCss).not.toContain(".app-shell__world");
+    expect(glassCss).not.toContain(".authenticated-map-home__map");
+    expect(glassCss).not.toContain("--map-substrate");
+  });
+
+  it("gives the slab its own smoke in each appearance", () => {
+    const [light = "", dark = ""] = glassCss.split(
+      '.authenticated-map-home[data-theme="dark"]',
+    );
+    for (const token of [
+      "--dock-smoke-edge:",
+      "--dock-smoke-mid:",
+      "--dock-smoke-deep:",
+      "--map-glass:",
+      "--map-glass-strong:",
+    ]) {
+      expect(light).toContain(token);
+      expect(dark).toContain(token);
+    }
   });
 
   it("documents the same world and the data-backed limits", () => {

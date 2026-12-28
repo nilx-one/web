@@ -143,7 +143,7 @@ describe("Avaia setup from the Bond dock", () => {
     await bondAtWheel();
     expect(
       screen.getByRole("button", { name: "Focus the world on 0x0sky" }),
-    ).toHaveTextContent("You");
+    ).toHaveTextContent("driving");
     expect(screen.queryByText("spectate")).toBeNull();
     expect(
       screen.getByRole("button", { name: "Set up x0skai" }),
@@ -219,7 +219,7 @@ describe("Avaia setup from the Bond dock", () => {
     // The Bond keeps the wheel; the Avaia can now be handed it.
     expect(
       await screen.findByRole("button", { name: "Hand the wheel to x0skai" }),
-    ).toHaveTextContent("AI");
+    ).toHaveTextContent("Avaia");
 
     // "Saved" passes on its own.
     expect(screen.getByText("Avaia saved")).toBeVisible();
@@ -377,7 +377,7 @@ describe("Avaia setup from the Bond dock", () => {
     // No profile can be confirmed on this host, so the world opens with the
     // Bond driving and offers the wheel to no Avaia it cannot read.
     expect(
-      await screen.findByRole("button", { name: "Edit 0x0sky" }),
+      await screen.findByRole("link", { name: "Edit 0x0sky" }),
     ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Take the wheel as 0x0sky" }),

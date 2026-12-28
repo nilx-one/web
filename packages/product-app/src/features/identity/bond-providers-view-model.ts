@@ -24,8 +24,6 @@ import {
 export interface ProviderRowViewState {
   readonly provider: BondProviderType;
   readonly label: string;
-  /** The mark the compact row shows in place of any account text. */
-  readonly glyph: string;
   readonly connected: boolean;
   readonly status: string;
   /** Where this account opens, and by which of the resolved routes. */
@@ -66,17 +64,6 @@ function providerLabel(provider: BondProviderType): string {
   }
 }
 
-function providerGlyph(provider: BondProviderType): string {
-  switch (provider) {
-    case "telegram":
-      return "TG";
-    case "discord":
-      return "DC";
-    case "github":
-      return "GH";
-  }
-}
-
 export function providerConnectHref(provider: BondProviderType): string {
   return `/auth?provider=${provider}&intent=connect`;
 }
@@ -100,7 +87,6 @@ export function createBondProvidersViewState(
     return {
       provider,
       label,
-      glyph: providerGlyph(provider),
       connected: account !== undefined,
       status: account === undefined ? "Not connected" : "Connected",
       openUrl: target?.url,

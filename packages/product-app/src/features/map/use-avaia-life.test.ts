@@ -85,6 +85,7 @@ describe("Avaia life on this device", () => {
     });
     expect(result.current).toEqual({
       intent: "explore",
+      hunger: 0,
       energy: 10_000,
       home: HOME,
     });

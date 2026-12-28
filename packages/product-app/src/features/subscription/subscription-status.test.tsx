@@ -8,9 +8,11 @@ import type {
   SubscriptionStatusPort,
   SubscriptionStatus,
 } from "@nilx-one/application";
+import { chooseLocale } from "../../shell/localization";
 import {
   SubscriptionStatusProvider,
   SubscriptionIdentity,
+  SubscriptionTerm,
 } from "./subscription-status";
 
 afterEach(() => vi.useRealTimers());
@@ -142,5 +144,70 @@ describe("one subscription status across surfaces", () => {
       </SubscriptionStatusProvider>,
     );
     expect(identity("0x0sky")).not.toHaveAttribute("data-tier");
+  });
+});
+
+describe("the subscription's row among a Bond's facts", () => {
+  const DAY = 86_400_000;
+  const term = (
+    expiresAt: number | undefined,
+    status: SubscriptionStatus = active(),
+  ) => {
+    const source: SubscriptionStatusPort = {
+      read: async () =>
+        expiresAt === undefined
+          ? null
+          : {
+              bond_pub_dress: "0x0sky",
+              checked_at_ms: String(Date.now()),
+              refresh_after_ms: String(Date.now() + 60_000),
+              entitlement: {
+                tier: "exclusive",
+                starts_at_ms: "0",
+                expires_at_ms: String(expiresAt),
+              },
+            },
+      subscribe: () => () => undefined,
+    };
+    const core = {
+      subscriptionStatus: async () => status,
+    } as unknown as CoreRuntimePort;
+    return (
+      <SubscriptionStatusProvider owner="0x0sky" core={core} source={source}>
+        <dl>
+          <SubscriptionTerm address="0x0sky" />
+        </dl>
+      </SubscriptionStatusProvider>
+    );
+  };
+
+  it("names the tier, the day the record ends and how many are left", async () => {
+    chooseLocale("en");
+    const end = Date.now() + 9 * DAY - 60_000;
+    render(term(end));
+    const value = await screen.findByRole("definition");
+    expect(value).toHaveTextContent("Exclusive");
+    expect(value).toHaveTextContent(
+      `Until ${new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(end)}`,
+    );
+    expect(value).toHaveTextContent("9 d. left");
+  });
+
+  it("names no day when the authority recorded none", async () => {
+    chooseLocale("en");
+    render(term(undefined));
+    const value = await screen.findByRole("definition");
+    expect(value).toHaveTextContent(/^Exclusive$/);
+  });
+
+  it("is no row at all without an active subscription", async () => {
+    const { container } = render(
+      term(Date.now() + DAY, {
+        kind: "none",
+        valid_until_ms: String(Date.now() + 60_000),
+      }),
+    );
+    await act(async () => Promise.resolve());
+    expect(container.querySelector("dl")).toBeEmptyDOMElement();
   });
 });

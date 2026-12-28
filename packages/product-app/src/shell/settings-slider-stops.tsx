@@ -1,6 +1,8 @@
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
 
+import type { CSSProperties } from "react";
+
 export function SettingsSliderStops({
   labels,
   current,
@@ -13,7 +15,11 @@ export function SettingsSliderStops({
   readonly pending?: number;
 }) {
   return (
-    <span className="interface-settings__slider-stops" aria-hidden="true">
+    <span
+      className="interface-settings__slider-stops"
+      aria-hidden="true"
+      style={{ "--stops": labels.length } as CSSProperties}
+    >
       {labels.map((label, index) => (
         <span
           key={index}

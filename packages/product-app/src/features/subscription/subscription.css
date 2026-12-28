@@ -25,6 +25,7 @@
 }
 .subscription-badge {
   grid-area: 1 / 1;
+  justify-self: start;
   opacity: 0;
   transform: translateY(0.3em);
   transition:
@@ -51,6 +52,14 @@
 .subscription-identity[data-tier="exclusive"] [data-level="exclusive"] {
   opacity: 1;
   transform: translateY(0);
+}
+/* A term reads as the Avaia's row does: what it is, then the quieter line. */
+.subscription-term {
+  display: grid;
+  justify-items: end;
+}
+.subscription-term small {
+  opacity: 0.72;
 }
 @media (prefers-reduced-motion: reduce) {
   .subscription-identity,

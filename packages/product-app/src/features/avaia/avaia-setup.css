@@ -8,18 +8,9 @@
 
 .avaia-setup__summary {
   display: flex;
-  align-items: center;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 0.75rem;
-}
-
-.avaia-setup__summary > span:last-child {
-  display: grid;
-  min-width: 0;
-  gap: 0.15rem;
-}
-
-.avaia-setup__summary strong {
-  overflow-wrap: anywhere;
 }
 
 .avaia-setup__summary small {
@@ -58,15 +49,4 @@
 
 .avaia-setup__readonly input:disabled {
   opacity: 0.62;
-}
-
-.authenticated-map-home[data-theme="light"] .avaia-setup__summary small,
-.authenticated-map-home[data-theme="light"] .avaia-setup__label,
-.authenticated-map-home[data-theme="light"]
-  .avaia-setup__address
-  .profile-edit__discriminator,
-.authenticated-map-home[data-theme="light"]
-  .avaia-setup__address
-  .profile-edit__affix {
-  color: rgba(17, 19, 26, 0.62);
 }

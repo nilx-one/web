@@ -18,6 +18,7 @@ import {
   bondLevelForExperience,
   earnDeviceAchievement,
   forgetProgressionCache,
+  levelFill,
   markSettingsHintSeen,
   newExperienceEventId,
   notePublishedExperience,
@@ -49,6 +50,29 @@ beforeEach(() => {
 });
 
 describe("the experience economy", () => {
+  it.each([
+    {
+      seat: "bond" as const,
+      standing: { level: 1, xp: 225, nextLevelXp: 400 },
+      expected: 0.5,
+    },
+    {
+      seat: "avaia" as const,
+      standing: { level: 3, xp: 375, nextLevelXp: 450 },
+      expected: 0.5,
+    },
+    {
+      seat: "avaia" as const,
+      standing: { level: 0, xp: 0, nextLevelXp: 0 },
+      expected: 0,
+    },
+  ])(
+    "fills by progress within the current $seat level",
+    ({ seat, standing, expected }) => {
+      expect(levelFill(standing, seat)).toBe(expected);
+    },
+  );
+
   it("prices manual zone reveals above the Avaia's own", () => {
     expect(XP_ZONE_REVEALED_MANUALLY).toBeGreaterThan(
       XP_ZONE_REVEALED_BY_AVAIA,

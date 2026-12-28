@@ -1,0 +1,342 @@
+/* © 2026 aiaiaiai · aiaiaiai.org */
+/* SPDX-License-Identifier: MPL-2.0 */
+
+.dock-pair {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.dock-identity {
+  --seat: var(--dock-cyan);
+  --seat-glow: rgb(60 190 255 / 0.3);
+  overflow: hidden;
+  transition:
+    border-color 360ms ease,
+    box-shadow 360ms ease;
+}
+
+.dock-identity[data-seat="avaia"] {
+  --seat: var(--dock-violet);
+  --seat-glow: rgb(170 110 255 / 0.34);
+}
+
+/* Whoever drives is lit from within, in its own colour. */
+.dock-identity[data-driving="true"] {
+  border-color: color-mix(in srgb, var(--seat), transparent 30%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 0 1.5rem var(--seat-glow),
+    0 0 0.9rem var(--seat-glow);
+}
+
+.authenticated-map-home .dock-identity .bond-dock__bond {
+  display: grid;
+  grid-template-columns: 3.55rem minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: stretch;
+  column-gap: 0.5rem;
+  width: 100%;
+  min-height: 5.7rem;
+  padding: 0;
+  color: var(--map-ink);
+  text-align: left;
+}
+
+.dock-identity__figure {
+  align-self: center;
+  display: block;
+  width: 3.1rem;
+  margin-left: 0.5rem;
+}
+
+/* The portrait stands on the card's own floor and looks over the name. */
+.dock-identity[data-seat="avaia"] .dock-identity__figure {
+  align-self: end;
+  width: 4.35rem;
+  margin: 0 0 -1px -0.3rem;
+}
+
+.dock-identity[data-seat="avaia"]:not([data-driving="true"])
+  .dock-identity__figure {
+  opacity: 0.86;
+}
+
+/* The name and its tier are placed by the card, not by each other: the tier
+   stands beside what this is, the name has the whole line under it. */
+.dock-identity__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  min-width: 0;
+  padding: 0.55rem 0.62rem 0.55rem 0;
+}
+
+.dock-identity__kind {
+  color: var(--map-ink-muted);
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+
+.authenticated-map-home .dock-identity .bond-dock__bond strong,
+.authenticated-map-home .dock-identity .bond-dock__bond .subscription-identity {
+  display: contents;
+}
+
+.authenticated-map-home
+  .dock-identity
+  .bond-dock__bond
+  .subscription-identity__address {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--map-ink);
+  font-family: inherit;
+  font-size: 1.08rem;
+  font-weight: 680;
+  letter-spacing: -0.018em;
+  line-height: 1.24;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.authenticated-map-home .dock-identity .bond-dock__bond .subscription-badges {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+  margin-left: 0.32rem;
+}
+
+.dock-identity .subscription-badge {
+  margin: 0;
+  font-size: 0.56rem;
+  letter-spacing: 0;
+}
+
+.authenticated-map-home .dock-identity .bond-dock__bond small {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.36rem;
+  margin-top: 0.12rem;
+  overflow: visible;
+  color: var(--map-ink);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.dock-identity .bond-dock__bond small > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dock-identity__level {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.42rem;
+  margin-top: 0.3rem;
+  color: var(--map-ink-muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.dock-identity .dock-bar {
+  --bar: var(--seat);
+}
+
+.dock-identity__open {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0 0 0.35rem 0.55rem;
+  border: 0;
+  border-radius: 1.1rem;
+  color: var(--map-ink);
+  background: transparent;
+  cursor: pointer;
+}
+
+span.dock-identity__open {
+  pointer-events: none;
+}
+
+.dock-identity__open .dock-icon,
+.dock-shelf__open .dock-icon {
+  width: 1.08rem;
+  height: 1.08rem;
+  opacity: 0.82;
+}
+
+@media (hover: hover) {
+  .dock-identity__open:hover .dock-icon,
+  .dock-shelf__open:hover .dock-icon {
+    opacity: 1;
+    translate: 1px 0;
+  }
+
+  .authenticated-map-home .dock-identity .bond-dock__bond--active:hover strong,
+  .authenticated-map-home
+    .dock-identity
+    .bond-dock__bond:not(:disabled):hover
+    .subscription-identity__address {
+    color: color-mix(in srgb, var(--seat), #fff 35%);
+  }
+}
+
+.authenticated-map-home .dock-identity .bond-dock__bond:focus-visible {
+  outline: 2px solid var(--seat);
+  outline-offset: -4px;
+  border-radius: 1.1rem;
+}
+
+/* The seam: which of the two leads. */
+.dock-lead {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 1.32rem;
+  height: 1.32rem;
+  border: 1px solid rgb(255 214 150 / 0.75);
+  border-radius: 999px;
+  color: var(--dock-gold);
+  background: rgb(30 34 48 / 0.94);
+  box-shadow: 0 0 0.7rem rgb(255 160 60 / 0.42);
+  pointer-events: none;
+  translate: -50% -50%;
+  transition: rotate 420ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.dock-lead .dock-icon {
+  width: 0.86rem;
+  height: 0.86rem;
+  stroke-width: 2.6;
+}
+
+/* The Bond sits first, so its lead already points the way the icon does. */
+.dock-lead[data-leader="avaia"] {
+  rotate: 180deg;
+}
+
+@container dock (min-width: 26rem) {
+  .dock-pair {
+    gap: 0.62rem;
+  }
+
+  .authenticated-map-home .dock-identity .bond-dock__bond {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    column-gap: 0.6rem;
+    min-height: 6.6rem;
+  }
+
+  .dock-identity__figure {
+    width: 3.85rem;
+    margin-left: 0.6rem;
+  }
+
+  .dock-identity[data-seat="avaia"] .dock-identity__figure {
+    width: 5.4rem;
+    margin-left: -0.35rem;
+  }
+
+  .authenticated-map-home
+    .dock-identity
+    .bond-dock__bond
+    .subscription-identity__address {
+    font-size: 1.24rem;
+  }
+
+  .dock-identity__kind,
+  .authenticated-map-home .dock-identity .bond-dock__bond small {
+    font-size: 0.78rem;
+  }
+
+  .dock-identity__level {
+    font-size: 0.75rem;
+  }
+
+  .dock-identity .subscription-badge {
+    font-size: 0.6rem;
+  }
+}
+
+/* A small phone: the figure and the tier give way, so neither the name nor
+   the chevron has to. */
+@container dock (max-width: 22.5rem) {
+  .authenticated-map-home .dock-identity .bond-dock__bond {
+    grid-template-columns: 3.1rem minmax(0, 1fr);
+    column-gap: 0.42rem;
+  }
+
+  .dock-identity__figure {
+    width: 2.75rem;
+    margin-left: 0.4rem;
+  }
+
+  .dock-identity[data-seat="avaia"] .dock-identity__figure {
+    width: 3.75rem;
+    margin-left: -0.4rem;
+  }
+
+  .authenticated-map-home .dock-identity .bond-dock__bond .subscription-badges {
+    margin-left: 0.2rem;
+  }
+
+  .dock-identity .subscription-badge {
+    padding-inline: 0.28em;
+    font-size: 0.5rem;
+  }
+
+  /* Only the one who drives has a light worth its width here. */
+  .dock-identity:not([data-driving="true"]) .bond-dock__status-dot--idle {
+    display: none;
+  }
+}
+
+/* Too narrow for a figure beside a name: the name matters more. */
+@container dock (max-width: 19.5rem) {
+  .authenticated-map-home .dock-identity .bond-dock__bond {
+    grid-template-columns: 2.7rem minmax(0, 1fr);
+    column-gap: 0.35rem;
+  }
+
+  .dock-identity__figure {
+    width: 2.35rem;
+    margin-left: 0.35rem;
+  }
+
+  .dock-identity[data-seat="avaia"] .dock-identity__figure {
+    width: 3.3rem;
+    margin-left: -0.35rem;
+  }
+
+  /* The tier is still said on the identity's own screen. */
+  .authenticated-map-home .dock-identity .bond-dock__bond .subscription-badges {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-identity,
+  .dock-lead {
+    transition: none;
+  }
+}

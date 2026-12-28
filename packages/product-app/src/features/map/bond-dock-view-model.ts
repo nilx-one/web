@@ -8,8 +8,8 @@ import type { AvaiaConfigurationState } from "@nilx-one/application";
  *
  * `left` is the identity at the wheel: activating it brings the world to it.
  * `right` is the other: activating it hands the wheel over, when that is
- * possible at all. Those are roles, not places — on screen the Avaia always
- * sits first and the Bond second, so a handover changes who drives, never
+ * possible at all. Those are roles, not places — on screen the Bond always
+ * sits first and the Avaia second, so a handover changes who drives, never
  * where anyone sits. Nothing here writes shared-world state — the wheel
  * is presentation, and spectating is what an identity does when it is not
  * driving.
@@ -33,7 +33,6 @@ export interface DockConfigureAction {
 export interface DockIdentityViewState {
   readonly seat: DockSeat;
   readonly address: string;
-  readonly glyph: string;
   /** The relationship this identity has to the world right now. */
   readonly role: string;
   /**
@@ -54,6 +53,8 @@ export interface DockIdentityViewState {
 export interface DockPlace {
   readonly driving: boolean;
   readonly identity: DockIdentityViewState;
+  /** What this place's own chevron opens, whoever is at the wheel. */
+  readonly configure: DockConfigureAction;
 }
 
 export interface BondDockViewState {
@@ -70,7 +71,7 @@ export interface BondDockViewState {
   readonly preparesRuntime: boolean;
   /** What the Dock's action configures, which is whoever is driving. */
   readonly configure: DockConfigureAction;
-  /** Screen order, fixed whoever drives: the Avaia first, the Bond second. */
+  /** Screen order, fixed whoever drives: the Bond first, the Avaia second. */
   readonly places: readonly [DockPlace, DockPlace];
 }
 
@@ -166,9 +167,9 @@ export function createBondDockViewState(
     input.downloadable &&
     input.avaiaConfiguration !== "unconfigured";
   // Configuration state can change the wording, but never which identity the
-  // action targets: the left seat is the source of truth for the Dock action.
-  const configure: DockConfigureAction =
-    driving === "avaia"
+  // action targets.
+  const configures = (seat: DockSeat): DockConfigureAction =>
+    seat === "avaia"
       ? {
           seat: "avaia",
           label:
@@ -181,7 +182,6 @@ export function createBondDockViewState(
   const bond = (seated: "left" | "right"): DockIdentityViewState => ({
     seat: "bond",
     address: input.pubDress,
-    glyph: "0x0",
     // A Bond that is not driving is watching: that is what spectating means.
     // "You" is already the line's subject, so the role never repeats it.
     role: seated === "left" ? "driving" : "spectate",
@@ -201,7 +201,6 @@ export function createBondDockViewState(
     return {
       seat: "avaia",
       address: avaiaAddress,
-      glyph: "AI",
       role: drives
         ? "driving"
         : avaiaRole(input.avaiaConfiguration, input.avaia),
@@ -223,18 +222,20 @@ export function createBondDockViewState(
   const right = unavailableUnlessChoosable(
     driving === "bond" ? avaia("right") : bond("right"),
   );
-  const place = (seat: DockSeat): DockPlace =>
-    left.seat === seat
+  const place = (seat: DockSeat): DockPlace => ({
+    ...(left.seat === seat
       ? { driving: true, identity: left }
-      : { driving: false, identity: right };
+      : { driving: false, identity: right }),
+    configure: configures(seat),
+  });
 
   return {
     wheel: driving,
     left,
     right,
     preparesRuntime,
-    configure,
-    places: [place("avaia"), place("bond")],
+    configure: configures(driving),
+    places: [place("bond"), place("avaia")],
   };
 }
 

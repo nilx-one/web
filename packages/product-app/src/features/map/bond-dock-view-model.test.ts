@@ -31,18 +31,32 @@ describe("Dock seats", () => {
     expect(dock.right).toMatchObject({ seat: "avaia", role: "inactive" });
   });
 
-  it("keeps the Avaia first and the Bond second whoever is driving", () => {
+  it("keeps the Bond first and the Avaia second whoever is driving", () => {
     for (const wheel of ["bond", "avaia"] as const) {
       const dock = createBondDockViewState({ ...base, wheel });
       expect(dock.places.map((place) => place.identity.seat)).toEqual([
-        "avaia",
         "bond",
+        "avaia",
       ]);
       expect(dock.places.map((place) => place.driving)).toEqual([
-        wheel === "avaia",
         wheel === "bond",
+        wheel === "avaia",
       ]);
     }
+  });
+
+  it("opens each place's own screen, whoever is driving", () => {
+    for (const wheel of ["bond", "avaia"] as const) {
+      const dock = createBondDockViewState({ ...base, wheel });
+      expect(dock.places.map((place) => place.configure)).toEqual([
+        { seat: "bond", label: "Edit 0x0sky" },
+        { seat: "avaia", label: "Edit x0skai" },
+      ]);
+    }
+    expect(
+      createBondDockViewState({ ...base, avaiaConfiguration: "unconfigured" })
+        .places[1].configure,
+    ).toEqual({ seat: "avaia", label: "Set up x0skai" });
   });
 
   it("calls the Bond a spectator only when the Avaia is driving", () => {

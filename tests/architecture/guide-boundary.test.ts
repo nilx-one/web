@@ -146,8 +146,7 @@ describe("xSasha stays presentation", () => {
         "rememberGuideTerritory",
         "openDetail",
         "handWheel",
-        "setDetailState",
-        "navigate",
+        "returnToFinds",
       ]),
     );
     // Returning from a declined exclusive offer may change only local Dock
@@ -156,12 +155,21 @@ describe("xSasha stays presentation", () => {
       /if \(scene === "exclusive" && outcome === "dismissed"\) \{([\s\S]*?)\n {4}\}/,
     )?.[1];
     expect(exclusiveDismissal).toBeDefined();
-    expect(exclusiveDismissal).toContain("returnToPickup.current = true");
-    expect(exclusiveDismissal).toContain("setDetailState(undefined)");
-    expect(exclusiveDismissal).toContain("navigate(SETTINGS_ROUTE)");
+    expect(exclusiveDismissal).toContain("returnToFinds()");
     expect(ending.replace(exclusiveDismissal ?? "", "")).not.toMatch(
-      /\b(?:navigate|setDetailState)\s*\(/,
+      /\b(?:navigate|setDetailState|returnToFinds)\s*\(/,
     );
+    const return_ = functionBody(home, "returnToFinds");
+    expect(
+      [...return_.matchAll(/\b([A-Za-z_$][\w$]*)\s*\(/g)].map(
+        (match) => match[1],
+      ),
+    ).toEqual(["setDetailState", "navigate"]);
+    expect(return_).toContain("returnToPickup.current = true");
+    expect(return_).toContain(
+      'setDetailState({ section: "settings", detail: "finds" })',
+    );
+    expect(return_).toContain("navigate(SETTINGS_ROUTE)");
 
     // Handing the wheel over from a reply fetches nothing: only the Dock's own
     // gesture asks a device for the runtime.
