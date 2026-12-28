@@ -8,7 +8,7 @@
   min-width: 0;
 }
 .subscription-identity[data-tier="special"] {
-  color: light-dark(#6c39aa, #d2b5ff);
+  color: light-dark(#6c39aa, #dcc6ff);
 }
 .subscription-identity[data-tier="exclusive"] {
   color: light-dark(#805100, #ffe09b);
@@ -43,7 +43,7 @@
   vertical-align: middle;
 }
 .subscription-badge[data-level="special"] {
-  color: light-dark(#6c39aa, #d2b5ff);
+  color: light-dark(#6c39aa, #dcc6ff);
 }
 .subscription-badge[data-level="exclusive"] {
   color: light-dark(#805100, #ffe09b);
@@ -59,7 +59,7 @@
   justify-items: end;
 }
 .subscription-term small {
-  opacity: 0.72;
+  opacity: 0.84;
 }
 @media (prefers-reduced-motion: reduce) {
   .subscription-identity,

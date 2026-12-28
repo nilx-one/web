@@ -132,6 +132,11 @@
   display: none;
 }
 
+.dock-sheet ::placeholder {
+  color: var(--map-ink-muted);
+  opacity: 1;
+}
+
 /* On a phone the Dock leaves the world above it, unless pulled all the way
    up; a screen opened from it takes the room it needs. */
 .authenticated-map-home[data-presentation="compact"]

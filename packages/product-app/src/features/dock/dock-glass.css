@@ -25,7 +25,8 @@
   --dock-shadow: rgb(20 18 34 / 0.42);
 
   --map-ink: #f7f8fc;
-  --map-ink-muted: rgb(228 233 246 / 0.74);
+  /* Quiet, and still 4.5:1 on a card with the brightest world behind it. */
+  --map-ink-muted: rgb(234 238 249 / 0.86);
   --map-line: rgb(255 240 224 / 0.2);
   --map-glass: rgb(38 46 63 / 0.9);
   --map-glass-frost: rgb(38 46 63 / 0.72);

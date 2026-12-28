@@ -48,7 +48,7 @@
 }
 
 .avatar-field__empty {
-  color: rgba(245, 243, 247, 0.45);
+  color: var(--map-ink-muted);
   font-size: 1.5rem;
   line-height: 1;
 }
@@ -60,13 +60,13 @@
 }
 
 .avatar-field__text small {
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-size: 0.78rem;
 }
 
 .avatar-field__disclosure {
   flex: 0 0 auto;
-  color: rgba(245, 243, 247, 0.5);
+  color: var(--map-ink-muted);
   font-size: 1.2rem;
 }
 
@@ -145,11 +145,12 @@
 }
 
 .avatar-editor__models legend {
-  padding: 0;
-  color: rgba(245, 243, 247, 0.62);
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  padding: 0 0 0.6rem;
+  color: var(--map-ink);
+  font-size: 0.94rem;
+  font-weight: 640;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
 }
 
 .avatar-editor__model {
@@ -182,19 +183,19 @@
 }
 
 .avatar-editor__model small {
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-size: 0.78rem;
 }
 
 .avatar-editor__note {
   margin: 0;
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-size: 0.82rem;
 }
 
 .wardrobe h3 {
   margin: 0 0 0.5rem;
-  color: rgba(245, 243, 247, 0.72);
+  color: var(--map-ink-muted);
   font-size: 0.82rem;
   font-weight: 600;
 }

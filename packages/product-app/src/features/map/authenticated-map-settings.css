@@ -169,7 +169,7 @@
 .interface-settings__note,
 .bond-profile__rows dt,
 .provider-management__list small {
-  color: rgba(245, 243, 247, 0.55);
+  color: var(--map-ink-muted);
   font-size: 0.75rem;
   line-height: 1.4;
 }
@@ -194,7 +194,8 @@
   background: rgba(245, 243, 247, 0.045);
 }
 
-.interface-settings__slider[data-muted="true"] {
+/* Off, the rail goes dim; the words that say so stay readable. */
+.interface-settings__slider[data-muted="true"] input {
   opacity: 0.55;
 }
 
@@ -211,7 +212,7 @@
 
 .interface-settings__slider small,
 .interface-settings__slider-stops {
-  color: rgba(245, 243, 247, 0.55);
+  color: var(--map-ink-muted);
   font-size: 0.75rem;
   line-height: 1.4;
 }
@@ -379,7 +380,7 @@
 }
 
 .interface-settings__slider-stops [data-pending="true"] {
-  opacity: 0.65;
+  opacity: 0.86;
 }
 
 .interface-settings__slider-stops [data-current="true"] {
@@ -469,7 +470,7 @@
 }
 
 .profile-edit__discriminator {
-  color: rgba(245, 243, 247, 0.6);
+  color: var(--map-ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -503,7 +504,7 @@
 
 .profile-edit__note {
   margin: 0;
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-size: 0.78rem;
 }
 
@@ -688,7 +689,7 @@
 
 .avatar-choice legend {
   padding: 0;
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -973,7 +974,7 @@ button.provider-control {
 }
 
 .avaia-notebook__list small {
-  color: rgba(245, 243, 247, 0.55);
+  color: var(--map-ink-muted);
   font-size: 0.75rem;
   line-height: 1.4;
   overflow-wrap: anywhere;

@@ -4301,7 +4301,7 @@ export function AuthenticatedMapHomeView({
                               <dt>{t("inventory.open")}</dt>
                               <dd>
                                 <button
-                                  className="provider-control"
+                                  className="bond-dock__edit"
                                   type="button"
                                   onClick={() => openDetail("inventory")}
                                 >

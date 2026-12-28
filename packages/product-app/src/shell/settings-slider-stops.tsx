@@ -27,7 +27,12 @@ export function SettingsSliderStops({
           data-pending={index < pending}
           style={{
             left: `${(index / Math.max(1, labels.length - 1)) * 100}%`,
-            color: colors?.[index],
+            // The hue names the rarity; the white in it makes it readable on
+            // the glass, with a bright world behind it too.
+            color:
+              colors?.[index] === undefined
+                ? undefined
+                : `color-mix(in srgb, ${colors[index]}, #fff 66%)`,
           }}
         >
           {label}

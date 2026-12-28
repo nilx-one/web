@@ -12,7 +12,8 @@
   border-radius: 2rem;
 }
 
-/* The lit tile slides to where the person went. */
+/* The lit tile slides to where the person went. The light runs along its rim:
+   the middle stays dark, because the name is read against it. */
 .dock-nav__thumb {
   position: absolute;
   top: var(--dock-nav-pad);
@@ -33,19 +34,19 @@
   border-radius: 1.25rem;
   background:
     radial-gradient(
-      ellipse 92% 62% at 50% 108%,
+      ellipse 92% 30% at 50% 108%,
       rgb(255 184 82 / 0.92),
-      transparent 74%
+      transparent 78%
     ),
     radial-gradient(
       ellipse 80% 40% at 50% -6%,
-      rgb(255 196 116 / 0.55),
+      rgb(255 196 116 / 0.5),
       transparent 78%
     ),
-    rgb(150 106 66 / 0.72);
+    rgb(104 72 46 / 0.9);
   box-shadow:
     0 0 1.25rem rgb(255 158 56 / 0.52),
-    inset 0 0 0.9rem rgb(255 178 84 / 0.5);
+    inset 0 0 0.75rem rgb(255 170 72 / 0.46);
   transform: translateX(-50%);
 }
 

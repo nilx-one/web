@@ -14,20 +14,20 @@
 }
 
 .avaia-setup__summary small {
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-size: 0.78rem;
 }
 
 /* The address label reads as the field it names, not as a section of its own. */
 .avaia-setup__label {
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-size: 0.78rem;
 }
 
 .avaia-setup__address .profile-edit__discriminator,
 .avaia-setup__address .profile-edit__affix {
   flex: 0 0 auto;
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
