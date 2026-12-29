@@ -1,0 +1,602 @@
+/* © 2026 aiaiaiai · aiaiaiai.org */
+/* SPDX-License-Identifier: MPL-2.0 */
+
+/* The page before the world: one pane of glass over an evening river city.
+   The glass and its colours are the Dock's (dock-glass.css); what is here is
+   where the light comes from. The light appearance is the last of the sunset,
+   the dark one the same river an hour later. */
+.sign-in-stage {
+  --stage-gold: #ffd592;
+  --stage-gold-high: #fccf88;
+  --stage-gold-low: #f1a843;
+  --stage-gold-ink: #221a10;
+  --stage-glow: #7fcdff;
+  --stage-sky: linear-gradient(
+    180deg,
+    #8f97cc 0%,
+    #e2b7c2 24%,
+    #8c84a6 38%,
+    #7f7b9f 70%,
+    #6c5a6b 100%
+  );
+  --stage-plate: linear-gradient(
+    180deg,
+    rgb(88 80 104 / 0.84) 0%,
+    rgb(66 70 96 / 0.84) 34%,
+    rgb(58 63 88 / 0.86) 74%,
+    rgb(76 66 84 / 0.84) 100%
+  );
+  --stage-halo: rgb(255 176 96 / 0.5);
+  --stage-night: 0;
+  --stage-gutter: 1rem;
+
+  --muted: rgb(238 241 250 / 0.92);
+  --accent: var(--dock-cyan);
+  --positive: #8cf0a0;
+  --negative: #ffb9c6;
+  --field-line: rgb(255 255 255 / 0.4);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(var(--safe-top, 0px), env(safe-area-inset-top, 0px))
+    max(
+      var(--stage-gutter),
+      var(--safe-right, 0px),
+      env(safe-area-inset-right, 0px)
+    )
+    max(var(--safe-bottom, 0px), env(safe-area-inset-bottom, 0px))
+    max(
+      var(--stage-gutter),
+      var(--safe-left, 0px),
+      env(safe-area-inset-left, 0px)
+    );
+  overflow-x: clip;
+}
+
+:root[data-appearance="dark"] .sign-in-stage {
+  --stage-sky: linear-gradient(
+    180deg,
+    #1c2340 0%,
+    #3d3a56 24%,
+    #262842 38%,
+    #20233c 70%,
+    #1b1a2a 100%
+  );
+  --stage-plate: linear-gradient(
+    180deg,
+    rgb(44 42 62 / 0.8) 0%,
+    rgb(26 31 50 / 0.82) 34%,
+    rgb(20 25 42 / 0.84) 74%,
+    rgb(34 30 44 / 0.82) 100%
+  );
+  --stage-halo: rgb(255 170 88 / 0.3);
+  --stage-night: 1;
+}
+
+/* What shows past the edges of the page when it is pulled. */
+:root:has(.sign-in-stage[data-waiting="false"]) {
+  background: #6c5a6b;
+}
+
+:root:has(.sign-in-stage[data-waiting="false"]) body {
+  background: none;
+}
+
+:root[data-appearance="dark"]:has(.sign-in-stage[data-waiting="false"]) {
+  background: #1b1a2a;
+}
+
+/* The panel rides above the middle: the far bank stays in sight over it, the
+   hologram under it. Only the room that is really free is shared out. */
+.sign-in-stage::before {
+  flex: 0.35 0 4.5rem;
+  content: "";
+}
+
+/* Phones hold the far bank at the top edge and the embankment at the bottom
+   one. Both end in open water, so the river takes up any screen height and
+   neither shore is cut off. Wider screens show one panorama. */
+.sign-in-stage__scene {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  background: var(--stage-sky);
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.sign-in-stage__scene span {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: 100% auto;
+}
+
+/* The lower the screen, the higher the landmarks: they stay over the panel. */
+.sign-in-stage__scene span:first-child {
+  background-position: center top clamp(-4.5rem, (100vh - 60rem) * 0.24, -1rem);
+}
+
+.sign-in-stage__scene span:last-child {
+  background-position: center bottom -3rem;
+}
+
+/* Dusk gathers on the ground first: the small print stands on it. */
+.sign-in-stage__scene::before {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 7rem;
+  background: linear-gradient(
+    0deg,
+    rgb(30 20 40 / 0.84),
+    rgb(30 20 40 / 0.66) 42%,
+    transparent
+  );
+  content: "";
+}
+
+/* Night falls on the same pictures: the light goes blue and the lamps stay. */
+.sign-in-stage__scene::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #3c4675, #5d5786 30%, #4a4c78);
+  content: "";
+  mix-blend-mode: multiply;
+  opacity: var(--stage-night);
+}
+
+[data-city="kyiv"] .sign-in-stage__scene span:first-child {
+  background-image: url("../../assets/sign-in/kyiv-far.webp");
+}
+
+[data-city="kyiv"] .sign-in-stage__scene span:last-child {
+  background-image: url("../../assets/sign-in/kyiv-near.webp");
+}
+
+[data-city="petersburg"] .sign-in-stage__scene span:first-child {
+  background-image: url("../../assets/sign-in/petersburg-far.webp");
+}
+
+[data-city="petersburg"] .sign-in-stage__scene span:last-child {
+  background-image: url("../../assets/sign-in/petersburg-near.webp");
+}
+
+/* The box itself stays plain, so what is written on it is never blurred,
+   tilted or masked together with the plate and the rim. */
+.sign-in-stage__panel {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 100%;
+  max-width: 25rem;
+  padding: 1.3rem clamp(1rem, 5.2vw, 1.5rem) 1.9rem;
+}
+
+.sign-in-stage__panel::before,
+.sign-in-stage__panel::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 2rem;
+  content: "";
+  pointer-events: none;
+}
+
+.sign-in-stage__panel::before {
+  background: var(--stage-plate);
+  box-shadow:
+    inset 0 0 22px rgb(255 214 160 / 0.2),
+    0 0 9px rgb(255 208 146 / 0.7),
+    0 0 34px var(--stage-halo),
+    0 26px 64px rgb(28 20 44 / 0.46);
+  backdrop-filter: blur(20px) saturate(1.15);
+}
+
+/* The rim catches the sunset; its lower edge the light of the hologram. The
+   see-through border keeps the line away from the edge of its layer, where a
+   tilted line would turn into steps. */
+.sign-in-stage__panel::after {
+  --rim-air: 8px;
+
+  inset: calc(var(--rim-air) * -1);
+  padding: 1.6px;
+  border: var(--rim-air) solid transparent;
+  border-radius: calc(2rem + var(--rim-air));
+  background:
+    radial-gradient(60% 24px at 44% 100%, #8fd6ff 0%, transparent 100%),
+    linear-gradient(
+      115deg,
+      #ffe9c4 0%,
+      #ffc47c 22%,
+      #ffe0ae 46%,
+      #ffb866 74%,
+      #ffe2b4 100%
+    );
+  background-clip: padding-box;
+  background-origin: padding-box;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0) padding-box;
+  mask-composite: exclude;
+}
+
+/* Without blur, or for a reader who asked for less transparency, the plate
+   itself carries the contrast. */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .sign-in-stage__panel::before {
+    background: #474a66;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sign-in-stage__panel::before {
+    background: #474a66;
+  }
+}
+
+.sign-in-stage__brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sign-in-stage__maker {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.1rem;
+}
+
+.sign-in-stage__maker svg {
+  flex: none;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0.28rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 26%, #ffc06a, #ea8c2b 72%);
+  box-shadow: 0 0 14px rgb(255 170 74 / 0.6);
+  fill: none;
+  stroke: #fffaf0;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.sign-in-stage__product {
+  display: grid;
+  min-height: 2.75rem;
+  place-items: center;
+  text-decoration: none;
+}
+
+.sign-in-stage__product span {
+  padding: 0.22rem 0.85rem;
+  border: 2px solid var(--stage-glow);
+  border-radius: 0.95rem;
+  background: rgb(40 58 92 / 0.35);
+  box-shadow:
+    0 0 14px rgb(127 205 255 / 0.6),
+    inset 0 0 10px rgb(127 205 255 / 0.28);
+  font-weight: 500;
+}
+
+.sign-in-stage__product:focus-visible {
+  outline: none;
+}
+
+.sign-in-stage__product:focus-visible span {
+  outline: 2px solid var(--stage-glow);
+  outline-offset: 3px;
+}
+
+/* The Avaia keeping watch, leaning on the panel. */
+.sign-in-stage__company {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The trail runs beside the panel only: a phone has no room for it. */
+.sign-in-stage__trail {
+  display: none;
+}
+
+.sign-in-stage__avaia {
+  --avaia: 5.2rem;
+  --avaia-face: #3fb4ff;
+  --avaia-line: #88d1ff;
+
+  position: absolute;
+  z-index: 1;
+  bottom: calc(var(--avaia) * -0.7);
+  left: -0.8rem;
+  width: var(--avaia);
+  aspect-ratio: 389 / 379;
+  animation: sign-in-stage-float 6s ease-in-out infinite;
+  background: url("../../assets/sign-in/avaia.webp") center / 100% 100%
+    no-repeat;
+  filter: drop-shadow(0 10px 14px rgb(28 18 44 / 0.5));
+}
+
+/* Her face is drawn here and not in the picture: it follows the sign-in. */
+.sign-in-stage__avaia span {
+  position: absolute;
+  border: calc(var(--avaia) * 0.027) solid var(--avaia-line);
+  border-bottom: 0;
+  border-radius: 100% 100% 0 0 / 180% 180% 0 0;
+  filter: drop-shadow(0 0 calc(var(--avaia) * 0.022) var(--avaia-face))
+    drop-shadow(0 0 calc(var(--avaia) * 0.05) var(--avaia-face));
+  transition:
+    border-color 260ms ease,
+    transform 260ms ease;
+}
+
+.sign-in-stage__avaia span:first-child {
+  top: 45.5%;
+  left: 53.5%;
+  width: 17.5%;
+  height: 11.5%;
+  rotate: -9deg;
+}
+
+.sign-in-stage__avaia span:last-child {
+  top: 39.5%;
+  left: 82%;
+  width: 11.5%;
+  height: 10.5%;
+  rotate: 8deg;
+}
+
+/* Something went wrong: she minds. */
+.sign-in-stage__panel:has([role="alert"]) .sign-in-stage__avaia {
+  --avaia-face: #ff86a0;
+  --avaia-line: #ffb4c4;
+}
+
+.sign-in-stage__panel:has([role="alert"])
+  .sign-in-stage__avaia
+  span:first-child {
+  transform: rotate(-22deg);
+}
+
+.sign-in-stage__panel:has([role="alert"])
+  .sign-in-stage__avaia
+  span:last-child {
+  transform: rotate(22deg);
+}
+
+/* A shown password is not hers to read: she keeps her eyes shut. */
+.sign-in-stage__panel:has(.password-field input[type="text"])
+  .sign-in-stage__avaia
+  span {
+  transform: scaleY(0.12);
+}
+
+/* The city as a hologram over the embankment, in whatever room is left under
+   the panel. It never makes the page longer than the Avaia hanging there does,
+   and it stays away where it would be a mere speck. */
+.sign-in-stage__hologram {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1 0 3.3rem;
+  width: min(100%, 21rem);
+  min-height: 0;
+  place-items: center;
+  container-type: size;
+  pointer-events: none;
+}
+
+.sign-in-stage__hologram div {
+  position: relative;
+  width: min(100cqw, 100cqh * 800 / 512);
+  aspect-ratio: 800 / 512;
+  background: url("../../assets/sign-in/kyiv-hologram.webp") center / 100% 100%
+    no-repeat;
+  container-type: inline-size;
+}
+
+[data-city="petersburg"] .sign-in-stage__hologram div {
+  width: min(100cqw, 100cqh * 880 / 408);
+  aspect-ratio: 880 / 408;
+  background-image: url("../../assets/sign-in/petersburg-hologram.webp");
+}
+
+.sign-in-stage__hologram span {
+  position: absolute;
+  top: 31.6%;
+  left: 49.5%;
+  font-size: 5.4cqw;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+@container (max-height: 6rem) {
+  .sign-in-stage__hologram div {
+    display: none;
+  }
+}
+
+.sign-in-stage__footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: min(100%, 72rem);
+  gap: 0.1rem 1.4rem;
+  padding: 0.5rem 0 0.7rem;
+  color: rgb(253 250 245 / 0.92);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  text-align: center;
+  text-shadow:
+    0 0 0.6rem rgb(24 16 34 / 0.9),
+    0 0 0.2rem rgb(24 16 34 / 0.8);
+}
+
+/* Inside another app the frame around the page already says where this is. */
+:root:is([data-host="telegram"], [data-host="discord"], [data-host="native"])
+  :is(.sign-in-stage__footer, .sign-in-stage .runtime-status) {
+  display: none;
+}
+
+/* Waiting for the answer about who is here, on the ground the page was opened
+   with. */
+.sign-in-stage[data-waiting="true"] {
+  color: var(--stage-waiting-ink, #152331);
+}
+
+:root[data-appearance="dark"] .sign-in-stage[data-waiting="true"] {
+  --stage-waiting-ink: #f5f2ff;
+}
+
+.sign-in-stage[data-waiting="true"] .sign-in-stage__panel::before,
+.sign-in-stage[data-waiting="true"] .sign-in-stage__panel::after,
+.sign-in-stage[data-waiting="true"]
+  :is(.sign-in-stage__brand, .sign-in-stage__footer) {
+  display: none;
+}
+
+@keyframes sign-in-stage-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes sign-in-stage-trail {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+/* Room beside the panel: one panorama, both landmarks flank the glass, and
+   the Avaia leans on its left edge. */
+@media (width >= 40rem) {
+  .sign-in-stage::before {
+    flex: 0.45 0 2rem;
+  }
+
+  .sign-in-stage__scene span:first-child {
+    background-position: center 42%;
+    background-size: cover;
+  }
+
+  .sign-in-stage__scene span:last-child {
+    display: none;
+  }
+
+  [data-city="kyiv"] .sign-in-stage__scene span:first-child {
+    background-image: url("../../assets/sign-in/kyiv-wide.webp");
+  }
+
+  [data-city="petersburg"] .sign-in-stage__scene span:first-child {
+    background-image: url("../../assets/sign-in/petersburg-wide.webp");
+  }
+
+  .sign-in-stage__panel {
+    max-width: 28rem;
+    padding: 1.75rem 2.1rem 1.4rem;
+  }
+
+  /* The plate turns a little towards the light; what is written on it stays
+     straight and sharp. */
+  .sign-in-stage__panel::before,
+  .sign-in-stage__panel::after {
+    transform: perspective(70rem) rotateY(5deg) scale(1.02);
+  }
+
+  .sign-in-stage__panel::before {
+    border-radius: 2.5rem;
+  }
+
+  .sign-in-stage__panel::after {
+    border-radius: calc(2.5rem + var(--rim-air));
+  }
+
+  .sign-in-stage__maker {
+    font-size: 1.2rem;
+  }
+
+  .sign-in-stage__maker svg {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+
+  .sign-in-stage__trail {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    filter: drop-shadow(0 0 3px #ffb45c)
+      drop-shadow(0 0 9px rgb(255 176 88 / 0.85));
+    stroke: #ffd79c;
+    stroke-width: 1.8;
+  }
+
+  .sign-in-stage__trail path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .sign-in-stage__spark {
+    animation: sign-in-stage-trail 16s linear infinite;
+    stroke: #fff6df;
+    stroke-dasharray: 0.6 99.4;
+    stroke-linecap: round;
+    stroke-width: 3.2;
+  }
+
+  .sign-in-stage__avaia {
+    --avaia: 9rem;
+
+    top: 46%;
+    bottom: auto;
+    left: calc(var(--avaia) * -0.86);
+  }
+
+  .sign-in-stage__hologram {
+    flex-basis: 1.5rem;
+    width: min(100%, 26rem);
+  }
+
+  .sign-in-stage__footer {
+    justify-content: space-between;
+    padding-inline: 1rem;
+  }
+}
+
+/* A low window has no room for company: the way in comes first. */
+@media (height <= 40rem) {
+  .sign-in-stage::before {
+    flex: 0.5 0 1rem;
+  }
+
+  .sign-in-stage__hologram {
+    flex-grow: 0.5;
+  }
+
+  .sign-in-stage__hologram div {
+    display: none;
+  }
+}

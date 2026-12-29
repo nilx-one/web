@@ -72,7 +72,7 @@ export function PubDressUrlField({
         </div>
       ) : (
         <div
-          className="address-field address-field--url address-field--url-suffix"
+          className="address-field address-field--url"
           data-status={state.status}
           data-folded={state.folded}
         >

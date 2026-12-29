@@ -157,10 +157,40 @@ export function useAppearance(): AppearanceState {
   return { preference, resolved: resolveAppearance(preference, device) };
 }
 
+// The ground of a surface that covers the whole page, while one does.
+let coveringGround: Readonly<Record<ResolvedAppearance, string>> | undefined;
+
+function paintHostChrome(): void {
+  const resolved =
+    document.documentElement.getAttribute(APPEARANCE_ATTRIBUTE) === "dark"
+      ? "dark"
+      : "light";
+  document.head
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute(
+      "content",
+      (coveringGround ?? APPEARANCE_THEME_COLOR)[resolved],
+    );
+}
+
 /** Stamps the resolved appearance where the document and host chrome read it. */
 export function applyAppearance(resolved: ResolvedAppearance): void {
   document.documentElement.setAttribute(APPEARANCE_ATTRIBUTE, resolved);
-  document.head
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", APPEARANCE_THEME_COLOR[resolved]);
+  paintHostChrome();
+}
+
+/**
+ * Tints the host's own chrome to a surface with its own ground, for as long as
+ * that surface covers the page. Returns the way back to the interface's ground.
+ */
+export function coverGround(
+  ground: Readonly<Record<ResolvedAppearance, string>>,
+): () => void {
+  coveringGround = ground;
+  paintHostChrome();
+  return () => {
+    if (coveringGround !== ground) return;
+    coveringGround = undefined;
+    paintHostChrome();
+  };
 }

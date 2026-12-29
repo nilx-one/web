@@ -110,7 +110,7 @@ export function ProviderPasswordForm({
         </p>
       )}
       <button
-        className="recovery-continue"
+        className="sign-in-primary"
         type="submit"
         disabled={busy || !valid || !matches}
       >
@@ -140,7 +140,7 @@ export function ProviderPasswordHandoff({
       <p className="surface-kicker">pub_dress</p>
       <p className="provider-password-username">{pubDress}</p>
       <p className="password-note">{t("identity.password.handoff")}</p>
-      <button className="recovery-continue" type="button" onClick={onHandoff}>
+      <button className="sign-in-primary" type="button" onClick={onHandoff}>
         {t("identity.password.handoffOpen")}
       </button>
       <button className="text-action" type="button" onClick={onReturn}>

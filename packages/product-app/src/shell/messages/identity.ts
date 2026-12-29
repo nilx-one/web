@@ -7,7 +7,6 @@
  * so the English here must stay exactly what that view-model says.
  */
 export const IDENTITY_EN = {
-  "identity.eyebrow": "0x1 identity",
   "identity.stage": "pre-alpha",
   "identity.or": "or",
   "identity.heading.avatar": "Choose your body.",
@@ -35,7 +34,7 @@ export const IDENTITY_EN = {
     "The same field resolves registration or sign-in for you.",
   "identity.provider.signInWith": "Sign in with",
   "identity.provider.signInWithNamed": "Sign in with {provider}",
-  "identity.provider.web": "web",
+  "identity.provider.orWith": "or with",
   "identity.ais.heading": "Sign in to 0x1",
   "identity.ais.signIn": "Sign in with aiaiaiai",
   "identity.ais.resume": "Continue as {address}",
@@ -235,7 +234,6 @@ export const IDENTITY_EN = {
 } as const;
 
 export const IDENTITY_UK: Readonly<Record<keyof typeof IDENTITY_EN, string>> = {
-  "identity.eyebrow": "Ідентичність 0x1",
   "identity.stage": "пре-альфа",
   "identity.or": "або",
   "identity.heading.avatar": "Оберіть своє тіло.",
@@ -263,8 +261,8 @@ export const IDENTITY_UK: Readonly<Record<keyof typeof IDENTITY_EN, string>> = {
     "Одне поле саме визначає, реєструватися вам чи входити.",
   "identity.provider.signInWith": "Увійти через",
   "identity.provider.signInWithNamed": "Увійти через {provider}",
-  "identity.provider.web": "веб",
-  "identity.ais.heading": "Вхід до 0x1",
+  "identity.provider.orWith": "або через",
+  "identity.ais.heading": "Увійти в 0x1",
   "identity.ais.signIn": "Увійти через aiaiaiai",
   "identity.ais.resume": "Продовжити як {address}",
   "identity.ais.legacySignIn": "Увійти з наявним 0x1 Bond",

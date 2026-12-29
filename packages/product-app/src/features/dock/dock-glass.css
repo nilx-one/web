@@ -7,7 +7,8 @@
    violet the Avaia. The map's own tokens are redefined here, so the Dock, the
    notices and the controls on the map are all made of the same material. */
 :is(.authenticated-map-home, .business-world)
-  :is(.app-shell__bottom, .app-shell__toasts, .app-shell__overlay) {
+  :is(.app-shell__bottom, .app-shell__toasts, .app-shell__overlay),
+.sign-in-stage {
   --dock-gold: #ffc56e;
   --dock-gold-deep: #ff9f38;
   --dock-cyan: #5fd8ff;

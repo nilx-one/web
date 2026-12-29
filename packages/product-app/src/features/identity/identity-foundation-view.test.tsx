@@ -832,6 +832,34 @@ describe("sign in through aiaiaiai", () => {
     expect(screen.queryByLabelText("pub_dress")).not.toBeInTheDocument();
   });
 
+  it("holds its title still while the form unfolds under a title of its own", () => {
+    view(
+      {
+        ...form,
+        mode: "initial",
+        status: { kind: "idle", detail: "Case-sensitive · 2–32 characters" },
+      },
+      { href: "/api/v1/auth/aiaiaiai/start?return=%2F" },
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Sign in to 0x1" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Have a Bond with a password here? Move it to aiaiaiai",
+      }),
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Sign in to 0x1" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Enter your pub_dress." }),
+    ).toBeVisible();
+  });
+
   it("never offers to create a Bond with a password when aiaiaiai signs people in", () => {
     view(
       {
@@ -857,5 +885,69 @@ describe("sign in through aiaiaiai", () => {
         "No Bond with this pub_dress. New Bonds are created through aiaiaiai.",
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe("a page with one thing to say", () => {
+  const view = (identity: object, onRetryContext?: () => void) =>
+    render(
+      <IdentityFoundationView
+        password=""
+        selection={{ discriminator: "0", slug: "" }}
+        viewModel={{
+          hostLabel: "Telegram host",
+          safeArea: { top: 0, right: 0, bottom: 0, left: 0 },
+          showProviderRow: false,
+          runtime: {
+            tone: "loading",
+            label: "Loading shared Core",
+            detail: "Checking the versioned WebAssembly boundary.",
+          },
+          identity: identity as never,
+        }}
+        {...(onRetryContext === undefined ? {} : { onRetryContext })}
+        onCredentialAutofill={vi.fn()}
+        onForgetRemembered={vi.fn()}
+        onLogout={vi.fn()}
+        onPasswordChange={vi.fn()}
+        onResolvePubDress={vi.fn()}
+        onSelectionChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+  it("says it once, and out loud", () => {
+    for (const [kind, detail] of [
+      ["loading", "Checking this browser…"],
+      ["provider-required", "Open 0x1 from Telegram to continue."],
+    ] as const) {
+      const { unmount } = view({ kind, detail });
+
+      expect(screen.getByText(detail)).toHaveAttribute("role", "status");
+      expect(screen.queryByRole("button")).toBeNull();
+      unmount();
+    }
+  });
+
+  it("offers another try under what went wrong", () => {
+    const onRetryContext = vi.fn();
+    view(
+      {
+        kind: "unavailable",
+        detail: "Identity authentication is temporarily unavailable.",
+      },
+      onRetryContext,
+    );
+
+    const said = screen.getByText(
+      "Identity authentication is temporarily unavailable.",
+      { selector: "[role=status]" },
+    );
+    const retry = screen.getByRole("button", { name: "Try again" });
+    expect(
+      said.compareDocumentPosition(retry) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(retry);
+    expect(onRetryContext).toHaveBeenCalledOnce();
   });
 });

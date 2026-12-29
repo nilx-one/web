@@ -7,7 +7,7 @@ import type {
   PubDressLabelResolutionResult,
   PubDressSelection,
 } from "@nilx-one/application";
-import { AppChrome, RuntimeStatus } from "@nilx-one/ui";
+import { RuntimeStatus } from "@nilx-one/ui";
 import { useId, useState } from "react";
 import { AuthForm } from "@aiaiaiai/auth-view";
 export { calculateFieldReflection } from "@aiaiaiai/auth-view";
@@ -25,8 +25,9 @@ import {
 import type { AisSignInFailure } from "./ais-sign-in";
 import { PubDressUrlField } from "./pub-dress-url-field";
 import { createPubDressUrlViewState } from "./pub-dress-url-view-model";
+import { AisWave, SignInStage, SignInTitle } from "./sign-in-stage";
+import "./sign-in.css";
 import {
-  HOST_LABEL_KEYS,
   RUNTIME_LABEL_KEYS,
   translateCopy,
   translateFirst,
@@ -170,34 +171,30 @@ function AisSignIn({ ais }: { ais: AisSignInViewState }) {
   const { t } = useLocalization();
   return (
     <section className="ais-sign-in" aria-labelledby="ais-sign-in-label">
-      <a id="ais-sign-in-label" className="ais-sign-in__button" href={ais.href}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
-        </svg>
+      {ais.failure === undefined ? null : (
+        <p className="identity-error" role="alert">
+          {t(AIS_FAILURE_COPY[ais.failure])}
+        </p>
+      )}
+      <a id="ais-sign-in-label" className="sign-in-primary" href={ais.href}>
+        <AisWave />
         <span>
           {ais.resumePubDress === undefined
             ? t("identity.ais.signIn")
             : t("identity.ais.resume").replace("{address}", ais.resumePubDress)}
         </span>
       </a>
-      {ais.resumePubDress === undefined ? (
-        <p className="identity-status" id="ais-sign-in-note">
-          {t("identity.ais.note")}
-        </p>
-      ) : null}
-      {ais.failure === undefined ? null : (
-        <p className="identity-status identity-status--error" role="alert">
-          {t(AIS_FAILURE_COPY[ais.failure])}
-        </p>
-      )}
     </section>
   );
 }
 
 function ProviderRow({
   auth,
+  beside,
 }: {
   auth: BrowserProviderAuthViewState | undefined;
+  /** Whether another way in stands above this one. */
+  beside: boolean;
 }) {
   const { t } = useLocalization();
   const signInWith = (provider: string) =>
@@ -212,8 +209,15 @@ function ProviderRow({
           ? "GitHub"
           : undefined;
   return (
-    <section className="provider-row" aria-labelledby="provider-row-label">
-      <span id="provider-row-label">{t("identity.provider.signInWith")}</span>
+    <section
+      className="provider-row"
+      aria-label={t("identity.provider.signInWith")}
+    >
+      <p className="identity-divider" aria-hidden="true">
+        {t(
+          beside ? "identity.provider.orWith" : "identity.provider.signInWith",
+        )}
+      </p>
       <div className="provider-buttons">
         <button
           type="button"
@@ -225,7 +229,6 @@ function ProviderRow({
             <path d="m4 11 15-6-4.7 14-3.6-4.1L8 17l.6-4.1L17 7.4 6.4 12.2 4 11Z" />
           </svg>
           <span>Telegram</span>
-          <small>{t("identity.provider.web")}</small>
         </button>
         <button
           type="button"
@@ -239,7 +242,6 @@ function ProviderRow({
             <circle cx="14.5" cy="11.5" r="1" />
           </svg>
           <span>Discord</span>
-          <small>{t("identity.provider.web")}</small>
         </button>
         <button
           type="button"
@@ -251,7 +253,6 @@ function ProviderRow({
             <path d="M12 2.8a9.3 9.3 0 0 0-2.9 18.1c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 0 1.6 1 1.6 1 .9 1.6 2.4 1.1 2.9.9.1-.7.4-1.1.7-1.4-2.3-.3-4.6-1.1-4.6-4.9 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.5 9.5 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.8-2.3 4.6-4.6 4.9.4.3.7 1 .7 1.9v2.8c0 .3.2.6.7.5A9.3 9.3 0 0 0 12 2.8Z" />
           </svg>
           <span>GitHub</span>
-          <small>{t("identity.provider.web")}</small>
         </button>
       </div>
       {pendingLabel === undefined ? null : (
@@ -265,9 +266,10 @@ function ProviderRow({
               pendingLabel,
             )}
           </p>
-          <div className="provider-buttons">
+          <div className="provider-choices">
             {suggestedPubDress === undefined ? null : (
               <button
+                className="sign-in-secondary"
                 type="button"
                 onClick={() =>
                   auth?.onApplySuggestedPubDress(suggestedPubDress)
@@ -280,6 +282,7 @@ function ProviderRow({
               </button>
             )}
             <button
+              className="sign-in-secondary"
               type="button"
               onClick={() => auth?.onChooseExistingIdentity()}
             >
@@ -489,165 +492,185 @@ export function IdentityFoundationView({
           },
         ],
   );
+  /** All these states have to say is one sentence; there is nothing to fill in. */
+  const telling =
+    identity.kind === "loading" ||
+    identity.kind === "provider-required" ||
+    identity.kind === "unavailable";
+  const waiting = identity.kind === "loading";
+  const subtitle = !aisPrimary
+    ? lede(identity, t)
+    : aisSignIn.resumePubDress === undefined
+      ? t("identity.ais.note")
+      : undefined;
   return (
-    <AppChrome
-      copy={{
-        skip: t("chrome.skip"),
-        home: t("chrome.home"),
-        currentHost: t("chrome.currentHost"),
-      }}
-      hostLabel={translateFirst(t, viewModel.hostLabel, HOST_LABEL_KEYS)}
+    <SignInStage
+      hostLabel={viewModel.hostLabel}
       safeArea={viewModel.safeArea}
-      footer={
-        <>
-          <span>0x1 · {t("identity.stage")}</span>
-          <span>© 2026 aiaiaiai · aiaiaiai.org</span>
-        </>
-      }
+      titleId="foundation-title"
+      waiting={waiting}
     >
-      <div className="foundation-layout">
-        <section className="identity-panel" aria-labelledby="foundation-title">
-          <div className="identity-copy">
-            <p className="eyebrow">{t("identity.eyebrow")}</p>
-            <h1 id="foundation-title">
-              {showLegacySignIn
-                ? heading(identity, t)
-                : t("identity.ais.heading")}
-            </h1>
-            {showLegacySignIn ? (
-              <p className="foundation-lede">{lede(identity, t)}</p>
-            ) : null}
-          </div>
+      <div className="identity-copy">
+        <h1
+          id="foundation-title"
+          {...(waiting ? { className: "visually-hidden" } : {})}
+        >
+          <SignInTitle
+            text={aisPrimary ? t("identity.ais.heading") : heading(identity, t)}
+          />
+        </h1>
+        {waiting ? (
+          <span className="identity-copy__pulse" aria-hidden="true">
+            <AisWave />
+          </span>
+        ) : null}
+        {subtitle === undefined ? null : (
+          <p
+            className="foundation-lede"
+            {...(telling ? { role: "status" } : {})}
+          >
+            {subtitle}
+          </p>
+        )}
+      </div>
 
-          <div className="identity-surface">
-            {onRetryContext === undefined ? null : (
-              <button type="button" onClick={onRetryContext}>
-                {t("failure.retry")}
-              </button>
-            )}
-            {aisSignIn !== undefined && viewModel.identity.kind === "form" ? (
-              <AisSignIn ais={aisSignIn} />
-            ) : null}
-            {viewModel.showProviderRow ? (
-              <>
-                {aisSignIn !== undefined && identity.kind === "form" ? (
-                  <div className="identity-divider" aria-hidden="true">
-                    <span>{t("identity.or")}</span>
-                  </div>
-                ) : null}
-                <ProviderRow auth={browserProviderAuth} />
-                <div className="identity-divider" aria-hidden="true">
-                  <span>{t("identity.or")}</span>
-                </div>
-              </>
-            ) : null}
-            {aisPrimary && legacyOffered ? (
-              <button
-                className="identity-legacy-toggle"
-                type="button"
-                aria-expanded={legacySignInOpen}
-                aria-controls={legacySignInId}
-                onClick={() => setLegacySignInOpen((open) => !open)}
-              >
-                {t("identity.legacy.summary")}
-              </button>
-            ) : null}
-            <div
-              id={legacySignInId}
-              className="identity-legacy-controls"
-              hidden={!showLegacySignIn}
+      {telling && onRetryContext === undefined ? null : (
+        <div className="identity-surface">
+          {onRetryContext === undefined ? null : (
+            <button
+              className="sign-in-primary"
+              type="button"
+              onClick={onRetryContext}
             >
-              {aisPrimary && legacySignInOpen ? (
-                <p className="identity-status">{t("identity.legacy.note")}</p>
-              ) : null}
-              {viewModel.identity.kind === "provider-password" &&
-              passwordHandoff !== undefined ? (
-                <ProviderPasswordHandoff
-                  pubDress={viewModel.identity.pubDress}
-                  onHandoff={passwordHandoff.open}
-                  onReturn={passwordHandoff.returned}
-                />
-              ) : viewModel.identity.kind === "provider-password" ? (
-                <ProviderPasswordForm
-                  key={viewModel.identity.pubDress}
-                  pubDress={viewModel.identity.pubDress}
+              {t("failure.retry")}
+            </button>
+          )}
+          {aisSignIn !== undefined && identity.kind === "form" ? (
+            <AisSignIn ais={aisSignIn} />
+          ) : null}
+          {viewModel.showProviderRow ? (
+            <>
+              <ProviderRow
+                auth={browserProviderAuth}
+                beside={aisSignIn !== undefined && identity.kind === "form"}
+              />
+              {aisPrimary ? null : (
+                <p className="identity-divider" aria-hidden="true">
+                  {t("identity.or")}
+                </p>
+              )}
+            </>
+          ) : null}
+          {aisPrimary && legacyOffered ? (
+            <button
+              className="identity-legacy-toggle"
+              type="button"
+              aria-expanded={legacySignInOpen}
+              aria-controls={legacySignInId}
+              onClick={() => setLegacySignInOpen((open) => !open)}
+            >
+              <span>{t("identity.legacy.summary")}</span>{" "}
+              <svg viewBox="0 0 12 12" aria-hidden="true">
+                <path d="m2.5 4.5 3.5 3 3.5-3" />
+              </svg>
+            </button>
+          ) : null}
+          <div
+            id={legacySignInId}
+            className="identity-legacy-controls"
+            hidden={!showLegacySignIn}
+          >
+            {aisPrimary && legacySignInOpen ? (
+              <div className="identity-legacy-copy">
+                <h2>{heading(identity, t)}</h2>
+                <p>{t("identity.legacy.note")}</p>
+              </div>
+            ) : null}
+            {identity.kind === "provider-password" &&
+            passwordHandoff !== undefined ? (
+              <ProviderPasswordHandoff
+                pubDress={identity.pubDress}
+                onHandoff={passwordHandoff.open}
+                onReturn={passwordHandoff.returned}
+              />
+            ) : identity.kind === "provider-password" ? (
+              <ProviderPasswordForm
+                key={identity.pubDress}
+                pubDress={identity.pubDress}
+                password={password}
+                busy={identity.busy}
+                {...(identity.error === undefined
+                  ? {}
+                  : { error: identity.error })}
+                onPasswordChange={onPasswordChange}
+                onSubmit={onSubmit}
+              />
+            ) : identity.kind === "form" ? (
+              showLegacySignIn ? (
+                <IdentityForm
+                  identity={identity}
+                  legacyOnly={aisSignIn !== undefined}
                   password={password}
-                  busy={viewModel.identity.busy}
-                  {...(viewModel.identity.error === undefined
-                    ? {}
-                    : { error: viewModel.identity.error })}
+                  pubDressLabelDerivation={pubDressLabelDerivation}
+                  pubDressLabelDerivationPending={
+                    pubDressLabelDerivationPending
+                  }
+                  pubDressUrlResolution={pubDressUrlResolution}
+                  selection={selection}
+                  onCredentialAutofill={onCredentialAutofill}
+                  onForgetRemembered={onForgetRemembered}
                   onPasswordChange={onPasswordChange}
+                  onResolvePubDress={onResolvePubDress}
+                  onSelectionChange={onSelectionChange}
                   onSubmit={onSubmit}
                 />
-              ) : viewModel.identity.kind === "form" ? (
-                showLegacySignIn ? (
-                  <IdentityForm
-                    identity={viewModel.identity}
-                    legacyOnly={aisSignIn !== undefined}
-                    password={password}
-                    pubDressLabelDerivation={pubDressLabelDerivation}
-                    pubDressLabelDerivationPending={
-                      pubDressLabelDerivationPending
-                    }
-                    pubDressUrlResolution={pubDressUrlResolution}
-                    selection={selection}
-                    onCredentialAutofill={onCredentialAutofill}
-                    onForgetRemembered={onForgetRemembered}
-                    onPasswordChange={onPasswordChange}
-                    onResolvePubDress={onResolvePubDress}
-                    onSelectionChange={onSelectionChange}
-                    onSubmit={onSubmit}
-                  />
-                ) : null
-              ) : viewModel.identity.kind === "avatar-choice" ? (
-                <AvatarChoiceView
-                  state={viewModel.identity}
-                  onChoose={(model) => onAvatarChoice?.(model)}
-                  onSkip={() => onSkipAvatarChoice?.()}
-                />
-              ) : viewModel.identity.kind === "authenticated" ? (
-                <section className="authenticated-surface" aria-live="polite">
-                  <span className="surface-kicker">
-                    {t("identity.authenticated")}
-                  </span>
-                  <strong>{viewModel.identity.pubDress}</strong>
-                  {browserProviderAuth?.pendingProvider !== undefined ? (
-                    <button
-                      type="button"
-                      onClick={browserProviderAuth.onChooseExistingIdentity}
-                    >
-                      {t("identity.provider.connectExisting").replaceAll(
-                        "{pubDress}",
-                        viewModel.identity.pubDress,
-                      )}
-                    </button>
-                  ) : null}
-                  {viewModel.identity.native ? (
-                    <button type="button" onClick={onLogout}>
-                      {t("header.signOut")}
-                    </button>
-                  ) : null}
-                </section>
-              ) : (
-                <section className="identity-message" aria-live="polite">
-                  <span className="message-orbit" aria-hidden="true" />
-                  <p>{translateCopy(t, viewModel.identity.detail)}</p>
-                </section>
-              )}
-            </div>
+              ) : null
+            ) : identity.kind === "avatar-choice" ? (
+              <AvatarChoiceView
+                state={identity}
+                onChoose={(model) => onAvatarChoice?.(model)}
+                onSkip={() => onSkipAvatarChoice?.()}
+              />
+            ) : identity.kind === "authenticated" ? (
+              <section className="authenticated-surface" aria-live="polite">
+                <span className="surface-kicker">
+                  {t("identity.authenticated")}
+                </span>
+                <strong>{identity.pubDress}</strong>
+                {browserProviderAuth?.pendingProvider !== undefined ? (
+                  <button
+                    className="sign-in-primary"
+                    type="button"
+                    onClick={browserProviderAuth.onChooseExistingIdentity}
+                  >
+                    {t("identity.provider.connectExisting").replaceAll(
+                      "{pubDress}",
+                      identity.pubDress,
+                    )}
+                  </button>
+                ) : null}
+                {identity.native ? (
+                  <button
+                    className="sign-in-secondary"
+                    type="button"
+                    onClick={onLogout}
+                  >
+                    {t("header.signOut")}
+                  </button>
+                ) : null}
+              </section>
+            ) : null}
           </div>
+        </div>
+      )}
 
-          <RuntimeStatus
-            tone={viewModel.runtime.tone}
-            label={translateFirst(
-              t,
-              viewModel.runtime.label,
-              RUNTIME_LABEL_KEYS,
-            )}
-            detail={translateCopy(t, viewModel.runtime.detail)}
-          />
-        </section>
-      </div>
-    </AppChrome>
+      {waiting ? null : (
+        <RuntimeStatus
+          tone={viewModel.runtime.tone}
+          label={translateFirst(t, viewModel.runtime.label, RUNTIME_LABEL_KEYS)}
+          detail={translateCopy(t, viewModel.runtime.detail)}
+        />
+      )}
+    </SignInStage>
   );
 }
