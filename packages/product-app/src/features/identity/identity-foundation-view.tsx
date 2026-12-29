@@ -167,7 +167,14 @@ const AIS_FAILURE_COPY = {
   other: "identity.ais.failure.other",
 } as const;
 
-function AisSignIn({ ais }: { ais: AisSignInViewState }) {
+function AisSignIn({
+  ais,
+  beside,
+}: {
+  ais: AisSignInViewState;
+  /** Whether the person has chosen the password form under it instead. */
+  beside: boolean;
+}) {
   const { t } = useLocalization();
   return (
     <section className="ais-sign-in" aria-labelledby="ais-sign-in-label">
@@ -176,7 +183,11 @@ function AisSignIn({ ais }: { ais: AisSignInViewState }) {
           {t(AIS_FAILURE_COPY[ais.failure])}
         </p>
       )}
-      <a id="ais-sign-in-label" className="sign-in-primary" href={ais.href}>
+      <a
+        id="ais-sign-in-label"
+        className={beside ? "sign-in-secondary" : "sign-in-primary"}
+        href={ais.href}
+      >
         <AisWave />
         <span>
           {ais.resumePubDress === undefined
@@ -546,7 +557,10 @@ export function IdentityFoundationView({
             </button>
           )}
           {aisSignIn !== undefined && identity.kind === "form" ? (
-            <AisSignIn ais={aisSignIn} />
+            <AisSignIn
+              ais={aisSignIn}
+              beside={aisPrimary && showLegacySignIn}
+            />
           ) : null}
           {viewModel.showProviderRow ? (
             <>

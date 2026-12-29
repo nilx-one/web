@@ -131,7 +131,7 @@
   font-weight: 620;
 }
 
-.sign-in-primary svg {
+:is(.sign-in-primary, .sign-in-secondary) svg {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
@@ -141,7 +141,7 @@
   stroke-width: 2;
 }
 
-.sign-in-primary > span {
+:is(.sign-in-primary, .sign-in-secondary) > span {
   min-width: 0;
   overflow-wrap: anywhere;
 }

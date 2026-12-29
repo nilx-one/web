@@ -9,7 +9,7 @@ export interface RuntimeStatusProps {
 
 export function RuntimeStatus({ detail, label, tone }: RuntimeStatusProps) {
   return (
-    <section className="runtime-status" aria-live="polite">
+    <section className="runtime-status" data-tone={tone} aria-live="polite">
       <span className={`runtime-indicator runtime-indicator--${tone}`} />
       <div>
         <p className="runtime-label">{label}</p>

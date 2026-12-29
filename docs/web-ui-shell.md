@@ -148,8 +148,9 @@ city: `features/identity/sign-in-stage.tsx` is the page, `sign-in.css` what is
 written on the pane. Everything before the world is said there: the ways in, the
 forms, the choice of a body, and moving a Bond to aiaiaiai.
 
-- **Gold is the way in**, one per state; every other action is cyan. Where
-  aiaiaiai signs people in, the title stays "Sign in to 0x1" whatever the
+- **Gold is the way in**, never two at once; every other action is cyan. While
+  the password form is unfolded the gold is its own, and "Sign in with aiaiaiai"
+  waits in cyan. Where aiaiaiai signs people in, the title stays "Sign in to 0x1" whatever the
   unfolded password form under it is asking for.
 - **The city follows the language**, as on the aiaiaiai sign-in page that comes
   next: Kyiv for Ukrainian and English, Saint Petersburg for Russian. The light
@@ -158,6 +159,9 @@ forms, the choice of a body, and moving a Bond to aiaiaiai.
 - **Nobody waits in the evening.** Until the host has answered who is here, the
   page keeps the ground it was opened with, so a signed-in person never sees the
   scene flash by on the way to the world.
+- **A failed Core is said everywhere.** Inside Telegram, Discord and a native
+  host the footer and the runtime line are left out, except when the runtime is
+  blocked: the frame around the page cannot know that.
 - **The scene is decoration.** It is hidden from assistive technology, and the
   Avaia beside the pane only mirrors what the page already says in words: she
   minds an error, and shuts her eyes while a password is shown.

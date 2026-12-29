@@ -447,9 +447,13 @@
     0 0 0.2rem rgb(24 16 34 / 0.8);
 }
 
-/* Inside another app the frame around the page already says where this is. */
+/* Inside another app the frame around the page already says where this is. It
+   cannot say that Core failed, so a blocked runtime stays on the page. */
 :root:is([data-host="telegram"], [data-host="discord"], [data-host="native"])
-  :is(.sign-in-stage__footer, .sign-in-stage .runtime-status) {
+  :is(
+    .sign-in-stage__footer,
+    .sign-in-stage .runtime-status:not([data-tone="blocked"])
+  ) {
   display: none;
 }
 

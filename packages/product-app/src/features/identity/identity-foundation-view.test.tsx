@@ -1,6 +1,8 @@
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
 
+import { readFileSync } from "node:fs";
+
 import {
   act,
   fireEvent,
@@ -15,6 +17,7 @@ import {
   IdentityFoundationView,
   calculateFieldReflection,
 } from "./identity-foundation-view";
+import type { RuntimeViewState } from "./identity-foundation-view-model";
 import { chooseLocale } from "../../shell/localization";
 
 afterEach(() => {
@@ -765,6 +768,27 @@ describe("sign in through aiaiaiai", () => {
     ).toBeInTheDocument();
   });
 
+  it("hands its gold to the password form for as long as that is unfolded", () => {
+    view(form, { href: "/api/v1/auth/aiaiaiai/start?return=%2F" });
+    const link = screen.getByRole("link", { name: "Sign in with aiaiaiai" });
+    const toggle = screen.getByRole("button", {
+      name: "Have a Bond with a password here? Move it to aiaiaiai",
+    });
+    const gold = () =>
+      document.querySelectorAll(".sign-in-primary, .integrated-action");
+
+    expect([...gold()]).toEqual([link]);
+
+    fireEvent.click(toggle);
+    expect(link).toHaveClass("sign-in-secondary");
+    expect(link).toHaveAttribute("href");
+    expect(gold()).toHaveLength(1);
+    expect(gold()[0]).toHaveAttribute("type", "submit");
+
+    fireEvent.click(toggle);
+    expect([...gold()]).toEqual([link]);
+  });
+
   it("says why the last return did not sign the person in, in their language", () => {
     chooseLocale("uk-UA");
     view(form, {
@@ -950,4 +974,69 @@ describe("a page with one thing to say", () => {
     fireEvent.click(retry);
     expect(onRetryContext).toHaveBeenCalledOnce();
   });
+});
+
+describe("the runtime line inside another app", () => {
+  const styles = document.createElement("style");
+  styles.textContent = readFileSync(
+    "packages/product-app/src/features/identity/sign-in-stage.css",
+    "utf8",
+  );
+
+  afterEach(() => {
+    styles.remove();
+    delete document.documentElement.dataset.host;
+  });
+
+  const labels = {
+    loading: "Loading shared Core",
+    ready: "Shared Core ready",
+    blocked: "Shared Core required",
+  } as const;
+  const show = (tone: keyof typeof labels) =>
+    render(
+      <IdentityFoundationView
+        password=""
+        selection={{ discriminator: "0", slug: "" }}
+        viewModel={{
+          hostLabel: "Telegram host",
+          safeArea: { top: 0, right: 0, bottom: 0, left: 0 },
+          showProviderRow: false,
+          runtime: {
+            tone,
+            label: labels[tone],
+            detail: "What the runtime has to say.",
+          } as RuntimeViewState,
+          identity: { kind: "provider-required", detail: "Open 0x1 there." },
+        }}
+        onCredentialAutofill={vi.fn()}
+        onForgetRemembered={vi.fn()}
+        onLogout={vi.fn()}
+        onPasswordChange={vi.fn()}
+        onResolvePubDress={vi.fn()}
+        onSelectionChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+  it.each(["telegram", "discord", "native"])(
+    "keeps a blocked Core in sight in %s and leaves out the rest",
+    (host) => {
+      document.head.append(styles);
+      document.documentElement.dataset.host = host;
+
+      for (const tone of ["loading", "ready"] as const) {
+        const { unmount } = show(tone);
+        expect(screen.getByText(labels[tone])).not.toBeVisible();
+        unmount();
+      }
+
+      show("blocked");
+      expect(screen.getByText(labels.blocked)).toBeVisible();
+      expect(screen.getByText("What the runtime has to say.")).toBeVisible();
+      expect(
+        screen.getByRole("contentinfo", { hidden: true }),
+      ).not.toBeVisible();
+    },
+  );
 });
