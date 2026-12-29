@@ -9,42 +9,50 @@ never defines Bond, Relationship, BondChain, or any other protocol truth.
 ## Layers
 
 ```text
-┌─────────────────────────────────────┐
-│ HEADER                              │
-│                         ┌─────────┐ │
-│                         │ toast 1 │ │
-│                         ├─────────┤ │
-│                         │ toast 2 │ │
-│                         └─────────┘ │
-│                                     │
-│              WORLD                  │
-│          map / spatial field        │
-│                                     │
-│       ┌─────────────────────┐       │
-│       │        DOCK         │       │
-│       │  grows ↑ if needed  │       │
-│       └─────────────────────┘       │
-└─────────────────────────────────────┘
-                  ↑ bottom safe-area
+  compact, regular                       wide
+┌─────────────────────┐   ┌─────────────────────────────────────┐
+│         ┌─────────┐ │   │ ┌───────────────┐       ┌─────────┐ │
+│         │ toast 1 │ │   │ │     DOCK      │       │ toast 1 │ │
+│         ├─────────┤ │   │ │  grows ↑ if   │       ├─────────┤ │
+│         │ toast 2 │ │   │ │    needed     │       │ toast 2 │ │
+│         └─────────┘ │   │ │               │       └─────────┘ │
+│        WORLD        │   │ │               │                   │
+│ map / spatial field │   │ │               │       WORLD       │
+│ ┌─────────────────┐ │   │ │               │ map / spatial     │
+│ │      DOCK       │ │   │ │               │ field             │
+│ │ grows ↑ if need │ │   │ │               │                   │
+│ └─────────────────┘ │   │ └───────────────┘                   │
+│ ┌─────────────────┐ │   │ ┌───────────────┐                   │
+│ │   NAVIGATION    │ │   │ │  NAVIGATION   │                   │
+│ └─────────────────┘ │   │ └───────────────┘                   │
+└─────────────────────┘   └─────────────────────────────────────┘
+                     ↑ bottom safe area
 ```
 
-`AppShell` composes five viewport-anchored layers, back to front:
+There is no bar across the top. `AppShell` composes four viewport-anchored
+layers, back to front:
 
-| Layer         | Anchor                  | Owns                                       |
-| ------------- | ----------------------- | ------------------------------------------ |
-| world         | fills the viewport      | the map surface and its presentation shade |
-| bottom (Dock) | bottom safe area        | contextual interaction, currently the Bond |
-| header        | top safe area           | brand, navigation, host context, overflow  |
-| toast stack   | top right, below header | transient feedback                         |
-| overlay       | fills the viewport      | announcements, popovers                    |
+| Layer       | Anchor             | Owns                                                |
+| ----------- | ------------------ | --------------------------------------------------- |
+| world       | fills the viewport | the map surface and its presentation shade          |
+| bottom      | bottom safe area   | the navigation, and above it the Dock with its name |
+| toast stack | top right          | transient feedback                                  |
+| overlay     | fills the viewport | announcements, popovers                             |
+
+A decorative frame may be traced along the viewport's edge above all of them.
+It takes no input.
 
 Invariants the shell guarantees at every supported size:
 
-- the Dock's lower edge stays attached to the bottom safe area, and content
-  growth moves its upper edge only;
-- the toast stack starts below the header, is anchored top right, and never
+- the navigation's lower edge stays attached to the bottom safe area, the Dock
+  stands on it, and content growth moves the Dock's upper edge only;
+- the toast stack is anchored top right, clear of the safe area, and never
   repositions the Dock or lives inside it;
-- the world persists behind every overlay and is never displaced by chrome.
+- the Dock leaves a strip of world above it, tall enough for one notice; on a
+  wide viewport it stands in the left corner instead and leaves the right side
+  of the world free all the way down;
+- the world persists behind every overlay and is never displaced by chrome;
+- the map's credits stay in view beside the Dock, never under it.
 
 `tests/architecture/shell-layout-contract.test.ts` asserts these against the
 stylesheet, so a later change cannot quietly drop one.
@@ -55,8 +63,14 @@ The bottom layer publishes its measured height as `--shell-bottom-height`, so
 the toast stack's ceiling is exact rather than a guess. When room runs out, the
 order of concession is: reduce toast density (a notice keeps its title and drops
 its detail), then constrain and scroll the stack, then let the Dock scroll
-internally. The Dock never leaves its anchor, and a toast is never moved into
-it.
+internally. The navigation never leaves its anchor, and a toast is never moved
+into the Dock.
+
+A person who wants the whole world folds the Dock away: by its handle, by
+pulling it down, or with **Map** in the navigation. Only the navigation stays,
+and **Dock** in it brings the Dock back. Folding leaves whatever screen was
+open, so like every other way out it asks once before it throws away something
+a person actually changed.
 
 ## Navigation
 
@@ -64,22 +78,37 @@ Routes stay canonical at every width; only their presentation changes.
 
 | Route       | Surface                                             |
 | ----------- | --------------------------------------------------- |
-| `/`         | the world with the Bond context in the Dock         |
+| `/`         | the world with the pair in the Dock                 |
 | `/identity` | the Bond profile, its edit state, and host bindings |
 | `/settings` | application settings, such as interface appearance  |
 
-`/map` remains a renderer diagnostic surface. The map is the world, so it is
-never presented as a peer tab beside identity and settings.
+`/map` remains a renderer diagnostic surface. The map is the world, so **Map**
+in the navigation is no route: it folds the Dock and leaves the world alone on
+the screen.
 
-| Presentation | Width      | Header                                              |
-| ------------ | ---------- | --------------------------------------------------- |
-| wide         | ≥ 1024px   | `0x1  /identity  /settings … ● BROWSER HOST  ⋯`     |
-| regular      | 600–1023px | `0x1  0x0sky … ● BROWSER HOST  ⚙︎  ⋯`                |
-| compact      | ≤ 599px    | `0x1  0x0sky … ● BROWSER HOST  ⋯` (settings in `⋯`) |
+The navigation is the same at every width. It stands under the Dock whatever
+the Dock is showing, so one press leads home from anywhere:
 
-The pub_dress is a native identity affordance, so it carries the identity entry
-below wide widths instead of a generic avatar. The host indicator is secondary
-context: it gives way before identity does when the header runs out of room.
+| Tab      | Leads to                                                       |
+| -------- | -------------------------------------------------------------- |
+| Dock     | the Dock's own screen: the pair, the Avaia's state, shortcuts  |
+| Map      | the world alone, with the Dock folded                          |
+| World    | what the Avaia knows of the world: places, landmarks, finds    |
+| Actions  | everything a person can do from here, each said in full        |
+| Business | the Bond's organizations, only on a host that can tell of them |
+
+World, Actions and Business are screens of the Dock, not routes: the address
+stays `/`. A screen opened from a tab keeps that tab lit and returns to it.
+
+Settings and the notices are in the Dock's own header, and `/identity` opens
+from the Bond's card. The gear and the card's chevron are real links, so the
+address bar, a middle click and the context menu stay honest.
+
+| Presentation | Width      | The Dock                                         |
+| ------------ | ---------- | ------------------------------------------------ |
+| wide         | ≥ 1024px   | 30rem in the left corner, the world on its right |
+| regular      | 600–1023px | 30rem in the middle of the lower edge            |
+| compact      | ≤ 599px    | the full width, between the shell's gutters      |
 
 ## Appearance
 
@@ -106,19 +135,30 @@ document. The map renderer is told the appearance before it is mounted, so its
 first style request is already the right variant rather than a light map that
 swaps to dark.
 
+The Dock, its navigation and the notices are smoked glass in both appearances:
+the light one lets more of the day through, the dark one less. Their tokens live
+in `features/dock/dock-glass.css`, so every screen on the Dock reads the same
+material, and the signed-in world and a business's own page read the same one.
+
 ## Ownership
 
-- the header owns navigation and host context; it never owns the toast stack,
-  Bond state, or the world's lifecycle;
-- the Dock owns contextual interaction; it never owns global navigation or
-  application settings — a settings control inside the Bond card would make the
-  Bond appear to own application state;
-- system status ("Shared Core ready") is low priority: compact, quiet, beside or
-  above the Dock, and never dressed as a toast;
+- the navigation owns where a person is; it never owns the toast stack, Bond
+  state, or the world's lifecycle;
+- the Dock owns contextual interaction. Settings are reached from its header and
+  open as a screen of their own, never from inside the Bond's card: a settings
+  control there would make the Bond appear to own application state;
+- the line under the Dock's name is the system status: the connection as the
+  browser reports it, Core as the runtime reports it, and the sync as the
+  identity service last answered. It repeats answers and never hopes for one: a
+  host with no such service says the world is ready, not that it is synced;
 - renderer status ("Loading map", "Map unavailable") is transient feedback and
-  joins the toast stack.
+  joins the toast stack. What was said and not yet put away waits behind the
+  bell;
+- the host, the Core contract and the runtime's state are facts about this
+  client, and Settings → About 0x1 says them.
 
-Host adapters may add host-specific actions to the overflow menu. They must not
-fork the canonical routes or redefine these layout semantics.
+Host adapters may pass host-specific actions, such as signing out, which
+Settings → Security offers. They must not fork the canonical routes or redefine
+these layout semantics.
 
 <!-- © 2026 aiaiaiai · aiaiaiai.org -->

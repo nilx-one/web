@@ -1,14 +1,15 @@
 /* © 2026 aiaiaiai · aiaiaiai.org */
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* The location affordance floats over the world, above the Dock's measured
-   height so it never covers the bottom layer. */
+/* The location affordance floats over the world, clear of the Dock: above its
+   measured height, or in the free corner beside it. */
 .location-control {
   position: absolute;
   right: calc(var(--shell-inset) + var(--safe-right, 0px));
   bottom: calc(
     var(--shell-inset) + var(--safe-bottom, 0px) +
-      var(--shell-bottom-height, 0px) + var(--shell-gap)
+      var(--shell-dock-clearance, var(--shell-bottom-height, 0px)) +
+      var(--shell-gap)
   );
 }
 

@@ -3,6 +3,7 @@
 
 import type { TranslationKey } from "../localization";
 import { ACTIVATION_RU } from "./activation";
+import { DOCK_RU } from "./dock";
 import { FINDS_RU } from "./finds";
 import { GUIDE_RU } from "./guide";
 
@@ -28,10 +29,7 @@ export const RU_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "failure.exhausted.title": "Лимит исчерпан",
   "failure.exhausted.description":
     "Счётчик этой операции достиг предела; это требует внимания оператора.",
-  "header.world": "Мир 0x1",
-  "header.navigation": "Навигация 0x1",
   "header.settings": "Настройки",
-  "header.more": "Ещё",
   "avaia.travel.title": "Переместиться вместе?",
   "avaia.travel.description":
     "Вы далеко от дома. Переместить {avaia} к фактической позиции устройства?",
@@ -223,7 +221,6 @@ export const RU_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "flyover.loot.special": "Это что-то особенное!",
   "flyover.loot.exclusive": "Это что-то Эксклюзивное!",
   "dock.edit": "изменить",
-  "dock.ai": "ИИ",
   "dock.unconfigured": "не настроено",
   "dock.configured": "настроено",
   "dock.notRead": "не прочитано",
@@ -259,7 +256,6 @@ export const RU_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "header.signOut": "Выйти",
   "header.moveToAis": "Перенести этот Bond в aiaiaiai",
   "shell.worldStatus": "Состояние мира",
-  "settings.application": "Приложение",
   "settings.back": "Назад",
   "settings.appearance.legend": "Внешний вид",
   "settings.appearance.light": "Светлая",
@@ -294,7 +290,6 @@ export const RU_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "runtime.loading": "Загрузка общего Core",
   "runtime.ready": "Общий Core готов",
   "runtime.required": "Нужен общий Core",
-  "runtime.contract": "контракт {version}",
   "host.browser": "хост браузера",
   "host.browserUnavailable": "браузер недоступен",
   "host.telegram": "хост Telegram",
@@ -313,12 +308,6 @@ export const RU_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "dock.inactive": "неактивно",
   "dock.error": "ошибка",
   "dock.follows": "{leader} ведёт, {follower} наблюдает",
-  "dock.caption.avaia": "Avaia ведёт · Bond там, где ты",
-  "dock.caption.bond": "Bond там, где ты · Avaia может идти следом",
-  "dock.path": "Путь Dock",
-  "dock.pathBack": "Назад к {place}",
-  "header.session": "Сессия",
-  "header.sessionLevel": "Ур. {level}",
   "dock.focusWorld": "Сфокусировать мир на {name}",
   "dock.takeWheel": "Сесть за руль как {name}",
   "dock.handWheel": "Передать руль {name}",
@@ -671,4 +660,5 @@ export const RU_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   ...GUIDE_RU,
   ...FINDS_RU,
   ...ACTIVATION_RU,
+  ...DOCK_RU,
 };

@@ -8,18 +8,17 @@ no model at all.
 
 ## What opens it
 
-The Avaia sits in the Dock beside the Bond that owns it, and the Dock's own
-action configures whoever is at the wheel. With the Avaia driving that action is
-this surface: **Set up** while nothing has been configured, **Edit** once
-something has. Both open the same screen, because the difference between
-configuring an Avaia and changing it is a sentence in a label, not a second
-screen.
+The Avaia sits in the Dock beside the Bond that owns it, and the chevron on its
+card opens this surface, whoever is at the wheel: **Set up** while nothing has
+been configured, **Edit** once something has. Both open the same screen, because
+the difference between configuring an Avaia and changing it is a sentence in a
+label, not a second screen.
 
 A fresh Bond opens with itself at the wheel — an Avaia nobody configured is
-nobody to spectate — and the Avaia's card beside it reads `unconfigured`. That
-card opens this surface too: there is no wheel to hand to an Avaia that has not
-been set up, so **Set up** is the one thing its card can do. Once configured,
-the card goes back to handing the wheel over.
+nobody to spectate — and the Avaia's card beside it reads `unconfigured`. The
+whole of that card opens this surface: there is no wheel to hand to an Avaia
+that has not been set up, so **Set up** is the one thing its card can do. Once
+configured, the card goes back to handing the wheel over.
 
 The world stays mounted through all of it. The Dock travels between its screens
 — the world, the Avaia, and back — and the map underneath is never remounted,

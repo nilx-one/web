@@ -1,0 +1,116 @@
+/* © 2026 aiaiaiai · aiaiaiai.org */
+/* SPDX-License-Identifier: MPL-2.0 */
+
+.dock-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.24rem 1rem 0.7rem 1.05rem;
+}
+
+.dock-header__name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dock-header h1 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--map-ink);
+  font-size: 1.12rem;
+  font-weight: 660;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-header p {
+  display: flex;
+  align-items: center;
+  gap: 0.36rem;
+  margin: 0.14rem 0 0;
+  overflow: hidden;
+  color: var(--map-ink);
+  font-size: 0.76rem;
+  line-height: 1.25;
+  opacity: 0.88;
+  white-space: nowrap;
+}
+
+/* A round control cut out of the same glass. */
+.dock-round {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--dock-line);
+  border-radius: 999px;
+  color: var(--map-ink);
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.12),
+    rgb(255 255 255 / 0.03)
+  );
+  cursor: pointer;
+}
+
+.dock-round .dock-icon {
+  width: 1.36rem;
+  height: 1.36rem;
+}
+
+.dock-round__badge {
+  position: absolute;
+  top: -0.16rem;
+  right: -0.2rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.02rem;
+  height: 1.02rem;
+  padding: 0 0.24rem;
+  border-radius: 999px;
+  color: #2a1602;
+  background: linear-gradient(180deg, var(--dock-gold), var(--dock-gold-deep));
+  box-shadow: 0 0 0.6rem rgb(255 160 60 / 0.6);
+  font-size: 0.62rem;
+  font-style: normal;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.dock-round__attention {
+  position: absolute;
+  top: 0.02rem;
+  right: 0.02rem;
+}
+
+@media (hover: hover) {
+  .dock-round:hover {
+    border-color: rgb(255 232 198 / 0.6);
+    background-color: rgb(255 255 255 / 0.06);
+  }
+}
+
+@container dock (min-width: 26rem) {
+  .dock-header {
+    gap: 0.75rem;
+    padding: 0.36rem 1.15rem 0.85rem 1.2rem;
+  }
+
+  .dock-header h1 {
+    font-size: 1.24rem;
+  }
+
+  .dock-header p {
+    font-size: 0.82rem;
+  }
+
+  .dock-round {
+    width: 2.7rem;
+    height: 2.7rem;
+  }
+}

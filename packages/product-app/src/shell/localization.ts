@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { ACTIVATION_EN, ACTIVATION_UK } from "./messages/activation";
+import { DOCK_EN, DOCK_UK } from "./messages/dock";
 import { GUIDE_EN, GUIDE_UK } from "./messages/guide";
 import { IDENTITY_EN, IDENTITY_UK } from "./messages/identity";
 import { RU_MESSAGES } from "./messages/russian";
@@ -41,10 +42,7 @@ const EN_MESSAGES = {
   "failure.exhausted.title": "Limit reached",
   "failure.exhausted.description":
     "A counter for this operation hit its ceiling; an operator needs to look at this.",
-  "header.world": "0x1 world",
-  "header.navigation": "0x1 navigation",
   "header.settings": "Settings",
-  "header.more": "More",
   "location.unsupported.label": "Location unavailable on this host",
   "location.unsupported.hint": "This host provides no device location.",
   "location.denied.label": "Location permission denied",
@@ -228,7 +226,6 @@ const EN_MESSAGES = {
   "flyover.loot.special": "Something special!",
   "flyover.loot.exclusive": "This looks Exclusive!",
   "dock.edit": "edit",
-  "dock.ai": "AI",
   "dock.unconfigured": "unconfigured",
   "dock.configured": "configured",
   "dock.notRead": "not read",
@@ -264,7 +261,6 @@ const EN_MESSAGES = {
   "header.signOut": "Sign out",
   "header.moveToAis": "Move this Bond to aiaiaiai",
   "shell.worldStatus": "World status",
-  "settings.application": "Application",
   "settings.back": "Back",
   "settings.appearance.legend": "Appearance",
   "settings.appearance.light": "Light",
@@ -299,7 +295,6 @@ const EN_MESSAGES = {
   "runtime.loading": "Loading shared Core",
   "runtime.ready": "Shared Core ready",
   "runtime.required": "Shared Core required",
-  "runtime.contract": "contract {version}",
   "host.browser": "browser host",
   "host.browserUnavailable": "browser unavailable",
   "host.telegram": "telegram host",
@@ -318,12 +313,6 @@ const EN_MESSAGES = {
   "dock.inactive": "inactive",
   "dock.error": "error",
   "dock.follows": "{leader} drives, {follower} watches",
-  "dock.caption.avaia": "Avaia leads · Bond is where you are",
-  "dock.caption.bond": "Bond is where you are · Avaia may walk along",
-  "dock.path": "Dock path",
-  "dock.pathBack": "Back to {place}",
-  "header.session": "Session",
-  "header.sessionLevel": "Lv {level}",
   "dock.focusWorld": "Focus the world on {name}",
   "dock.takeWheel": "Take the wheel as {name}",
   "dock.handWheel": "Hand the wheel to {name}",
@@ -348,6 +337,7 @@ const EN_MESSAGES = {
   ...GUIDE_EN,
   ...FINDS_EN,
   ...ACTIVATION_EN,
+  ...DOCK_EN,
 } as const;
 
 export type TranslationKey = keyof typeof EN_MESSAGES;
@@ -414,10 +404,7 @@ const UK_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "failure.exhausted.title": "Ліміт вичерпано",
   "failure.exhausted.description":
     "Лічильник цієї операції досяг межі; це потребує уваги оператора.",
-  "header.world": "Світ 0x1",
-  "header.navigation": "Навігація 0x1",
   "header.settings": "Налаштування",
-  "header.more": "Більше",
   "location.unsupported.label": "Геолокація недоступна в цьому хості",
   "location.unsupported.hint": "Цей хост не надає геолокацію пристрою.",
   "location.denied.label": "Доступ до геолокації заборонено",
@@ -604,7 +591,6 @@ const UK_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "flyover.loot.special": "Це щось особливе!",
   "flyover.loot.exclusive": "Це щось Ексклюзивне!",
   "dock.edit": "змінити",
-  "dock.ai": "ШІ",
   "dock.unconfigured": "не налаштовано",
   "dock.configured": "налаштовано",
   "dock.notRead": "не прочитано",
@@ -640,7 +626,6 @@ const UK_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "header.signOut": "Вийти",
   "header.moveToAis": "Перенести цей Bond до aiaiaiai",
   "shell.worldStatus": "Стан світу",
-  "settings.application": "Застосунок",
   "settings.back": "Назад",
   "settings.appearance.legend": "Вигляд",
   "settings.appearance.light": "Світлий",
@@ -675,7 +660,6 @@ const UK_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "runtime.loading": "Завантаження спільного Core",
   "runtime.ready": "Спільний Core готовий",
   "runtime.required": "Потрібен спільний Core",
-  "runtime.contract": "контракт {version}",
   "host.browser": "хост браузера",
   "host.browserUnavailable": "браузер недоступний",
   "host.telegram": "хост Telegram",
@@ -694,12 +678,6 @@ const UK_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "dock.inactive": "неактивно",
   "dock.error": "помилка",
   "dock.follows": "{leader} веде, {follower} спостерігає",
-  "dock.caption.avaia": "Avaia веде · Bond там, де ти",
-  "dock.caption.bond": "Bond там, де ти · Avaia може йти слідом",
-  "dock.path": "Шлях Dock",
-  "dock.pathBack": "Назад до {place}",
-  "header.session": "Сесія",
-  "header.sessionLevel": "Рів. {level}",
   "dock.focusWorld": "Сфокусувати світ на {name}",
   "dock.takeWheel": "Сісти за кермо як {name}",
   "dock.handWheel": "Передати кермо {name}",
@@ -725,6 +703,7 @@ const UK_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   ...GUIDE_UK,
   ...FINDS_UK,
   ...ACTIVATION_UK,
+  ...DOCK_UK,
 };
 
 const CATALOGS: Readonly<

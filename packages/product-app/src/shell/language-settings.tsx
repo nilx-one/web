@@ -15,6 +15,14 @@ const DETECTED_KEYS = {
   "ru-RU": "settings.language.detected.ru",
 } as const satisfies Record<string, TranslationKey>;
 
+/** What each choice is called; a language is named in that language. */
+export const LANGUAGE_KEYS = {
+  auto: "settings.language.auto",
+  en: "settings.language.english",
+  "uk-UA": "settings.language.ukrainian",
+  "ru-RU": "settings.language.russian",
+} as const satisfies Record<LocalePreference, TranslationKey>;
+
 /** Local interface language choice. This never enters identity or Core state. */
 export function LanguageSettings() {
   const localization = useLocalization();
@@ -22,19 +30,6 @@ export function LanguageSettings() {
     "auto",
     ...localization.offered,
   ];
-
-  function optionLabel(preference: LocalePreference): string {
-    switch (preference) {
-      case "auto":
-        return localization.t("settings.language.auto");
-      case "en":
-        return localization.t("settings.language.english");
-      case "uk-UA":
-        return localization.t("settings.language.ukrainian");
-      case "ru-RU":
-        return localization.t("settings.language.russian");
-    }
-  }
 
   return (
     <fieldset className="interface-settings__appearance">
@@ -44,7 +39,7 @@ export function LanguageSettings() {
         label={localization.t("settings.language.legend")}
         options={options.map((preference) => ({
           value: preference,
-          label: optionLabel(preference),
+          label: localization.t(LANGUAGE_KEYS[preference]),
           ...(preference === "auto"
             ? { detail: localization.t(DETECTED_KEYS[localization.resolved]) }
             : {}),

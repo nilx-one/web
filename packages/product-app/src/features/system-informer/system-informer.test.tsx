@@ -149,6 +149,39 @@ describe("Ping system informer", () => {
       finished,
     );
   });
+  it("hands over what was said so the Dock's bell can keep and dismiss it", async () => {
+    const user = userEvent.setup();
+    function Bell() {
+      const { results, dismiss } = useSystemInformer();
+      return (
+        <ul aria-label="Kept">
+          {results.map((result) => (
+            <li key={result.id}>
+              <button onClick={() => dismiss(result.id)}>
+                Put away {result.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    render(
+      <SystemInformerProvider>
+        <Producer />
+        <Bell />
+      </SystemInformerProvider>,
+    );
+    const kept = within(screen.getByRole("list", { name: "Kept" }));
+    await user.click(screen.getByText("Report"));
+    // Still being said: it is kept once it has been.
+    expect(kept.queryAllByRole("listitem")).toHaveLength(0);
+    await user.click(screen.getByText("(skip)"));
+    expect(kept.getAllByRole("listitem")).toHaveLength(1);
+    // Put away behind the bell, it is gone from the toasts as well.
+    await user.click(kept.getByText("Put away Map unavailable"));
+    expect(kept.queryAllByRole("listitem")).toHaveLength(0);
+    expect(screen.queryByText("xPing: Map unavailable")).toBeNull();
+  });
   it("shows only a valid explicitly supplied maintenance window", () => {
     const maintenance: SystemNotice = {
       ...notice,

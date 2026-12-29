@@ -76,7 +76,6 @@ import { READINESS_FRAME_SETTLE_MS } from "./use-readiness-frame";
 import { readWorldMemory, rememberWorld } from "./world-memory";
 import {
   AuthenticatedMapHomeView,
-  levelFill,
   type ConnectedProvider,
 } from "./authenticated-map-home-view";
 
@@ -310,6 +309,19 @@ function dock(container: HTMLElement): HTMLElement {
   return surface as HTMLElement;
 }
 
+/** Opens one row of the Settings list. */
+function openSetting(name: RegExp): void {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+/** The navigation under the Dock, by what one of its tabs says. */
+function tab(name: string): HTMLElement {
+  return within(screen.getByRole("navigation", { name: "Sections" })).getByRole(
+    "button",
+    { name },
+  );
+}
+
 beforeEach(() => {
   window.localStorage.clear();
   // The wardrobe keeps a module-level snapshot so React can compare it, so
@@ -455,58 +467,64 @@ describe("AuthenticatedMapHomeView", () => {
     ).toBeNull();
   });
 
-  it("presents the Avaia and the Bond as blocks, chevrons following the wheel", () => {
+  it("keeps the Bond left and the Avaia right, the arrow following the wheel", () => {
     const mapRenderer = renderer();
 
     renderView({ mapRenderer });
 
     // Authentication opens on the Avaia, with the Bond represented by this
     // device spectating until it takes the wheel back.
-    expect(
-      screen.getByRole("button", { name: "Focus the world on x0skai" }),
-    ).toHaveTextContent("AI");
-    expect(
-      screen.getByRole("button", { name: "Focus the world on x0skai" }),
-    ).toHaveTextContent("driving");
-    const arrows = screen.getByRole("img", {
-      name: "x0skai drives, 0x0sky watches",
+    const avaia = screen.getByRole("button", {
+      name: "Focus the world on x0skai",
     });
-    expect(arrows).toHaveAttribute("data-leader", "avaia");
-    const blocks = [
-      ...document.querySelectorAll(".bond-dock__pair > .weighted-block"),
-    ];
-    expect(blocks.map((block) => block.getAttribute("data-seat"))).toEqual([
-      "avaia",
-      "bond",
-    ]);
-    expect(blocks[0]?.nextElementSibling).toBe(arrows);
-    // The path in the corner always holds at least the Dock itself.
-    const path = screen.getByRole("navigation", { name: "Dock path" });
-    expect(path.closest(".app-shell__path")).not.toBeNull();
-    expect(path.querySelector('[aria-current="page"]')).toHaveTextContent(
-      "Dock",
-    );
-    expect(path).toHaveTextContent("x0skai drives, 0x0sky watches");
-    // In words: the Bond is the person's physical place, never a follower.
-    expect(
-      document.querySelector(".bond-dock__follow-caption"),
-    ).toHaveTextContent("Avaia leads · Bond is where you are");
+    expect(avaia).toHaveTextContent("Avaia");
+    expect(avaia).toHaveTextContent("driving");
     expect(
       screen.getByRole("button", { name: "Take the wheel as 0x0sky" }),
     ).toHaveTextContent("spectate");
+    const seats = () =>
+      [...document.querySelectorAll(".dock-pair > .dock-identity")].map(
+        (card) => [
+          card.getAttribute("data-seat"),
+          card.getAttribute("data-driving"),
+        ],
+      );
+    expect(seats()).toEqual([
+      ["bond", "false"],
+      ["avaia", "true"],
+    ]);
+    const lead = screen.getByRole("img", {
+      name: "x0skai drives, 0x0sky watches",
+    });
+    expect(lead).toHaveAttribute("data-leader", "avaia");
+    // It stands on the seam, between the two.
+    expect(lead.previousElementSibling).toHaveAttribute("data-seat", "bond");
+    expect(lead.nextElementSibling).toHaveAttribute("data-seat", "avaia");
+
     fireEvent.click(
       screen.getByRole("button", { name: "Take the wheel as 0x0sky" }),
     );
+
+    // The wheel changes hands; nobody changes places.
+    expect(seats()).toEqual([
+      ["bond", "true"],
+      ["avaia", "false"],
+    ]);
     expect(
       screen.getByRole("img", { name: "0x0sky drives, x0skai watches" }),
     ).toHaveAttribute("data-leader", "bond");
-    expect(
-      document.querySelector(".bond-dock__follow-caption"),
-    ).toHaveTextContent("Bond is where you are · Avaia may walk along");
-    expect(screen.getByText("x0skai")).toBeVisible();
-    expect(screen.getByText("Shared Core ready")).toBeVisible();
-    expect(screen.getByText("contract 0.1.0")).toBeVisible();
     expect(mapRenderer.mount).toHaveBeenCalledOnce();
+  });
+
+  it("says on each card how far its identity has come", () => {
+    const { container } = renderView();
+
+    const level = (seat: string) =>
+      container.querySelector(
+        `.dock-identity[data-seat="${seat}"] .dock-identity__level`,
+      );
+    expect(level("bond")).toHaveTextContent("Lv. 1");
+    expect(level("avaia")).toHaveTextContent(/^Lv\. \d+$/);
   });
 
   it("drops the authenticated success hero from the world surface", () => {
@@ -514,7 +532,10 @@ describe("AuthenticatedMapHomeView", () => {
 
     expect(screen.queryByText("You’re in.")).toBeNull();
     expect(screen.queryByText(/Authenticated as/)).toBeNull();
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    // The one title on the page is the Dock's own.
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      /^Dock · 0x1$/,
+    );
   });
 
   it("keeps application settings out of the Bond surface", () => {
@@ -530,7 +551,7 @@ describe("AuthenticatedMapHomeView", () => {
     expect(surface.querySelector("[href='/settings']")).toBeNull();
   });
 
-  it("keeps the world behind the Dock, the header and the toast stack", () => {
+  it("keeps the world behind the Dock, the navigation and the toast stack", () => {
     const { container } = renderView();
     const shell = container.querySelector(".app-shell");
     const bottom = container.querySelector(".app-shell__bottom");
@@ -541,9 +562,67 @@ describe("AuthenticatedMapHomeView", () => {
     expect(
       container.querySelector(".app-shell__toasts .toast-region"),
     ).not.toBeNull();
+    expect(bottom?.querySelector(".app-shell__nav > .dock-nav")).not.toBeNull();
+    // Nothing is left standing across the top of the world.
+    expect(container.querySelector(".app-shell__header")).toBeNull();
+  });
+
+  it("folds the Dock away for the map and stands it up again", () => {
+    const { container } = renderView();
+    const shell = container.querySelector(".app-shell");
+    const sheet = container.querySelector(".dock-sheet");
+    expect(shell).toHaveAttribute("data-dock", "home");
+    expect(tab("Dock")).toHaveAttribute("aria-current", "page");
+
+    fireEvent.click(tab("Map"));
+    expect(shell).toHaveAttribute("data-dock", "folded");
+    expect(sheet).toHaveAttribute("inert");
+    expect(tab("Map")).toHaveAttribute("aria-current", "page");
+    // The way back is always in reach.
+    expect(tab("Dock")).toBeVisible();
+
+    fireEvent.click(tab("Dock"));
+    expect(shell).toHaveAttribute("data-dock", "home");
+    expect(sheet).not.toHaveAttribute("inert");
+
+    fireEvent.click(screen.getByRole("button", { name: "Fold the Dock away" }));
+    expect(shell).toHaveAttribute("data-dock", "folded");
+  });
+
+  it("opens the World and Actions screens as peers of the Dock, with no way back", () => {
+    const { container } = renderView();
+
+    fireEvent.click(tab("World"));
+    expect(container.querySelector(".app-shell")).toHaveAttribute(
+      "data-dock",
+      "screen",
+    );
+    expect(screen.getByRole("heading", { name: "World" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    expect(screen.getByRole("group", { name: "Appearance" })).toBeVisible();
+
+    fireEvent.click(tab("Actions"));
+    expect(screen.getByRole("heading", { name: "Actions" })).toBeVisible();
+    expect(tab("Actions")).toHaveAttribute("aria-current", "page");
+
+    // The wheel is one of the things a person can do from here.
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Take the wheel as 0x0sky/ }),
+    );
+    fireEvent.click(tab("Dock"));
     expect(
-      container.querySelector(".app-shell__status .core-chip"),
-    ).not.toBeNull();
+      screen.getByRole("img", { name: "0x0sky drives, x0skai watches" }),
+    ).toBeVisible();
+  });
+
+  it("offers no Business tab to a host without organizations", () => {
+    renderView();
+    expect(
+      within(screen.getByRole("navigation", { name: "Sections" })).queryByRole(
+        "button",
+        { name: "Business" },
+      ),
+    ).toBeNull();
   });
 
   it("hands the wheel to the Avaia and back to the Bond", () => {
@@ -728,47 +807,24 @@ describe("AuthenticatedMapHomeView", () => {
     expect(mapRenderer.setPinnedLandmarks).toHaveBeenCalledTimes(handed);
   });
 
-  it("opens the Bond edit surface from the Header block's pen", () => {
+  it("opens the Bond's own screen from its card, as a link of its own", () => {
     const onNavigate = vi.fn();
 
     const { container } = renderView({ onNavigate });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Take the wheel as 0x0sky" }),
-    );
-    const edit = screen.getByRole("button", { name: "Edit 0x0sky" });
+    const open = screen.getByRole("link", { name: "Edit 0x0sky" });
 
-    expect(container.querySelector(".app-header")).toContainElement(edit);
-    expect(edit).toHaveTextContent("");
-    expect(edit.querySelector("svg")).not.toBeNull();
-    fireEvent.click(edit);
+    expect(
+      container.querySelector('.dock-identity[data-seat="bond"]'),
+    ).toContainElement(open);
+    expect(open).toHaveAttribute("href", "/identity");
+    expect(open).toHaveTextContent("");
+    expect(open.querySelector("svg")).not.toBeNull();
+    fireEvent.click(open);
 
     expect(onNavigate).toHaveBeenCalledExactlyOnceWith("/identity");
   });
 
   describe("the Dock's inventory action", () => {
-    it.each([
-      {
-        seat: "bond" as const,
-        standing: { level: 1, xp: 225, nextLevelXp: 400 },
-        expected: 0.5,
-      },
-      {
-        seat: "avaia" as const,
-        standing: { level: 3, xp: 375, nextLevelXp: 450 },
-        expected: 0.5,
-      },
-      {
-        seat: "avaia" as const,
-        standing: { level: 0, xp: 0, nextLevelXp: 0 },
-        expected: 0,
-      },
-    ])(
-      "fills by progress within the current $seat level",
-      ({ seat, standing, expected }) => {
-        expect(levelFill(standing, seat)).toBe(expected);
-      },
-    );
-
     const pending = () => new Promise<never>(() => undefined);
     const inventoryHost = {
       findItems: {
@@ -781,7 +837,7 @@ describe("AuthenticatedMapHomeView", () => {
       },
     };
 
-    it("sits left of edit only where the inventory can be kept", () => {
+    it("is a quick action only where the inventory can be kept", () => {
       const { unmount } = renderView();
       expect(
         screen.queryByRole("button", {
@@ -791,18 +847,12 @@ describe("AuthenticatedMapHomeView", () => {
       unmount();
 
       renderView(inventoryHost);
-      const actions = [
-        ...document.querySelectorAll(".app-header__session-actions button"),
-      ].map((button) => button.getAttribute("aria-label"));
-      expect(actions).toEqual([
-        "Status and inventory of x0skai",
-        "Edit x0skai",
-      ]);
-      const glyph = screen.getByRole("button", {
+      const quick = screen.getByRole("region", { name: "Quick actions" });
+      const action = within(quick).getByRole("button", {
         name: "Status and inventory of x0skai",
       });
-      expect(glyph).toHaveTextContent("");
-      expect(glyph.querySelector("svg")).not.toBeNull();
+      expect(action).toHaveTextContent("Inventory");
+      expect(action.querySelector("svg")).not.toBeNull();
     });
 
     it("opens what the driving Avaia carries, under its own state", () => {
@@ -869,7 +919,7 @@ describe("AuthenticatedMapHomeView", () => {
     renderView({ section: "identity" });
 
     expect(
-      screen.queryByRole("button", { name: "Edit 0x0sky" }),
+      screen.queryByRole("link", { name: "Edit 0x0sky" }),
     ).not.toBeInTheDocument();
   });
 
@@ -1155,6 +1205,7 @@ describe("AuthenticatedMapHomeView", () => {
 
   it("lets the header say the section a person has scrolled into, and the screen above the first", () => {
     const { container } = renderView({ section: "settings" });
+    openSetting(/^Graphics/);
     const scroll = container.querySelector<HTMLElement>(".bond-dock__scroll");
     const headerTitle = container.querySelector(".bond-dock__detail-header h2");
     expect(scroll).not.toBeNull();
@@ -1179,29 +1230,29 @@ describe("AuthenticatedMapHomeView", () => {
     at(scroll as HTMLElement, 100, 600);
 
     // Before the first section passes, the fixed subtitle names the screen.
-    at(legend("Language"), 120, 140);
+    at(legend("Appearance"), 120, 140);
     scrollTo(40);
-    expect(headerTitle).toHaveTextContent(/^Settings$/);
+    expect(headerTitle).toHaveTextContent(/^Graphics$/);
     expect(headerTitle).not.toHaveAttribute("aria-hidden");
 
     // Its title gone up under the header, the section takes over saying it…
-    at(legend("Language"), 40, 60);
-    at(legend("Appearance"), 200, 220);
+    at(legend("Appearance"), 40, 60);
+    at(legend("Depth"), 200, 220);
     scrollTo(160);
-    expect(headerTitle).toHaveTextContent(/^Language$/);
+    expect(headerTitle).toHaveTextContent(/^Appearance$/);
 
     // …and the last one gone up is the one being read.
-    at(legend("Appearance"), 60, 80);
+    at(legend("Depth"), 60, 80);
     scrollTo(320);
-    expect(headerTitle).toHaveTextContent(/^Appearance$/);
+    expect(headerTitle).toHaveTextContent(/^Depth$/);
 
     // Back at the top, the sections move back below the fixed header and the
     // screen name takes the subtitle again.
-    at(legend("Language"), 120, 140);
-    at(legend("Appearance"), 260, 280);
+    at(legend("Appearance"), 120, 140);
+    at(legend("Depth"), 260, 280);
     scrollTo(0);
     expect(headerTitle).not.toHaveAttribute("aria-hidden");
-    expect(headerTitle).toHaveTextContent(/^Settings$/);
+    expect(headerTitle).toHaveTextContent(/^Graphics$/);
   });
 
   it("opens the Providers screen from add, with a connect route each", () => {
@@ -1209,7 +1260,9 @@ describe("AuthenticatedMapHomeView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add a provider" }));
 
-    expect(screen.getByRole("heading", { name: "Providers" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Connected services" }),
+    ).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Connect Telegram" }),
     ).toHaveAttribute("href", "/auth?provider=telegram&intent=connect");
@@ -1573,7 +1626,9 @@ describe("AuthenticatedMapHomeView", () => {
     });
 
     const telegram = screen.getByRole("link", { name: "Open Telegram" });
-    expect(telegram).toHaveTextContent("TG");
+    expect(
+      telegram.querySelector('.dock-service[data-service="telegram"] svg'),
+    ).not.toBeNull();
     expect(telegram).toHaveAttribute("href", "https://t.me/zerosky");
     expect(telegram).toHaveAttribute("target", "_blank");
     expect(screen.getByRole("link", { name: "Open Discord" })).toHaveAttribute(
@@ -1680,7 +1735,9 @@ describe("AuthenticatedMapHomeView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add a provider" }));
 
-    expect(screen.getByRole("heading", { name: "Providers" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Connected services" }),
+    ).toBeVisible();
     expect(screen.getByText("Connected")).toBeVisible();
     expect(screen.getAllByText("Not connected")).toHaveLength(2);
     // Connected: reachable and detachable. Unconnected: connectable.
@@ -1718,9 +1775,20 @@ describe("AuthenticatedMapHomeView", () => {
     chooseLocale("uk-UA");
     const onLogout = vi.fn();
     renderView({ section: "settings", onLogout });
+    const back = () =>
+      fireEvent.click(screen.getByRole("button", { name: "Назад" }));
 
     expect(screen.getByRole("heading", { name: "Налаштування" })).toBeVisible();
-    expect(screen.getByText("Застосунок")).toBeVisible();
+    // Every row says what it is set to before it is opened.
+    expect(
+      screen.getByRole("button", { name: /^Графіка\s*Автоматично · 3D$/ }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/не змінює стан Bond, BondChain чи спільного Core/),
+    ).toBeVisible();
+
+    openSetting(/^Графіка/);
+    expect(screen.getByRole("heading", { name: "Графіка" })).toBeVisible();
     expect(screen.getByText("Вигляд")).toBeVisible();
     expect(screen.getByRole("slider", { name: "Вигляд" })).toHaveAttribute(
       "aria-valuetext",
@@ -1729,28 +1797,58 @@ describe("AuthenticatedMapHomeView", () => {
     expect(screen.getByText("Глибина")).toBeVisible();
     expect(screen.getByText("Піднімати будівлі при наближенні")).toBeVisible();
     expect(screen.getByRole("radio", { name: /^3D/ })).toBeChecked();
-    expect(
-      screen.getByText(/не змінює стан Bond, BondChain чи спільного Core/),
-    ).toBeVisible();
-    expect(screen.getByText("хост браузера")).toBeVisible();
-    expect(screen.getByText("Спільний Core готовий")).toBeVisible();
-    expect(screen.getByText("контракт 0.1.0")).toBeVisible();
-    const path = screen.getByRole("navigation", { name: "Шлях Dock" });
-    expect(path.querySelector('[aria-current="page"]')).toHaveTextContent(
-      "Налаштування",
-    );
-    expect(screen.getByRole("button", { name: "Назад до Dock" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Назад" })).toBeVisible();
+    back();
 
-    fireEvent.click(screen.getByRole("button", { name: "Більше" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Вийти" }));
+    openSetting(/^Про 0x1/);
+    const about = screen.getByRole("list", { name: "Про 0x1" });
+    expect(about).toHaveTextContent("хост браузера");
+    expect(about).toHaveTextContent("Спільний Core готовий");
+    expect(about).toHaveTextContent("0.1.0");
+    back();
+
+    openSetting(/^Безпека/);
+    fireEvent.click(screen.getByRole("button", { name: "Вийти" }));
     expect(onLogout).toHaveBeenCalledOnce();
+  });
+
+  it("lists what every setting is on, and opens each on a screen of its own", () => {
+    const { container } = renderView({ section: "settings" });
+
+    const list = screen.getByRole("list", { name: "Settings" });
+    expect(
+      within(list)
+        .getAllByRole("button")
+        .map((row) => row.textContent),
+    ).toEqual([
+      "GeneralAuto",
+      "GraphicsAuto · 3D",
+      "NoticesNone",
+      "Connected services",
+      "About 0x10.1.0",
+    ]);
+
+    openSetting(/^General/);
+    expect(dock(container)).toHaveAttribute("data-screen", "general");
+    expect(screen.getByRole("group", { name: "Language" })).toBeVisible();
+    // Back leads to the list it was opened from, not out of Settings.
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(dock(container)).toHaveAttribute("data-screen", "settings");
+  });
+
+  it("opens the Bond's own screen from the head of Settings", () => {
+    const onNavigate = vi.fn();
+    renderView({ section: "settings", onNavigate });
+
+    fireEvent.click(screen.getByRole("link", { name: /^0x0sky/ }));
+
+    expect(onNavigate).toHaveBeenCalledExactlyOnceWith("/identity");
   });
 
   it("presents appearance on the settings route and persists it locally", () => {
     const { container } = renderView({ section: "settings" });
 
     expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible();
+    openSetting(/^Graphics/);
     const appearance = screen.getByRole("slider", { name: "Appearance" });
     expect(appearance).toHaveValue("1");
     expect(appearance).toHaveAttribute("aria-valuetext", "Auto");
@@ -1770,6 +1868,7 @@ describe("AuthenticatedMapHomeView", () => {
 
   it("restores the Depth radio selector and persists the dimension", () => {
     renderView({ section: "settings" });
+    openSetting(/^Graphics/);
 
     expect(screen.queryByRole("slider", { name: "Depth" })).toBeNull();
     expect(screen.getByRole("radio", { name: /^3D/ })).toBeChecked();
@@ -1796,6 +1895,7 @@ describe("AuthenticatedMapHomeView", () => {
           readClaims: vi.fn(pending),
         },
       });
+      openSetting(/^Finds/);
       fireEvent.change(screen.getByRole("slider", { name: "Pick up" }), {
         target: { value },
       });
@@ -1858,6 +1958,7 @@ describe("AuthenticatedMapHomeView", () => {
       );
     }
     const { container } = render(<Harness />);
+    openSetting(/^Finds/);
     fireEvent.change(screen.getByRole("slider", { name: "Pick up" }), {
       target: { value: "0" },
     });
@@ -1936,6 +2037,7 @@ describe("AuthenticatedMapHomeView", () => {
       );
     }
     render(<Harness />);
+    openSetting(/^Finds/);
     fireEvent.change(screen.getByRole("slider", { name: "Pick up" }), {
       target: { value: "0" },
     });
@@ -1963,6 +2065,7 @@ describe("AuthenticatedMapHomeView", () => {
   it("offers sound on the settings route and keeps the choice on this device", () => {
     const sound = soundDouble();
     const { container } = renderView({ section: "settings", sound });
+    openSetting(/^Sound and voices/);
 
     // The header must be a fixed sibling of the clipped scroll viewport;
     // the sound sliders never belong to the header's paint surface.
@@ -2003,6 +2106,7 @@ describe("AuthenticatedMapHomeView", () => {
     window.localStorage.setItem("nilx-one.interface.sound", "off");
     window.localStorage.setItem("nilx-one.interface.voice", "all");
     renderView({ section: "settings", sound: soundDouble() });
+    openSetting(/^Sound and voices/);
     const voices = screen.getByRole("slider", { name: /Character voices/ });
     expect(voices).toBeDisabled();
     expect(voices).toHaveValue("2");
@@ -2015,7 +2119,9 @@ describe("AuthenticatedMapHomeView", () => {
       section: "settings",
       sound: { ...soundDouble(), supported: false },
     });
-    expect(screen.queryByRole("group", { name: "Sound" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /^Sound and voices/ }),
+    ).toBeNull();
   });
 
   it("hears the world in view only once the person asks for it", async () => {
@@ -2069,6 +2175,7 @@ describe("AuthenticatedMapHomeView", () => {
     const mapRenderer = renderer();
 
     renderView({ mapRenderer, section: "settings" });
+    openSetting(/^Graphics/);
     fireEvent.change(screen.getByRole("slider", { name: "Appearance" }), {
       target: { value: "0" },
     });
@@ -2089,12 +2196,14 @@ describe("AuthenticatedMapHomeView", () => {
     );
     const { container } = renderView({ mapRenderer });
     expect(screen.getByText("Preparing your view of the world…")).toBeVisible();
-    expect(container.querySelector(".core-chip")).toBeNull();
+    const status = container.querySelector(".dock-header p");
+    expect(status).toHaveTextContent(/^Waking up…$/);
     expect(screen.queryByRole("group", { name: "Camera mode" })).toBeNull();
     await vi.waitFor(() => expect(reveal).toBeDefined());
     await act(async () => reveal!());
     expect(screen.queryByText("Preparing your view of the world…")).toBeNull();
-    expect(container.querySelector(".core-chip")).not.toBeNull();
+    // No service to be in step with here, so it does not claim a sync.
+    expect(status).toHaveTextContent(/^Online · Ready to play$/);
     expect(container.querySelector("[data-world-ready=true]")).not.toBeNull();
   });
 
@@ -2174,15 +2283,44 @@ describe("AuthenticatedMapHomeView", () => {
     expect(screen.getByText("Loading map")).toBeVisible();
   });
 
-  it("exposes host actions through the header overflow menu", () => {
+  it("ends the session from the Security screen", () => {
     const onLogout = vi.fn();
+    renderView({ section: "settings", onLogout });
 
-    renderView({ onLogout });
-
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    openSetting(/^Security/);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     expect(onLogout).toHaveBeenCalledOnce();
+  });
+
+  it("offers no Security screen where the session cannot be ended from inside", () => {
+    renderView({ section: "settings" });
+    expect(screen.queryByRole("button", { name: /^Security/ })).toBeNull();
+  });
+
+  it("says in About what this world runs on", () => {
+    renderView({ section: "settings" });
+
+    openSetting(/^About 0x1/);
+
+    const about = screen.getByRole("list", { name: "About 0x1" });
+    expect(about).toHaveTextContent("Shared Core ready");
+    expect(about).toHaveTextContent("Contract0.1.0");
+    expect(about).toHaveTextContent("browser host");
+  });
+
+  it("keeps an unread notice behind the bell until it is put away", () => {
+    renderView({
+      mapRenderer: renderer({
+        kind: "unavailable",
+        reason: "webgl-unavailable",
+      }),
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Notices: 1" }));
+
+    expect(screen.getByRole("heading", { name: "Notices" })).toBeVisible();
+    expect(screen.getAllByText("Map unavailable").length).toBeGreaterThan(0);
   });
 
   it("recenters through the host capability instead of a browser API", async () => {
@@ -3081,7 +3219,7 @@ describe("AuthenticatedMapHomeView", () => {
 
       // What it learned is its own note, on this device.
       vi.useRealTimers();
-      fireEvent.click(screen.getByRole("button", { name: "Edit x0skai" }));
+      fireEvent.click(tab("World"));
       const notes = screen.getByRole("region", { name: "Landmarks studied" });
       expect(notes).toHaveTextContent("“Volodymyr the Great”");
       expect(notes).toHaveTextContent("historic: memorial");

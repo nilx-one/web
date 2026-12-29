@@ -9,9 +9,9 @@
   --shell-inset: 2rem;
   /* Distance between two stacked overlay layers. */
   --shell-gap: 1rem;
-  /* Where the header's top edge sits: the larger of the host inset and the
-     device safe area, then the design inset. The header is never flush with
-     the viewport. */
+  /* Where the first thing under the top edge sits: the larger of the host
+     inset and the device safe area, then the design inset. Nothing is ever
+     flush with the viewport. */
   --shell-top: calc(
     max(var(--safe-top, 0px), env(safe-area-inset-top, 0px)) +
       var(--shell-inset)
@@ -19,14 +19,17 @@
   /* Where the Dock's lower edge sits. This is the bottom anchor only; the
      top inset already lives inside --shell-top and is not part of this. */
   --shell-bottom: calc(var(--shell-inset) + var(--safe-bottom, 0px));
-  /* Deterministic header height: one row of controls at the control size. */
-  --shell-control-size: 3.25rem;
-  --shell-header-block: var(--shell-control-size);
-  --shell-dock-width: 42rem;
+  --shell-dock-width: 30rem;
   --shell-toast-width: 26rem;
   /* Room the toast stack leaves for the bottom layer until that layer reports
      its own height through --shell-bottom-height. */
   --shell-dock-reserve: 11rem;
+  /* What an overlay on the right has to clear to stand above the bottom
+     layer: all of its height, wherever the Dock spans the viewport. */
+  --shell-dock-clearance: var(--shell-bottom-height, var(--shell-dock-reserve));
+  /* The strip of world the Dock never takes: a notice's own height, so one
+     always has somewhere to stand. */
+  --shell-headroom: 4rem;
 
   position: fixed;
   inset: 0;
@@ -61,14 +64,21 @@
 
 .app-shell[data-presentation="compact"] {
   --shell-dock-width: 100%;
-  --shell-inset: 1rem;
-  --shell-gap: 0.7rem;
-  --shell-control-size: 2.85rem;
+  --shell-inset: 0.65rem;
+  --shell-gap: 0.5rem;
   --shell-dock-reserve: 9rem;
 }
 
 .app-shell[data-presentation="regular"] {
-  --shell-inset: 1.5rem;
+  --shell-inset: 1.25rem;
+  --shell-gap: 0.75rem;
+}
+
+/* The Dock stands in the left corner and leaves the right side of the world
+   free all the way down. */
+.app-shell[data-presentation="wide"] {
+  --shell-dock-clearance: 0px;
+  --shell-headroom: 0px;
 }
 
 /* The world fills the viewport and persists behind every overlay. It does not
@@ -87,46 +97,39 @@
   pointer-events: none;
 }
 
-.app-shell__header {
-  position: absolute;
-  z-index: 4;
-  /* Below the safe area and the shell inset. The layer paints nothing: a bar
-     here would hide the world, and the Dock keeps its own surface. */
-  top: var(--shell-top);
-  right: calc(var(--shell-inset) + var(--safe-right, 0px));
-  left: calc(var(--shell-inset) + var(--safe-left, 0px));
-  min-height: var(--shell-header-block);
-  background: transparent;
-  pointer-events: none;
+/* The map's credits are a duty: they stand above the Dock wherever it spans
+   the viewport, on the side the world's own controls leave free. */
+.authenticated-map-home:not([data-presentation="wide"])
+  .maplibregl-ctrl-bottom-right {
+  right: auto;
+  bottom: calc(var(--shell-bottom) + var(--shell-dock-clearance));
+  left: calc(var(--shell-inset) + var(--safe-left, 0px) - 6px);
 }
 
-.app-shell__header > * {
-  pointer-events: auto;
-}
-
-/* Anchored top right, always below the header, never inside the Dock. */
+/* Anchored top right, clear of the safe area, never inside the Dock. */
 .app-shell__toasts {
   position: absolute;
   z-index: 5;
-  top: calc(
-    var(--shell-top) + var(--shell-header-block) + var(--shell-gap) +
-      var(--flight-toast-inset, 0px)
-  );
+  top: calc(var(--shell-top) + var(--flight-toast-inset, 0px));
   right: calc(var(--shell-inset) + var(--safe-right, 0px));
   left: calc(var(--shell-inset) + var(--safe-left, 0px));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 0.6rem;
+  /* The scroller reaches past the notices on every side, so a notice's shadow
+     fades out instead of being cut along a box. */
+  --toast-shadow-room: 1.2rem;
+  margin: 0 calc(var(--shell-inset) * -1);
+  padding: 0 var(--shell-inset) var(--toast-shadow-room);
   /* A long stack scrolls inside its own bounds rather than reaching the Dock.
      --shell-bottom is the lower anchor, not a second top inset. */
   max-height: max(
-    3rem,
+    4.2rem,
     calc(
-      100dvh - var(--shell-top) - var(--shell-header-block) - var(--shell-gap) *
-        2 - var(--shell-bottom) -
-        var(--shell-bottom-height, var(--shell-dock-reserve)) -
-        var(--flight-toast-inset, 0px)
+      100dvh - var(--shell-top) - var(--shell-gap) - var(--shell-bottom) -
+        var(--shell-dock-clearance) - var(--flight-toast-inset, 0px) +
+        var(--toast-shadow-room)
     )
   );
   overflow-x: hidden;
@@ -158,48 +161,35 @@
   flex-direction: column-reverse;
   align-items: stretch;
   gap: var(--shell-gap);
-  /* Ceiling is one gap under the header. --shell-bottom is only the lower
-     anchor, so the top inset inside --shell-top is counted once. */
+  /* It may reach up to that strip and no further. --shell-bottom is only the
+     lower anchor, so the top inset inside --shell-top is counted once. */
   max-height: calc(
-    100dvh - var(--shell-top) - var(--shell-header-block) - var(--shell-gap) -
-      var(--shell-bottom)
+    100dvh - var(--shell-top) - var(--shell-headroom) - var(--shell-bottom)
   );
   pointer-events: none;
 }
 
-/* The path sits in the bottom-left corner, under the Dock, as wide as it
-   needs and never wider than the Dock. */
-.app-shell__path {
+/* The navigation and the Dock above it are one column, one width. */
+.app-shell__nav,
+.app-shell__dock {
   display: flex;
-  justify-content: flex-start;
-  max-width: min(var(--shell-dock-width), 100%);
+  width: min(var(--shell-dock-width), 100%);
 }
 
-.app-shell__path > * {
+.app-shell__nav {
+  flex: none;
+}
+
+.app-shell__nav > * {
   pointer-events: auto;
 }
 
-/* The Dock surface sizes itself from --shell-dock-width so a width change
-   stays animatable on the surface that owns the material. */
 .app-shell__dock {
-  display: flex;
   min-height: 0;
-  max-width: 100%;
 }
 
 .app-shell__dock > * {
   max-height: 100%;
-  pointer-events: auto;
-}
-
-.app-shell__status {
-  display: flex;
-  justify-content: flex-end;
-  align-self: flex-end;
-  max-width: 100%;
-}
-
-.app-shell__status > * {
   pointer-events: auto;
 }
 
@@ -221,28 +211,13 @@
   pointer-events: none;
 }
 
-/* Wide viewports place the status rail beside the Dock instead of above it, so
-   the world keeps its negative space. */
+/* A tablet holds the Dock in the middle, a desk keeps it in the corner. */
+.app-shell[data-presentation="regular"] .app-shell__bottom {
+  align-items: center;
+}
+
 .app-shell[data-presentation="wide"] .app-shell__bottom {
-  flex-direction: row;
-  flex-wrap: wrap-reverse;
-  /* wrap-reverse swaps the cross axis: flex-start is the bottom edge here. */
   align-items: flex-start;
-  justify-content: space-between;
-}
-
-.app-shell[data-presentation="wide"] .app-shell__status {
-  align-self: flex-start;
-}
-
-/* The path takes its own line, which wrap-reverse lays under the Dock. */
-.app-shell[data-presentation="wide"] .app-shell__path {
-  flex: 0 0 100%;
-  max-width: 100%;
-}
-
-.app-shell[data-presentation="wide"] .app-shell__path > * {
-  max-width: min(var(--shell-dock-width), 100%);
 }
 
 .app-shell[data-presentation="compact"] .app-shell__toasts > * {
@@ -259,6 +234,20 @@
 
 /* When there is barely room above the Dock, density gives way before the
    anchor does: a notice keeps its title and drops its detail. */
+.app-shell[data-presentation="compact"][data-dock="screen"]
+  .app-shell__toasts
+  :is(.toast__description, .toast__details, .status-toast__more) {
+  display: none;
+}
+
+@media (max-height: 49rem) {
+  .app-shell[data-presentation="compact"][data-dock="home"]
+    .app-shell__toasts
+    :is(.toast__description, .toast__details, .status-toast__more) {
+    display: none;
+  }
+}
+
 @media (max-height: 480px) {
   .app-shell__toasts .toast {
     padding: 0.5rem 0.75rem;

@@ -8,7 +8,7 @@
   min-width: 0;
 }
 .subscription-identity[data-tier="special"] {
-  color: light-dark(#6c39aa, #d2b5ff);
+  color: light-dark(#6c39aa, #dcc6ff);
 }
 .subscription-identity[data-tier="exclusive"] {
   color: light-dark(#805100, #ffe09b);
@@ -25,6 +25,7 @@
 }
 .subscription-badge {
   grid-area: 1 / 1;
+  justify-self: start;
   opacity: 0;
   transform: translateY(0.3em);
   transition:
@@ -42,7 +43,7 @@
   vertical-align: middle;
 }
 .subscription-badge[data-level="special"] {
-  color: light-dark(#6c39aa, #d2b5ff);
+  color: light-dark(#6c39aa, #dcc6ff);
 }
 .subscription-badge[data-level="exclusive"] {
   color: light-dark(#805100, #ffe09b);
@@ -51,6 +52,14 @@
 .subscription-identity[data-tier="exclusive"] [data-level="exclusive"] {
   opacity: 1;
   transform: translateY(0);
+}
+/* A term reads as the Avaia's row does: what it is, then the quieter line. */
+.subscription-term {
+  display: grid;
+  justify-items: end;
+}
+.subscription-term small {
+  opacity: 0.84;
 }
 @media (prefers-reduced-motion: reduce) {
   .subscription-identity,

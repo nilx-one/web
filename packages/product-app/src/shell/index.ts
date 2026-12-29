@@ -17,11 +17,6 @@ export {
   type ResolvedAppearance,
 } from "./appearance";
 export {
-  AppHeader,
-  type AppHeaderProps,
-  type HeaderAction,
-} from "./app-header";
-export {
   IDENTITY_ROUTE,
   SETTINGS_ROUTE,
   WORLD_ROUTE,

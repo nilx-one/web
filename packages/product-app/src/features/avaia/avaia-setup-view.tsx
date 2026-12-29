@@ -104,16 +104,6 @@ export function AvaiaSetupView({
 
   return (
     <div className="avaia-setup" data-configuration={state.configuration}>
-      {/* The address itself is the screen's own large title, right above
-          this surface — repeating it here would be the same name twice on
-          one screen, so this only adds what the title does not already say. */}
-      <div className="avaia-setup__summary">
-        <span className="bond-dock__glyph" aria-hidden="true">
-          {t("dock.ai")}
-        </span>
-        <small>{configurationCopy(state.configurationLabel, t)}</small>
-      </div>
-
       <form
         className="profile-edit__form"
         onSubmit={(event) => {
@@ -121,9 +111,16 @@ export function AvaiaSetupView({
           if (state.canSave) onSubmit();
         }}
       >
-        <label className="avaia-setup__label" htmlFor="avaia-pub-dress">
-          pub_dress
-        </label>
+        {/* The address itself is the screen's own large title, right above
+            this surface — repeating it here would be the same name twice on
+            one screen, so this only adds what the title does not already
+            say. */}
+        <div className="avaia-setup__summary">
+          <label className="avaia-setup__label" htmlFor="avaia-pub-dress">
+            pub_dress
+          </label>
+          <small>{configurationCopy(state.configurationLabel, t)}</small>
+        </div>
         <div
           className="profile-edit__address avaia-setup__address"
           data-typing={typed.typing}

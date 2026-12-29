@@ -1,25 +1,27 @@
 # Bond Dock
 
 The Dock shows two identities and which of them is at the wheel: the Bond, and
-the Avaia that Bond owns. The one driving sits on the left, the one spectating
-sits on the right, and the pair swaps when the wheel changes hands. Nothing here
-writes shared-world state — the wheel is presentation, and the link between the
-two identities stays the honest em dash until a Relationship projection exists.
+the Avaia that Bond owns. The Bond is always the first card and the Avaia the
+second, whoever drives, so a person never has to look for either. The driver's
+card is lit, and the arrow on the seam between the two points from the driver to
+whoever watches. Nothing here writes shared-world state — the wheel is
+presentation, and the arrow shows a camera, never a Relationship.
 
-## What each side does
+## What each card does
 
-**Left — the identity at the wheel.** Activating it brings the world to that
-identity: the camera moves to the closest scale the map policy allows, over
-where that identity's body stands. For the Bond that is the observation the
-host already provides; for an Avaia that walked off it is where the Avaia is
-now, never its Bond's position. A camera centred on a coordinate is
-presentation, never evidence of presence, and with no observation there is
-nothing to focus, so the control is inert rather than misleading.
+**The identity at the wheel.** Activating it brings the world to that identity:
+the camera moves to the closest scale the map policy allows, over where that
+identity's body stands. For the Bond that is the observation the host already
+provides; for an Avaia that walked off it is where the Avaia is now, never its
+Bond's position. A camera centred on a coordinate is presentation, never
+evidence of presence, and with no observation there is nothing to focus, so the
+control is inert rather than misleading.
 
-**Right — the identity spectating.** Activating it hands the wheel over. The two
-swap seats, the body leaving settles and the body arriving comes out onto the
-world, and the camera comes in far enough to see that happen — the scale a body
-is drawn from, or wherever the person already was if that is closer.
+**The identity spectating.** Activating it hands the wheel over. The light and
+the arrow change sides, the body leaving settles and the body arriving comes out
+onto the world, and the camera comes in far enough to see that happen — the
+scale a body is drawn from, or wherever the person already was if that is
+closer.
 
 The wheel changes hands whatever this device can run. Taking it decides which
 body the world draws, and a device that can load no model is still a device its
@@ -27,8 +29,14 @@ owner watches the world from. Where a runtime could be fetched and this host can
 fetch one, taking the wheel is also what asks for it: one gesture, and what a
 device fetches to serve it is not a second decision.
 
-The Bond reads "You" while it drives and "spectate" while its Avaia does. That
-is what spectating means here: watching a world someone else is moving through.
+The Bond reads "driving" while it drives and "spectate" while its Avaia does.
+That is what spectating means here: watching a world someone else is moving
+through. While the Avaia walks at the wheel, its card says so in place of its
+role.
+
+Each card carries its identity's level and how far it is to the next one, on
+that identity's own curve — see [progression](progression.md). An Avaia nobody
+has configured has earned nothing yet, so its card shows no level.
 
 The world opens with the Avaia at the wheel and the Bond spectating — unless
 the Avaia has never been configured. An unconfigured Avaia is nobody to
@@ -43,7 +51,7 @@ owner taps and goes to see what its owner walked past — see
 
 ## Avaia availability
 
-The right-hand Avaia states what this device can do about its runtime:
+An Avaia that is not driving states what this device can do about its runtime:
 
 ```text
 ready        the runtime is loaded and can take the wheel
@@ -70,23 +78,37 @@ what a dot about a runtime is for.
 A client whose identity service has not reached contract 8 reads no profile at
 all, states no configuration, and keeps exactly the Dock described above.
 
+## The Dock's own screen
+
+Under the pair, in this order:
+
+- **Avaia's state** — its hunger and energy as Core last counted them, what they
+  make it do now, and the map cell it stands in. Core counts them while the
+  Avaia is at the wheel, so before that the gauges are empty and the card says
+  why. A number nobody counted is a dash, never a guess;
+- **Sessions and devices** — this session, then the services attached to the
+  Bond, then the ones that could be, three at most. This client is told nothing
+  about the Bond's other sessions, so it lists none;
+- **Quick actions** — the World tab, the inventory, xPing and 0xda-market. What
+  this host cannot do is left out, not shown dead.
+
+A shelf's title opens the screen that holds all of it. The pictures on the
+screen — the Bond's ring, the Avaia's portrait, the piece of the world beside
+the gauges — are decoration: none of them claims to show a live view.
+
 ## Navigation
 
-The Dock's header carries one `edit` action, and it configures the identity
-currently selected on the left. With the Bond at the wheel it opens the Bond
-edit surface at `/identity`; with the Avaia at the wheel it opens
-[Avaia setup](avaia-setup.md). Configuration state may change the accessible
-name to **Set up** while nothing has been configured or **Edit** otherwise, but
-it never changes which identity the action targets. Its accessible name includes
-the identity it would configure rather than exposing a bare "edit" to assistive
-technology.
+Each card's chevron opens who that identity is, whoever is at the wheel: the
+Bond's is a real link to `/identity`, the Avaia's opens
+[Avaia setup](avaia-setup.md). Its accessible name says what it would open —
+**Edit** and the address — rather than exposing a bare "edit" to assistive
+technology. An Avaia nobody has configured has one thing to offer, so its whole
+card is one **Set up** control and the chevron on it only points the way.
 
 Configuring is not driving: opening it changes no seat and moves no camera.
 
-The Bond address in the app header remains the identity affordance and remains a
-real link, so the Bond profile is reachable whoever is driving, and the Dock's
-pair stays what it should be — the world's focus control and the wheel, not a
-second way to read a profile.
+The navigation under the Dock, the Dock's header and the folded Dock belong to
+the shell — see [Web UI Shell](web-ui-shell.md).
 
 ## One window, two screens
 
@@ -100,8 +122,9 @@ a person reads the direction before they read the screen.
 
 Direction is told, never guessed from a screen's name. The window is given the
 screen it presents and how deep that screen sits; deeper is forward, shallower
-is back. The stack is three deep: the world, a Bond surface, and a screen that
-surface opens.
+is back. The Dock's home is the ground, and the navigation's screens are its
+peers, each a little to the right of the last. A route is one step in, and a
+screen opened from it is another.
 
 The screen being left is `aria-hidden` and `inert` while it leaves, so it is out
 of reach of both a pointer and assistive technology. Two cases arrive settled
@@ -113,13 +136,15 @@ document to achieve it.
 
 ## A screen's header
 
-A screen the Dock opens keeps its header fixed while only the body under it
-scrolls. The header's small eyebrow says what kind of screen this is — `Owned
-Avaia`, `Application` — and the line under it names the screen: the Avaia's
-address, `Settings`, the Bond's pub_dress. Once a section's title has scrolled
-up past the header, that section's name takes over the same line, and back at
-the top the screen's name returns. The name is said once, in the header, never
-again as a large title in the body.
+A screen the Dock opens has a header of its own, and the Dock's folds away for
+as long as that screen shows. It stays fixed while only the body under it
+scrolls. The small eyebrow says what the screen belongs to — `Owned Avaia`,
+`Settings` — and the line under it names the screen: the Avaia's address,
+`Graphics`, the Bond's pub_dress. The navigation's own screens stand alone, with
+no eyebrow. Once a section's title has scrolled up past the header, that
+section's name takes over the same line, and back at the top the screen's name
+returns. The name is said once, in the header, never again as a large title in
+the body.
 
 The way back is the control a phone reaches for most, so it keeps a full touch
 target even where its drawn circle shrinks.

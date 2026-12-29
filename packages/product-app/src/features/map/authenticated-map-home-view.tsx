@@ -56,7 +56,6 @@ import {
   type AvatarHandle,
   type AvatarModelId,
   type MapDimension,
-  type MapLandmark,
   type MapPinnedLandmark,
   type MapObservedPositionLabel,
   type MapPointSelection,
@@ -78,20 +77,42 @@ import {
   type UIEvent,
 } from "react";
 
-import { AppHeader, type HeaderAction } from "../../shell/app-header";
 import { AppShell, type ShellSafeArea } from "../../shell/app-shell";
-import { chooseAppearance, useAppearance } from "../../shell/appearance";
+import { useAppearance } from "../../shell/appearance";
 import { DockWindow } from "../../shell/dock-window";
 import { GlassLayer } from "../../shell/glass-layer";
 import {
   BlockWeightProvider,
-  WeightedBlock,
   useBlockWeightClock,
   useCameraWeight,
-  usePresence,
 } from "../../shell/weighted-block";
-import { DockPath, type DockPathStep } from "./dock-path";
-import { FollowArrows, LightTrails } from "./follow-arrows";
+import { dockChrome } from "../dock/dock-chrome";
+import { DockHeader } from "../dock/dock-header";
+import { DockHome } from "../dock/dock-home";
+import { DockBar, DockHero } from "../dock/dock-emblem";
+import { DockIcon } from "../dock/dock-icon";
+import { DockList, DockRow, DockService } from "../dock/dock-list";
+import { DockNav, type DockTab } from "../dock/dock-nav";
+import { DockNotices, type DockNotice } from "../dock/dock-notices";
+import {
+  DockOrganizations,
+  type BondOrganizations,
+} from "../dock/dock-organizations";
+import {
+  detailUnder,
+  dockDepth as depthOf,
+  dockTabOf,
+  isTabScreen,
+  openedDetail,
+  type DockDetail,
+  type DockDetailState,
+} from "../dock/dock-screens";
+import { dockSessions } from "../dock/dock-sessions";
+import { DockAbout, DockSecurity, DockSettings } from "../dock/dock-settings";
+import { DockSheet } from "../dock/dock-sheet";
+import { dockStatus } from "../dock/dock-status";
+import type { DockQuickAction } from "../dock/dock-tiles";
+import { useOnline } from "../dock/use-online";
 import { LanguageSettings } from "../../shell/language-settings";
 import {
   useSoundCue,
@@ -100,7 +121,6 @@ import {
   useVoicePreference,
 } from "../../shell/sound-preference";
 import { SoundSettings } from "../../shell/sound-settings";
-import { SettingsSlider } from "../../shell/settings-slider";
 import { PickupSettings } from "../finds/pickup-settings";
 import { oweBackpackScene, useBackpackGift } from "../inventory/backpack-gift";
 import { useCraftCompletion } from "../inventory/craft";
@@ -117,8 +137,6 @@ import { thingName } from "../inventory/thing-name";
 import { useWorkshop } from "../inventory/workshops";
 import {
   DOCK_ACTION_KEYS,
-  DOCK_ROLE_KEYS,
-  RUNTIME_LABEL_KEYS,
   isTranslationKey,
   translate,
   translateCopy,
@@ -170,7 +188,6 @@ import { withPublicBondMapState } from "../identity/public-bond-handoff";
 import { UnsavedPrompt } from "../identity/unsaved-prompt";
 import "./authenticated-map-home-view.css";
 import "./authenticated-map-settings.css";
-import "./dock-blocks.css";
 import "../identity/avatar-editor.css";
 // Hidden for now; see the commented render call in Settings below.
 // import { BondArtificialPositionSettings } from "./bond-artificial-position-settings";
@@ -188,6 +205,7 @@ import {
   closeUpCamera,
   locationCameraPadding,
   recenterCamera,
+  type LocationCameraContext,
 } from "./location-camera-policy";
 import { createMapFoundationViewModel } from "./map-foundation-view-model";
 import {
@@ -209,24 +227,20 @@ import {
   openingWheel,
   type AvaiaAvailability,
   type DockIdentityViewState,
-  type DockPlace,
   type DockSeat,
 } from "./bond-dock-view-model";
-import { landmarkKindLabel, landmarkLabel } from "./avaia-lines";
-import { seenBy, studiedBy, type DescribedLandmark } from "./landmark-notebook";
-import { placeLandmark } from "./place-affinity";
+import { MapViewSettings } from "./map-view-settings";
+import { seenBy, studiedBy } from "./landmark-notebook";
 import {
   ACHIEVEMENTS,
-  avaiaExperienceForLevel,
-  bondExperienceForLevel,
   earnDeviceAchievement,
+  levelFill,
   markSettingsHintSeen,
   progressionSnapshot,
   progressionStanding,
   subscribeProgression,
   updateProgression,
   EMPTY_PROGRESSION,
-  type LevelStanding,
 } from "../progression/progression";
 import { usePubInfoSync } from "../progression/use-pub-info-sync";
 import { earnActivity } from "../progression/committed-sync";
@@ -290,6 +304,7 @@ import { useAvaiaLife, type LifeBody } from "./use-avaia-life";
 import { useAvaiaProximity } from "./use-avaia-proximity";
 import { useReadinessFrameVisible } from "./use-readiness-frame";
 import { createWorldReadiness } from "./world-readiness";
+import { AvaiaAtlas } from "../avaia/avaia-atlas";
 import { AvaiaSetupView } from "../avaia/avaia-setup-view";
 import type { AvaiaSetupViewState } from "../avaia/avaia-setup-view-model";
 import { GuideCutsceneView } from "../guide/guide-cutscene-view";
@@ -308,6 +323,7 @@ import {
 } from "../guide/guide-memory";
 import type { GuideOutcome, GuideSceneId } from "../guide/guide-script";
 import {
+  maintenanceWindow,
   useSystemInformer,
   useSystemInformerBlock,
   useSystemErrorNotices,
@@ -371,19 +387,7 @@ export interface AuthenticatedMapHomeViewProps {
     readonly failed: boolean;
     onDecide(pubDress: string, approve: boolean): void;
   };
-  /** The server-authenticated Bond's own organizations. Never an editable role list. */
-  readonly organizations?: {
-    readonly loading: boolean;
-    readonly items: readonly {
-      readonly pubDress: string;
-      readonly role: string;
-      readonly createdAt: number;
-    }[];
-    readonly error?: string | undefined;
-    readonly busy: boolean;
-    readonly feedback?: string | undefined;
-    onCreate(pubDress: string, role: "owner" | "maintainer"): void;
-  };
+  readonly organizations?: BondOrganizations;
   readonly hostLabel: string;
   readonly pubDress: string;
   /** Canonical, server-allocated public address for this authenticated Bond. */
@@ -556,22 +560,6 @@ function focusStateFor(location: DeviceLocationState): FocusState {
   }
 }
 
-/** Identity detail is a state of the Dock's own stack, never a separate route. */
-type IdentityDetail = "providers" | "avaia" | "avatar" | "inventory";
-
-/**
- * Detail is scoped to the section that opened it, so leaving the identity
- * surface abandons it without a state synchronisation effect.
- */
-interface IdentityDetailState {
-  readonly section: ShellSection;
-  readonly detail: IdentityDetail;
-  /**
-   * Whose body the avatar editor was opened for, which is also where Back
-   * returns to: an editor reached from an Avaia goes back to that Avaia.
-   */
-  readonly subject?: AvatarSubject;
-}
 /** One ambient slot: the cadence the sampler itself changes clips on. */
 const AVATAR_AMBIENT_REFRESH_MS = 8_000;
 /** A drone passing this close to the body at the wheel is worth a look. */
@@ -583,6 +571,9 @@ const DIMENSION_STORAGE_KEY = "nilx-one.interface.dimension";
 
 /** Closer than this, a body is still standing at this device. */
 const AT_DEVICE_METERS = 5;
+
+/** The followed body moves aside within the time the Dock takes to fold. */
+const DOCK_REFRAME_MS = 480;
 
 /**
  * What names a section of a Dock screen: a fieldset's legend, or the eyebrow
@@ -627,86 +618,6 @@ export const GUIDE_INTRO_DELAY_MS = 1_800;
 export const GUIDE_AFTERTHOUGHT_DELAY_MS = 3_500;
 /** The longest a timer can wait; a longer one fires at once. */
 const MAX_TIMER_MS = 2_147_483_647;
-
-export function levelFill(standing: LevelStanding, seat: DockSeat): number {
-  const currentLevelXp =
-    seat === "avaia"
-      ? avaiaExperienceForLevel(standing.level)
-      : bondExperienceForLevel(standing.level);
-  const levelSpan = standing.nextLevelXp - currentLevelXp;
-  return levelSpan > 0 ? (standing.xp - currentLevelXp) / levelSpan : 0;
-}
-
-/** A pen: edits whoever the Header's session is about. */
-function EditGlyph() {
-  return (
-    <svg
-      className="bond-dock__edit-glyph"
-      viewBox="0 0 20 20"
-      width="18"
-      height="18"
-      aria-hidden="true"
-    >
-      <path
-        d="M12.8 3.9l3.3 3.3-8.9 8.9-4 .7.7-4z M11.2 5.5l3.3 3.3"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-/**
- * The Dock's status and inventory in one mark: a bag, filled as far as the
- * driver's state goes. `fill` runs from 0 to 1.
- */
-function StatusGlyph({ fill }: { readonly fill: number }) {
-  const level = Math.min(1, Math.max(0, fill));
-  const height = 5.5 * level;
-  return (
-    <svg
-      className="bond-dock__status-glyph"
-      viewBox="0 0 20 20"
-      width="20"
-      height="20"
-      aria-hidden="true"
-    >
-      <path
-        d="M7.5 6V4.5a2.5 2.5 0 0 1 5 0V6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <rect
-        x="3.75"
-        y="6"
-        width="12.5"
-        height="12"
-        rx="3"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M3.75 9.5h12.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <rect
-        className="bond-dock__status-fill"
-        x="6"
-        y={16 - height}
-        width="8"
-        height={height}
-        rx="1"
-      />
-    </svg>
-  );
-}
 
 function formatDistance(locale: ProductLocale, meters: number): string {
   const kilometres = meters >= 1_000;
@@ -878,92 +789,8 @@ function ProviderMark({
         ? {}
         : { target: "_blank", rel: "noreferrer noopener" })}
     >
-      {label ?? row.glyph}
+      {label ?? <DockService provider={row.provider} />}
     </a>
-  );
-}
-
-/**
- * One identity's place on the Dock. Its colour follows who it is, its
- * emphasis follows whether it is driving; where it sits never changes.
- */
-function DockPlaceButton({
-  place: { driving, identity },
-  onActivate,
-}: {
-  readonly place: DockPlace;
-  readonly onActivate: (identity: DockIdentityViewState) => void;
-}) {
-  const { t } = useLocalization();
-  return (
-    <button
-      className={`bond-dock__bond bond-dock__bond--${identity.seat}${
-        driving ? " bond-dock__bond--active" : ""
-      }${driving || identity.actionable ? "" : " bond-dock__bond--unavailable"}`}
-      type="button"
-      disabled={!identity.actionable}
-      onClick={() => onActivate(identity)}
-      aria-label={translateFirst(t, identity.actionLabel, DOCK_ACTION_KEYS)}
-    >
-      <span className="bond-dock__glyph" data-glass-tile="">
-        {translateIf(t, "dock.ai", identity.glyph)}
-      </span>
-      <strong>
-        <SubscriptionIdentity address={identity.address} badge />
-      </strong>
-      <small>
-        {identity.seat === "bond" ? t("dock.you") : t("dock.ai")}
-        <i
-          className={`bond-dock__status-dot bond-dock__status-dot--${identity.tone}`}
-          aria-hidden="true"
-        />
-        {translateFirst(t, identity.role, DOCK_ROLE_KEYS)}
-      </small>
-    </button>
-  );
-}
-
-/** Landmarks from the notebook, each with the archive's kind and facts. */
-function NotebookLandmarks({
-  locale,
-  landmarks,
-  descriptions,
-}: {
-  readonly locale: ProductLocale;
-  readonly landmarks: readonly { readonly landmark: MapLandmark }[];
-  /** What she said about each, kept on the drive's `keep`. */
-  readonly descriptions: readonly DescribedLandmark[];
-}) {
-  return (
-    <ul className="avaia-notebook__list">
-      {landmarks.map(({ landmark }) => (
-        <li key={landmark.id}>
-          <strong>{landmarkLabel(locale, landmark)}</strong>
-          <NotebookDescription
-            text={
-              descriptions.find((entry) => entry.landmarkId === landmark.id)
-                ?.text
-            }
-          />
-          <small>
-            {[
-              locale === "en"
-                ? landmark.kind
-                : landmarkKindLabel(locale, landmark.kind),
-              ...Object.entries(landmark.facts)
-                .filter(([key]) => !key.startsWith("name"))
-                .map(([key, value]) => `${key}: ${value}`),
-            ].join(" · ")}
-          </small>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function NotebookDescription({ text }: { readonly text: string | undefined }) {
-  return text === undefined ? null : (
-    <p className="avaia-notebook__description">{text}</p>
   );
 }
 
@@ -1050,15 +877,16 @@ export function AuthenticatedMapHomeView({
   const blockWeight = useBlockWeightClock();
   useCameraWeight(renderer, blockWeight);
   const returnToPickup = useRef(false);
+  // Where a courier flight was asked for is where turning it down leads back.
+  const courierAskedFrom = useRef<"finds" | "dock">("dock");
   const renderedDetailScreenKey = useRef<string | undefined>(undefined);
   const location = useDeviceLocation(geolocation);
-  const [organizationDraft, setOrganizationDraft] = useState("");
-  const [organizationRole, setOrganizationRole] = useState<
-    "owner" | "maintainer"
-  >("owner");
-  const [detailState, setDetailState] = useState<
-    IdentityDetailState | undefined
-  >(undefined);
+  const [detailState, setDetailState] = useState<DockDetailState | undefined>(
+    undefined,
+  );
+  // The Dock can be folded away to leave the whole view to the world. It is
+  // where this visit stands, not a preference: the world opens with its Dock.
+  const [folded, setFolded] = useState(false);
   // Only a real activation can select a Bond. Its identity comes from the
   // projection that owns the rendered handle, not from the handle's spelling.
   const [selectedBondBodyId, setSelectedBondBodyId] = useState<
@@ -1088,6 +916,7 @@ export function AuthenticatedMapHomeView({
     undefined,
   );
   const appearance = useAppearance();
+  const online = useOnline();
   const [mapStatus, setMapStatus] = useState<MapRendererStatus>(() =>
     renderer.getStatus(),
   );
@@ -1383,11 +1212,15 @@ export function AuthenticatedMapHomeView({
   // Opening a Bond's identity is one push from the persistent world, and
   // editing it is one more from the screen that reads it.
   const dockDepth =
-    selectedBond === undefined
-      ? (section === "world" ? 0 : 1) +
-        (editing ? 1 : 0) +
-        (activeDetail === undefined ? 0 : 1)
-      : 1;
+    selectedBond === undefined ? depthOf(section, editing, activeDetail) : 1;
+  // Only the Dock's own home is ever folded away: a screen somebody opened is
+  // always in view.
+  const sheetOpen = !folded || dockScreen !== "home";
+  const activeTab: DockTab =
+    folded && activeDetail === undefined && section === "world"
+      ? "map"
+      : ((activeDetail === undefined ? undefined : dockTabOf(detailState)) ??
+        "dock");
   const providers =
     connectedProviders === undefined
       ? undefined
@@ -1526,20 +1359,6 @@ export function AuthenticatedMapHomeView({
       : []),
     ...speech.toasts,
     ...sceneToasts,
-  ];
-  const headerActions: readonly HeaderAction[] = [
-    ...(onMigrateToAis === undefined
-      ? []
-      : [
-          {
-            id: "move-to-aiaiaiai",
-            label: t("header.moveToAis"),
-            perform: onMigrateToAis,
-          },
-        ]),
-    ...(onLogout === undefined
-      ? []
-      : [{ id: "sign-out", label: t("header.signOut"), perform: onLogout }]),
   ];
   const avaiaVoice =
     bondAvatar === undefined
@@ -1937,7 +1756,7 @@ export function AuthenticatedMapHomeView({
       }
     },
   });
-  usePubInfoSync(pubDress, pubInfo);
+  const pubInfoSync = usePubInfoSync(pubDress, pubInfo);
   const progression = useSyncExternalStore(
     subscribeProgression,
     () => progressionSnapshot(pubDress),
@@ -2002,7 +1821,7 @@ export function AuthenticatedMapHomeView({
     );
     if (scroller === null) return;
     scroller.scrollTop = 0;
-    if (section !== "settings" || !returnToPickup.current) return;
+    if (activeDetail !== "finds" || !returnToPickup.current) return;
     // The return belongs to this visit only: leaving settings before the
     // screen settles drops it instead of jumping on a later, unrelated visit.
     returnToPickup.current = false;
@@ -2302,6 +2121,41 @@ export function AuthenticatedMapHomeView({
   useEffect(() => {
     followCameraRef.current = followCamera;
   });
+  /** The world as the camera may use it: what the Dock leaves in view. */
+  const framing = (): LocationCameraContext => {
+    const chrome = dockChrome(mapHostRef.current, presentation, sheetOpen);
+    return {
+      presentation,
+      dimension,
+      safeArea,
+      ...(chrome === undefined ? {} : { chrome }),
+    };
+  };
+  const framingRef = useRef(framing);
+  useEffect(() => {
+    framingRef.current = framing;
+  });
+  // Folding the Dock away, or bringing it back, moves the middle of what is
+  // left of the world, and the body being followed moves there with it. A
+  // camera a person holds stays where they left it.
+  const framedWithDock = useRef(sheetOpen);
+  useEffect(() => {
+    if (framedWithDock.current === sheetOpen) return;
+    framedWithDock.current = sheetOpen;
+    if (
+      mapStatus.kind !== "ready" ||
+      guideActive ||
+      flyover.expanded ||
+      followCameraRef.current.follow === "free"
+    )
+      return;
+    followCameraRef.current.holdFocus();
+    renderer.setCamera(renderer.getCamera(), {
+      motion: cameraMotion(prefersReducedMotion()),
+      durationMs: DOCK_REFRAME_MS,
+      padding: locationCameraPadding(framingRef.current()),
+    });
+  }, [flyover.expanded, guideActive, mapStatus.kind, renderer, sheetOpen]);
   const avaiaSpeechAbout =
     wheel === "avaia" && handover === undefined ? avaiaWalk.speech : undefined;
   useEffect(() => {
@@ -2634,7 +2488,7 @@ export function AuthenticatedMapHomeView({
       latitude: point.latitude,
     };
 
-    const context = { presentation, dimension, safeArea };
+    const context = framingRef.current();
     followCameraRef.current.hold(FOLLOW_FLIGHT_HOLD_MS);
     renderer.setCamera(
       openingCamera(
@@ -2708,7 +2562,7 @@ export function AuthenticatedMapHomeView({
             declared: true as const,
             accuracyMeters: 0,
           };
-    const context = { presentation, dimension, safeArea };
+    const context = framingRef.current();
     const targetCamera = openingCamera(
       target,
       context,
@@ -2841,12 +2695,68 @@ export function AuthenticatedMapHomeView({
     onNavigate?.(route);
   }
 
-  function openDetail(detail: IdentityDetail, subject?: AvatarSubject): void {
-    setDetailState({
-      section,
-      detail,
-      ...(subject === undefined ? {} : { subject }),
-    });
+  function openDetail(detail: DockDetail, subject?: AvatarSubject): void {
+    setDetailState(
+      openedDetail(
+        section,
+        detail,
+        activeDetail === undefined ? undefined : detailState,
+        subject,
+      ),
+    );
+  }
+
+  /**
+   * Whether going elsewhere would throw away something a person changed. It
+   * asks where the change is; asked again, it lets go.
+   */
+  function holdsUnsaved(): boolean {
+    if (activeDetail === "avatar" && avatarDraftUnsaved()) {
+      setAvatarLeaveAsked(true);
+      return true;
+    }
+    if (profileDirty && !profileLeaveAsked && slugEdit?.busy !== true) {
+      setDetailState(undefined);
+      setProfileLeaveAsked(true);
+      return true;
+    }
+    return false;
+  }
+
+  function avatarDraftUnsaved(): boolean {
+    return (
+      !avatarLeaveAsked &&
+      !avatarSaving &&
+      avatarDraft !== undefined &&
+      avatarDraftOpened !== undefined &&
+      draftMovedFrom(avatarDraft, avatarDraftOpened)
+    );
+  }
+
+  /**
+   * One press on the navigation. The map is the world with the Dock folded
+   * away; every other tab is a screen on the Dock over that same world.
+   */
+  function selectTab(tab: DockTab): void {
+    if (holdsUnsaved()) return;
+    if (editing) discardEditing();
+    if (activeDetail === "avatar") closeAvatarEditor();
+    setSelectedBondBodyId(undefined);
+    setFolded(tab === "map");
+    setDetailState(
+      tab === "dock" || tab === "map"
+        ? undefined
+        : { section: "world", detail: tab },
+    );
+    if (section !== "world") navigate(WORLD_ROUTE);
+  }
+
+  /**
+   * Something was asked for that happens out in the world. Where the Dock
+   * stands beside it there is nothing to move; elsewhere it makes way.
+   */
+  function lookAtWorld(): void {
+    if (presentation !== "wide") selectTab("map");
   }
 
   /**
@@ -2877,7 +2787,10 @@ export function AuthenticatedMapHomeView({
     setAvatarDraftOpened(undefined);
     setAvatarLeaveAsked(false);
     setAvatarError(undefined);
-    setDetailState(undefined);
+    // A save can come back after its editor was left for another screen.
+    setDetailState((current) =>
+      current?.detail === "avatar" ? detailUnder(current) : current,
+    );
   }
 
   /**
@@ -3249,7 +3162,7 @@ export function AuthenticatedMapHomeView({
       ...observedPosition,
       ...(wheel === "avaia" ? avaiaPoint : manualPoint),
     };
-    const context = { presentation, dimension, safeArea };
+    const context = framing();
     followCamera.holdFocus();
     renderer.setCamera(closeUpCamera(target, context), {
       motion: cameraMotion(prefersReducedMotion()),
@@ -3284,31 +3197,29 @@ export function AuthenticatedMapHomeView({
     }
   }
 
-  /** The Dock's own action configures whoever is currently driving. */
-  function activateConfigure(): void {
-    if (dock.configure.seat === "avaia") {
-      openDetail("avaia");
-      return;
-    }
-    navigate(IDENTITY_ROUTE);
-  }
-
-  // How full the driver's state is, drawn inside the bag: the Avaia's energy
-  // while Core reports it, else how far the driver is towards the next level.
-  const statusFill =
-    dock.configure.seat === "avaia" && avaiaLife !== undefined
-      ? avaiaLife.energy / 10_000
-      : levelFill(
-          dock.configure.seat === "avaia" ? standing.avaia : standing.bond,
-          dock.configure.seat,
-        );
-
   /**
-   * The Dock's other action opens what whoever is driving carries, under
-   * their own state: the Bond's, or the Avaia's.
+   * What whoever is driving carries, under their own state: the Bond's, or
+   * the Avaia's.
    */
   function activateInventory(): void {
     openDetail("inventory", dock.configure.seat);
+  }
+
+  /** Back to the choice of what gets picked up, with its control in hand. */
+  function returnToFinds(): void {
+    returnToPickup.current = true;
+    setDetailState({ section: "settings", detail: "finds" });
+    navigate(SETTINGS_ROUTE);
+  }
+
+  /** A flight is offered first; nothing takes off without a yes. */
+  function offerCourier(
+    tier: "exclusive" | "special",
+    askedFrom: "finds" | "dock",
+  ): void {
+    courierAskedFrom.current = askedFrom;
+    setPickupOrder(undefined);
+    courier.open(tier);
   }
 
   /**
@@ -3370,9 +3281,7 @@ export function AuthenticatedMapHomeView({
     );
     setSceneToasts((current) => [...current, toast]);
     if (scene === "exclusive" && outcome === "dismissed") {
-      returnToPickup.current = true;
-      setDetailState(undefined);
-      navigate(SETTINGS_ROUTE);
+      returnToFinds();
       return;
     }
     if (scene === "afterthought") {
@@ -3451,7 +3360,7 @@ export function AuthenticatedMapHomeView({
     setChosenWheel(to);
 
     if (observedPosition === undefined) return;
-    const context = { presentation, dimension, safeArea };
+    const context = framing();
     const target =
       to === "avaia" && avaiaPoint !== undefined
         ? { ...observedPosition, ...avaiaPoint }
@@ -3495,7 +3404,7 @@ export function AuthenticatedMapHomeView({
       return;
     }
 
-    const context = { presentation, dimension, safeArea };
+    const context = framing();
     const current =
       observedPosition.declared === true
         ? {
@@ -3567,23 +3476,19 @@ export function AuthenticatedMapHomeView({
       // never saved does not survive the way out. Cancel says so on its face;
       // the way back is navigation, so it asks once before it throws away
       // something a person actually changed.
-      if (
-        !avatarLeaveAsked &&
-        !avatarSaving &&
-        avatarDraft !== undefined &&
-        avatarDraftOpened !== undefined &&
-        draftMovedFrom(avatarDraft, avatarDraftOpened)
-      ) {
+      if (avatarDraftUnsaved()) {
         setAvatarLeaveAsked(true);
         return;
       }
       closeAvatarEditor();
       return;
     }
-    setDetailState(undefined);
+    setDetailState(detailUnder(detailState));
   }
 
-  function detailEyebrow(): string {
+  /** What a screen belongs to. The navigation's own screens stand alone. */
+  function detailEyebrow(): string | undefined {
+    if (isTabScreen(activeDetail)) return undefined;
     if (activeDetail === "avatar") {
       return detailState?.subject === "avaia" ? avaiaLabel : pubDress;
     }
@@ -3591,21 +3496,43 @@ export function AuthenticatedMapHomeView({
     if (activeDetail === "inventory" && detailState?.subject === "avaia") {
       return t("dock.ownedAvaia");
     }
-    if (section === "settings") return t("settings.application");
+    if (section === "settings") {
+      return activeDetail === undefined ? undefined : t("header.settings");
+    }
+    if (activeDetail === "notices" || activeDetail === "xping") {
+      return t("sheet.title");
+    }
     if (editing && activeDetail === undefined) return t("dock.editing");
     return t("dock.personalBond");
   }
 
   function detailTitle(): string {
     switch (activeDetail) {
+      case "world":
+      case "actions":
+      case "business":
+        return t(`nav.${activeDetail}`);
       case "providers":
-        return t("dock.providers");
+        return t("settings.services");
       case "avatar":
         return t("dock.threeDModel");
       case "avaia":
         return avaiaLabel;
       case "inventory":
         return t("inventory.title");
+      case "notices":
+        return t("notices.title");
+      case "xping":
+        return t("quick.xping");
+      case "model":
+        return t("settings.localModel.legend");
+      case "general":
+      case "graphics":
+      case "sounds":
+      case "finds":
+      case "security":
+      case "about":
+        return t(`settings.${activeDetail}`);
       case undefined:
         return section === "settings" ? t("header.settings") : pubDress;
     }
@@ -3690,66 +3617,138 @@ export function AuthenticatedMapHomeView({
       }}
     />
   );
-  const sessionName = dock.configure.seat === "avaia" ? avaiaLabel : pubDress;
-  const backpack = usePresence(inventoryReady);
-  const leaderName = dock.wheel === "avaia" ? avaiaLabel : pubDress;
-  const followerName = dock.wheel === "avaia" ? pubDress : avaiaLabel;
-  const followsLabel = t("dock.follows")
-    .replace("{leader}", leaderName)
-    .replace("{follower}", followerName);
-  const levelFact = (seat: DockSeat) =>
-    t("header.sessionLevel").replace("{level}", String(standing[seat].level));
-  // The path names every window open on the Dock, from the Dock itself.
-  const pathSteps: [DockPathStep, ...DockPathStep[]] = [
-    { id: "dock", label: "Dock", icon: "dock" },
-  ];
-  if (selectedBond !== undefined) {
-    pathSteps.push({
-      id: `bond:${selectedBondBodyId}`,
-      label: selectedBond.pubDress,
-      icon: "bond",
-    });
-  } else {
-    if (section !== "world") {
-      pathSteps.push({
-        id: section,
-        label: section === "settings" ? t("header.settings") : pubDress,
-        icon: section === "settings" ? "settings" : "identity",
-      });
+  // With Ping around, an error is Ping's to report and not said twice.
+  const shownToasts = systemInformer.available
+    ? statusToasts.filter((toast) => toast.kind !== "error")
+    : statusToasts;
+  /** Every notice is put away where it came from. */
+  function dismissToast(id: string): void {
+    if (sceneToasts.some((toast) => toast.id === id)) {
+      setSceneToasts((current) => current.filter((toast) => toast.id !== id));
+      return;
     }
-    if (editing) {
-      pathSteps.push({
-        id: `${section}:edit`,
-        label: t("dock.editing"),
-        icon: "edit",
-      });
+    if (avaiaSavedToast?.id === id) {
+      setAvaiaSavedToast(undefined);
+      return;
     }
-    if (activeDetail !== undefined) {
-      pathSteps.push({
-        id: `${section}:${activeDetail}`,
-        label: detailTitle(),
-        icon: activeDetail,
-      });
+    if (id.startsWith("market-return:")) {
+      marketReturn.dismiss();
+      return;
     }
+    if (findToast?.id === id) {
+      setFindToast(undefined);
+      return;
+    }
+    if (speech.toasts.some((toast) => toast.id === id)) {
+      speech.dismiss(id);
+      return;
+    }
+    if (readiness.issues.some((issue) => issue.id === id)) {
+      setDismissedReadiness((closed) => new Set(closed).add(id));
+      return;
+    }
+    setDismissedStatus(id);
   }
-  const pathInfo =
-    selectedBond !== undefined
-      ? "Bond"
-      : pathSteps.length === 1
-        ? followsLabel
-        : section === "settings" && activeDetail === undefined
-          ? hostLabel
-          : detailEyebrow();
-  const pathFact =
-    selectedBond !== undefined
+  const followsLabel = t("dock.follows")
+    .replace("{leader}", dock.wheel === "avaia" ? avaiaLabel : pubDress)
+    .replace("{follower}", dock.wheel === "avaia" ? pubDress : avaiaLabel);
+  const inventoryLabel = t("inventory.openNamed").replace(
+    "{name}",
+    dock.configure.seat === "avaia" ? avaiaLabel : pubDress,
+  );
+  // The Avaia's own ground: where it walks, or where it was left.
+  const avaiaGround = avaiaBodyPoint();
+  const avaiaCell =
+    avaiaGround === undefined
       ? undefined
-      : pathSteps.length === 1
-        ? levelFact(dock.wheel)
-        : activeDetail === "avaia"
-          ? levelFact("avaia")
-          : section === "identity"
-            ? levelFact("bond")
-            : undefined;
+      : renderer.fog?.cellAt(avaiaGround).id;
+  const xpingBroken = xping.read?.view.broken === true;
+  const quickActions: readonly DockQuickAction[] = [
+    {
+      id: "world",
+      icon: "layers",
+      label: t("quick.world"),
+      perform: () => selectTab("world"),
+    },
+    ...(inventoryReady
+      ? [
+          {
+            id: "inventory",
+            icon: "inventory" as const,
+            label: t("quick.inventory"),
+            name: inventoryLabel,
+            perform: activateInventory,
+          },
+        ]
+      : []),
+    ...(xpingEngine === undefined
+      ? []
+      : [
+          {
+            id: "xping",
+            icon: "xping" as const,
+            label: t("quick.xping"),
+            ...(xpingBroken ? { name: t("quick.xpingBroken") } : {}),
+            lit: xping.read !== undefined && !xpingBroken,
+            perform: () => openDetail("xping"),
+          },
+        ]),
+    {
+      id: "market",
+      icon: "market",
+      label: t("quick.market"),
+      perform: () => offerCourier("special", "dock"),
+    },
+  ];
+  // What the world has said and nobody has put away: Ping's reports, and the
+  // receipts that stay until they are read. A passing confirmation and a
+  // loading step end by themselves, so neither is kept.
+  const lastingToasts = shownToasts.filter(
+    (toast) =>
+      toast.kind !== "loading" &&
+      toast.id !== avaiaSavedToast?.id &&
+      toast.id !== findToast?.id,
+  );
+  const notices: readonly DockNotice[] = [
+    ...systemInformer.results.map((notice): DockNotice => {
+      const { action } = notice;
+      const detail = [notice.description, maintenanceWindow(notice, locale)]
+        .filter(Boolean)
+        .join(" · ");
+      return {
+        id: notice.id,
+        tone: notice.kind === "error" ? "bad" : "note",
+        title: notice.title,
+        ...(detail === "" ? {} : { detail }),
+        ...(action === undefined
+          ? {}
+          : {
+              action: {
+                label: action.label,
+                perform: () => {
+                  if (!notice.retainOnAction) systemInformer.dismiss(notice.id);
+                  action.onPerform();
+                },
+              },
+            }),
+        dismiss: () => systemInformer.dismiss(notice.id),
+      };
+    }),
+    ...lastingToasts.map((toast): DockNotice => ({
+      id: toast.id,
+      tone: toast.kind === "error" ? "bad" : "note",
+      title: toast.title,
+      ...(toast.description === undefined ? {} : { detail: toast.description }),
+      dismiss: () => dismissToast(toast.id),
+    })),
+  ];
+  // Which finds come home is Core's rule, and only a committed account keeps
+  // any: without both there is nothing to set.
+  const pickupSettable =
+    committedAwards !== undefined && findItems?.picksUp !== undefined;
+  const eyebrow = detailEyebrow();
+  // The market takes the Dock's whole place for as long as xPing is there.
+  const atMarket = courier.arrival !== undefined && marketCatalog !== undefined;
   const shell = (
     <AppShell
       className={
@@ -3766,6 +3765,9 @@ export function AuthenticatedMapHomeView({
       frame={<div className="authenticated-map-home__readiness" />}
       data-world-ready={startup.ready}
       data-section={section}
+      data-dock={
+        !sheetOpen ? "folded" : dockScreen === "home" ? "home" : "screen"
+      }
       data-cutscene={guideActive}
       world={
         <>
@@ -3777,11 +3779,7 @@ export function AuthenticatedMapHomeView({
             />
           </div>
           <div className="authenticated-map-home__shade" aria-hidden="true" />
-          <GlassLayer
-            weight={blockWeight}
-            renderer={renderer}
-            leader={dock.wheel}
-          />
+          <GlassLayer weight={blockWeight} renderer={renderer} />
           {!startup.ready && renderer.whenSceneReady ? (
             <div
               className="authenticated-map-home__startup"
@@ -3805,71 +3803,6 @@ export function AuthenticatedMapHomeView({
             </div>
           ) : null}
         </>
-      }
-      header={
-        <AppHeader
-          presentation={presentation}
-          hostLabel={hostLabel}
-          section={section}
-          pubDress={pubDress}
-          actions={headerActions}
-          settingsAttention={settingsAttention}
-          onNavigate={navigate}
-          {...(section === "world"
-            ? {
-                session: (
-                  <div
-                    className="app-header__session-actions"
-                    role="group"
-                    aria-label={t("header.session")}
-                    data-seat={dock.configure.seat}
-                  >
-                    <span
-                      className="app-header__session-level"
-                      data-seat={dock.configure.seat}
-                    >
-                      <i aria-hidden="true" />
-                      {t("header.sessionLevel").replace(
-                        "{level}",
-                        String(standing[dock.configure.seat].level),
-                      )}
-                    </span>
-                    {backpack.rendered ? (
-                      <button
-                        className="bond-dock__edit bond-dock__status"
-                        type="button"
-                        data-seat={dock.configure.seat}
-                        data-presence={backpack.phase}
-                        {...(backpack.phase === "exiting"
-                          ? { "aria-hidden": true as const, inert: true }
-                          : {})}
-                        aria-label={t("inventory.openNamed").replace(
-                          "{name}",
-                          sessionName,
-                        )}
-                        onClick={activateInventory}
-                      >
-                        <StatusGlyph fill={statusFill} />
-                      </button>
-                    ) : null}
-                    <button
-                      className="bond-dock__edit bond-dock__edit--glyph"
-                      type="button"
-                      data-seat={dock.configure.seat}
-                      aria-label={translateFirst(
-                        t,
-                        dock.configure.label,
-                        DOCK_ACTION_KEYS,
-                      )}
-                      onClick={activateConfigure}
-                    >
-                      <EditGlyph />
-                    </button>
-                  </div>
-                ),
-              }
-            : {})}
-        />
       }
       toasts={
         <>
@@ -3999,11 +3932,7 @@ export function AuthenticatedMapHomeView({
             />
           )}
           <StatusToastStack
-            toasts={
-              systemInformer.available
-                ? statusToasts.filter((toast) => toast.kind !== "error")
-                : statusToasts
-            }
+            toasts={shownToasts}
             label={t("shell.worldStatus")}
             placement="inline"
             copy={{
@@ -4011,995 +3940,861 @@ export function AuthenticatedMapHomeView({
               readLess: t("toast.readLess"),
               dismiss: t("toast.dismiss"),
             }}
-            onDismiss={(id) => {
-              if (sceneToasts.some((toast) => toast.id === id)) {
-                setSceneToasts((current) =>
-                  current.filter((toast) => toast.id !== id),
-                );
-                return;
-              }
-              if (avaiaSavedToast?.id === id) {
-                setAvaiaSavedToast(undefined);
-                return;
-              }
-              if (id.startsWith("market-return:")) {
-                marketReturn.dismiss();
-                return;
-              }
-              if (findToast?.id === id) {
-                setFindToast(undefined);
-                return;
-              }
-              if (speech.toasts.some((toast) => toast.id === id)) {
-                speech.dismiss(id);
-                return;
-              }
-              if (readiness.issues.some((issue) => issue.id === id)) {
-                setDismissedReadiness((closed) => new Set(closed).add(id));
-                return;
-              }
-              setDismissedStatus(id);
-            }}
+            onDismiss={dismissToast}
           />
         </>
       }
-      statusRail={
-        startup.ready ? (
-          <section
-            className={`core-chip core-chip--${runtime.tone}`}
-            aria-live="polite"
-          >
-            <i aria-hidden="true" />
-            <span>
-              <strong>
-                {translateFirst(t, runtime.label, RUNTIME_LABEL_KEYS)}
-              </strong>
-              {contractVersion === undefined ? null : (
-                <small>
-                  {t("runtime.contract").replace("{version}", contractVersion)}
-                </small>
-              )}
-            </span>
-          </section>
-        ) : null
-      }
-      path={
-        <DockPath
-          steps={pathSteps}
-          info={pathInfo}
-          {...(pathFact === undefined ? {} : { fact: pathFact })}
-          label={t("dock.path")}
-          backLabel={(place) => t("dock.pathBack").replace("{place}", place)}
-          onBack={() => {
-            if (selectedBond !== undefined) {
-              setSelectedBondBodyId(undefined);
-              return;
-            }
-            leaveDetail();
-          }}
-        />
-      }
+      {...(atMarket
+        ? {}
+        : {
+            nav: (
+              <DockNav
+                tabs={[
+                  "dock",
+                  "map",
+                  "world",
+                  "actions",
+                  ...(organizations === undefined
+                    ? []
+                    : (["business"] as const)),
+                ]}
+                active={activeTab}
+                atRoot={
+                  selectedBond === undefined &&
+                  section === "world" &&
+                  (activeDetail === undefined || activeDetail === activeTab)
+                }
+                onSelect={selectTab}
+              />
+            ),
+          })}
       dock={
-        <section
-          className="bond-dock"
-          data-screen={dockScreen}
-          aria-label={dockTitle()}
-          ref={dockRef}
+        <DockSheet
+          open={sheetOpen}
+          root={dockScreen === "home"}
+          header={
+            <DockHeader
+              status={dockStatus({
+                online,
+                core: runtime.tone,
+                worldReady: startup.ready,
+                sync: pubInfoSync,
+              })}
+              notices={notices.length}
+              attention={settingsAttention}
+              section={section}
+              onNotices={() => openDetail("notices")}
+              onNavigate={navigate}
+            />
+          }
+          onFold={() => selectTab("map")}
         >
-          <DockWindow screen={dockScreen} depth={dockDepth}>
-            {selectedBond !== undefined ? (
-              <div className="bond-dock__detail">
-                <div className="bond-dock__detail-header">
-                  <button
-                    className="interface-settings__back"
-                    type="button"
-                    aria-label={t("settings.back")}
-                    onClick={() => setSelectedBondBodyId(undefined)}
-                  >
-                    <span aria-hidden="true">←</span>
-                  </button>
-                  <div>
-                    <span className="interface-settings__eyebrow">Bond</span>
-                    <h2>{selectedBond.pubDress}</h2>
+          <section
+            className="bond-dock"
+            data-screen={dockScreen}
+            aria-label={dockTitle()}
+            ref={dockRef}
+          >
+            <DockWindow screen={dockScreen} depth={dockDepth}>
+              {selectedBond !== undefined ? (
+                <div className="bond-dock__detail">
+                  <div className="bond-dock__detail-header">
+                    <button
+                      className="interface-settings__back"
+                      type="button"
+                      aria-label={t("settings.back")}
+                      onClick={() => setSelectedBondBodyId(undefined)}
+                    >
+                      <DockIcon name="back" />
+                    </button>
+                    <div>
+                      <span className="interface-settings__eyebrow">Bond</span>
+                      <h2>{selectedBond.pubDress}</h2>
+                    </div>
+                  </div>
+                  <div className="bond-dock__scroll">
+                    <div className="bond-profile">
+                      {selectedBondUrl === undefined ? null : (
+                        <a
+                          className="bond-dock__public-url"
+                          href={publicBondHref(selectedBondUrl)}
+                          rel="noopener"
+                        >
+                          {selectedBond.pubDressUrl
+                            ?.replace(/^https:\/\//, "")
+                            .replace(/\/?$/, "/")}
+                          <span aria-hidden="true"> ↗</span>
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
+              ) : section === "world" && activeDetail === undefined ? (
                 <div className="bond-dock__scroll">
-                  <div className="bond-profile">
-                    {selectedBondUrl === undefined ? null : (
-                      <a
-                        className="bond-dock__public-url"
-                        href={publicBondHref(selectedBondUrl)}
-                        rel="noopener"
-                      >
-                        {selectedBond.pubDressUrl
-                          ?.replace(/^https:\/\//, "")
-                          .replace(/\/?$/, "/")}
-                        <span aria-hidden="true"> ↗</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ) : section === "world" && activeDetail === undefined ? (
-              <div className="bond-dock__scroll">
-                <div className="bond-dock__pair">
-                  <LightTrails leader={dock.wheel} />
-                  <WeightedBlock
-                    className="bond-dock__block"
-                    data-seat={dock.places[0].identity.seat}
-                    mass={1.15}
-                  >
-                    <DockPlaceButton
-                      place={dock.places[0]}
-                      onActivate={activateDockIdentity}
-                    />
-                  </WeightedBlock>
-                  <FollowArrows leader={dock.wheel} label={followsLabel} />
-                  <WeightedBlock
-                    className="bond-dock__block"
-                    data-seat={dock.places[1].identity.seat}
-                    mass={1}
-                  >
-                    <DockPlaceButton
-                      place={dock.places[1]}
-                      onActivate={activateDockIdentity}
-                    />
-                  </WeightedBlock>
-                  <p
-                    className="bond-dock__follow-caption"
-                    data-leader={dock.wheel}
-                    aria-hidden="true"
-                  >
-                    {t(
-                      dock.wheel === "avaia"
-                        ? "dock.caption.avaia"
-                        : "dock.caption.bond",
-                    )}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div
-                className={`bond-dock__detail${activeDetail === "inventory" ? " bond-dock__detail--inventory" : ""}`}
-              >
-                <div className="bond-dock__detail-header">
-                  <button
-                    className="interface-settings__back"
-                    type="button"
-                    aria-label={t("settings.back")}
-                    onClick={leaveDetail}
-                  >
-                    <span aria-hidden="true">←</span>
-                  </button>
-                  <div>
-                    <span className="interface-settings__eyebrow">
-                      {detailEyebrow()}
-                    </span>
-                    <h2 aria-label={dockHeaderTitle()}>
-                      {/* Keyed by what it says, so a new section's name
-                        arrives rather than being swapped in place. */}
-                      <span
-                        className="bond-dock__detail-header-title"
-                        key={dockHeaderTitle()}
-                      >
-                        <SubscriptionIdentity
-                          address={dockHeaderTitle()}
-                          badge
-                        />
-                      </span>
-                    </h2>
-                  </div>
-                  {section !== "identity" ||
-                  activeDetail !== undefined ? null : editing ? (
-                    <button
-                      className="interface-settings__back bond-dock__confirm"
-                      type="button"
-                      aria-label={
-                        slugEdit?.busy === true
-                          ? t("dock.saving")
-                          : t("dock.save")
-                      }
-                      aria-busy={slugEdit?.busy === true}
-                      disabled={slugEdit?.canSave !== true}
-                      onClick={saveProfile}
-                    >
-                      <span aria-hidden="true">
-                        {slugEdit?.busy === true ? "…" : "✓"}
-                      </span>
-                    </button>
+                  {/* At a business's own address its surface is what the Dock
+                    opens on, in the place of the pair. */}
+                  {contextualDock !== undefined ? (
+                    contextualDock(
+                      "position" in location.state
+                        ? location.state.position
+                        : undefined,
+                    )
                   ) : (
-                    <button
-                      className="bond-dock__edit"
-                      type="button"
-                      aria-label={t("dock.editProfile")}
-                      onClick={enterEditing}
-                    >
-                      {t("dock.edit")}
-                    </button>
+                    <DockHome
+                      dock={dock}
+                      levels={{
+                        bond: {
+                          level: standing.bond.level,
+                          fill: levelFill(standing.bond, "bond"),
+                        },
+                        avaia:
+                          avaiaConfiguration === "unconfigured"
+                            ? undefined
+                            : {
+                                level: standing.avaia.level,
+                                fill: levelFill(standing.avaia, "avaia"),
+                              },
+                      }}
+                      follows={followsLabel}
+                      doing={
+                        wheel === "avaia" && avaiaWalk.moving
+                          ? t(BODY_ACTIVITY_KEYS.walk)
+                          : undefined
+                      }
+                      life={avaiaLife}
+                      cell={avaiaCell}
+                      sessions={dockSessions(
+                        hostLabel,
+                        providers?.rows ?? [],
+                        t,
+                      )}
+                      sessionsLoading={providers === undefined}
+                      actions={quickActions}
+                      section={section}
+                      onActivate={activateDockIdentity}
+                      onOpen={openDetail}
+                      onNavigate={navigate}
+                    />
                   )}
                 </div>
+              ) : (
                 <div
-                  className={`bond-dock__scroll${activeDetail === "avatar" ? " bond-dock__scroll--avatar" : ""}`}
-                  onScroll={handleDockScroll}
+                  className={`bond-dock__detail${activeDetail === "inventory" ? " bond-dock__detail--inventory" : ""}`}
                 >
-                  {section === "identity" &&
-                  activeDetail === undefined &&
-                  !editing ? (
-                    <BondProfileSummary
-                      pubDress={pubDress}
-                      publicUrl={canonicalBondPublicUrl(pubDressUrl)}
-                      publicHref={publicBondHref(pubDressUrl)}
-                      bond={levelSummary(t, standing.bond)}
-                      avaia={{
-                        pubDress: avaiaLabel,
-                        level: levelSummary(t, standing.avaia),
-                        onOpen: () => openDetail("avaia"),
-                      }}
-                      model={
-                        avatarChoice === undefined
-                          ? undefined
-                          : translateCopy(
-                              t,
-                              createAvatarFieldViewState(bondAvatar).modelName,
-                            )
-                      }
-                      providers={
-                        providers === undefined ||
-                        providers.connected.length === 0 ? undefined : (
-                          <span className="provider-controls">
-                            {providers.connected.map((row) => (
-                              <ProviderMark key={row.provider} row={row} />
-                            ))}
-                          </span>
-                        )
-                      }
-                    />
-                  ) : null}
-                  {section === "identity" &&
-                  activeDetail === undefined &&
-                  editing ? (
-                    <div className="bond-profile">
-                      {profileLeaveAsked ? (
-                        <UnsavedPrompt
-                          message={t("dock.unsavedProfile")}
-                          onStay={() => setProfileLeaveAsked(false)}
-                          onDiscard={discardEditing}
-                        />
-                      ) : null}
-                      <SubscriptionIdentity address={pubDress} badge />
-                      <AddressField
-                        id="profile-slug"
-                        label="pub_dress"
-                        state={slugEdit}
-                        fallback={pubDress}
-                        onChange={(slug) => {
-                          setProfileLeaveAsked(false);
-                          onSlugChange?.(slug);
-                        }}
-                        onSubmit={saveProfile}
-                      />
-                      {organizations === undefined ? null : (
-                        <section
-                          className="avaia-notebook"
-                          aria-labelledby="bond-organizations-title"
+                  <div className="bond-dock__detail-header">
+                    {/* A screen of the navigation's own has nothing under it to
+                      go back to: the way out is the navigation itself. */}
+                    {isTabScreen(activeDetail) ? null : (
+                      <button
+                        className="interface-settings__back"
+                        type="button"
+                        aria-label={t("settings.back")}
+                        onClick={leaveDetail}
+                      >
+                        <DockIcon name="back" />
+                      </button>
+                    )}
+                    <div>
+                      {eyebrow === undefined ? null : (
+                        <span className="interface-settings__eyebrow">
+                          {eyebrow}
+                        </span>
+                      )}
+                      <h2 aria-label={dockHeaderTitle()}>
+                        {/* Keyed by what it says, so a new section's name
+                        arrives rather than being swapped in place. */}
+                        <span
+                          className="bond-dock__detail-header-title"
+                          key={dockHeaderTitle()}
                         >
-                          <span
-                            className="interface-settings__eyebrow"
-                            id="bond-organizations-title"
+                          <SubscriptionIdentity
+                            address={dockHeaderTitle()}
+                            badge
+                          />
+                        </span>
+                      </h2>
+                    </div>
+                    {section !== "identity" ||
+                    activeDetail !== undefined ? null : editing ? (
+                      <button
+                        className="interface-settings__back bond-dock__confirm"
+                        type="button"
+                        aria-label={
+                          slugEdit?.busy === true
+                            ? t("dock.saving")
+                            : t("dock.save")
+                        }
+                        aria-busy={slugEdit?.busy === true}
+                        disabled={slugEdit?.canSave !== true}
+                        onClick={saveProfile}
+                      >
+                        {slugEdit?.busy === true ? (
+                          <span aria-hidden="true">…</span>
+                        ) : (
+                          <DockIcon name="check" />
+                        )}
+                      </button>
+                    ) : (
+                      <button
+                        className="bond-dock__edit"
+                        type="button"
+                        aria-label={t("dock.editProfile")}
+                        onClick={enterEditing}
+                      >
+                        {t("dock.edit")}
+                      </button>
+                    )}
+                  </div>
+                  <div
+                    className={`bond-dock__scroll${activeDetail === "avatar" ? " bond-dock__scroll--avatar" : ""}`}
+                    onScroll={handleDockScroll}
+                  >
+                    {section === "identity" &&
+                    activeDetail === undefined &&
+                    !editing ? (
+                      <BondProfileSummary
+                        pubDress={pubDress}
+                        publicUrl={canonicalBondPublicUrl(pubDressUrl)}
+                        publicHref={publicBondHref(pubDressUrl)}
+                        bond={levelSummary(t, standing.bond)}
+                        avaia={{
+                          pubDress: avaiaLabel,
+                          level: levelSummary(t, standing.avaia),
+                          onOpen: () => openDetail("avaia"),
+                        }}
+                        model={
+                          avatarChoice === undefined
+                            ? undefined
+                            : translateCopy(
+                                t,
+                                createAvatarFieldViewState(bondAvatar)
+                                  .modelName,
+                              )
+                        }
+                        providers={
+                          providers === undefined ||
+                          providers.connected.length === 0 ? undefined : (
+                            <span className="provider-controls">
+                              {providers.connected.map((row) => (
+                                <ProviderMark key={row.provider} row={row} />
+                              ))}
+                            </span>
+                          )
+                        }
+                      />
+                    ) : null}
+                    {section === "identity" &&
+                    activeDetail === undefined &&
+                    editing ? (
+                      <div className="bond-profile">
+                        {profileLeaveAsked ? (
+                          <UnsavedPrompt
+                            message={t("dock.unsavedProfile")}
+                            onStay={() => setProfileLeaveAsked(false)}
+                            onDiscard={discardEditing}
+                          />
+                        ) : null}
+                        <SubscriptionIdentity address={pubDress} badge />
+                        <AddressField
+                          id="profile-slug"
+                          label="pub_dress"
+                          state={slugEdit}
+                          fallback={pubDress}
+                          onChange={(slug) => {
+                            setProfileLeaveAsked(false);
+                            onSlugChange?.(slug);
+                          }}
+                          onSubmit={saveProfile}
+                        />
+                        {adminRoleInbox !== undefined &&
+                        adminRoleInbox.requests.length > 0 ? (
+                          <section
+                            className="avaia-notebook"
+                            aria-label={t("identity.adminInbox.title")}
                           >
-                            Organizations
-                          </span>
-                          {organizations.loading ? (
-                            <p className="profile-edit__note" role="status">
-                              Loading organizations…
-                            </p>
-                          ) : organizations.error !== undefined ? (
-                            <p className="profile-edit__error" role="alert">
-                              Unable to load organizations:{" "}
-                              {organizations.error}
-                            </p>
-                          ) : organizations.items.length === 0 ? (
+                            <span className="interface-settings__eyebrow">
+                              {t("identity.adminInbox.title")}
+                            </span>
                             <p className="profile-edit__note">
-                              This Bond is not part of an organization yet.
+                              {t("identity.adminInbox.description")}
                             </p>
-                          ) : (
                             <ul className="avaia-notebook__list">
-                              {organizations.items.map((item) => (
-                                <li key={item.pubDress}>
-                                  <strong>{item.pubDress}</strong>
-                                  <span>{item.role.replaceAll("_", " ")}</span>
+                              {adminRoleInbox.requests.map((request) => (
+                                <li key={request.pubDress}>
+                                  <strong>{request.pubDress}</strong>
+                                  <span>
+                                    <button
+                                      type="button"
+                                      disabled={adminRoleInbox.busy}
+                                      onClick={() =>
+                                        adminRoleInbox.onDecide(
+                                          request.pubDress,
+                                          true,
+                                        )
+                                      }
+                                    >
+                                      {t("identity.adminInbox.approve")}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={adminRoleInbox.busy}
+                                      onClick={() =>
+                                        adminRoleInbox.onDecide(
+                                          request.pubDress,
+                                          false,
+                                        )
+                                      }
+                                    >
+                                      {t("identity.adminInbox.deny")}
+                                    </button>
+                                  </span>
                                 </li>
                               ))}
                             </ul>
-                          )}
-                          <form
-                            className="bond-organizations__form"
-                            onSubmit={(event) => {
-                              event.preventDefault();
-                              const address = organizationDraft.trim();
-                              if (address !== "" && !organizations.busy) {
-                                organizations.onCreate(
-                                  address,
-                                  organizationRole,
-                                );
-                              }
-                            }}
-                          >
-                            <label
-                              className="interface-settings__eyebrow"
-                              htmlFor="business-pub-dress"
-                            >
-                              Create a Business Bond
-                            </label>
-                            <input
-                              id="business-pub-dress"
-                              className="profile-edit__input"
-                              type="text"
-                              value={organizationDraft}
-                              placeholder="0xda-company"
-                              autoComplete="off"
-                              maxLength={40}
-                              onChange={(event) =>
-                                setOrganizationDraft(event.target.value)
-                              }
-                              disabled={organizations.busy}
+                            {adminRoleInbox.failed ? (
+                              <p className="profile-edit__error" role="alert">
+                                {t("identity.adminInbox.failure")}
+                              </p>
+                            ) : null}
+                          </section>
+                        ) : null}
+                        {avatarChoice === undefined ? null : (
+                          <div className="avatar-choice">
+                            <AvatarModelField
+                              state={createAvatarFieldViewState(bondAvatar)}
+                              onOpen={() => openAvatarEditor()}
                             />
-                            <label
-                              className="interface-settings__eyebrow"
-                              htmlFor="business-creator-role"
-                            >
-                              Your role
-                            </label>
-                            <select
-                              id="business-creator-role"
-                              value={organizationRole}
-                              disabled={organizations.busy}
-                              onChange={(event) =>
-                                setOrganizationRole(
-                                  event.target.value === "maintainer"
-                                    ? "maintainer"
-                                    : "owner",
-                                )
-                              }
-                            >
-                              <option value="owner">Owner</option>
-                              <option value="maintainer">Maintainer</option>
-                            </select>
-                            <button
-                              className="profile-edit__save"
-                              type="submit"
-                              disabled={
-                                organizations.busy ||
-                                organizationDraft.trim() === ""
-                              }
-                            >
-                              {organizations.busy
-                                ? "Creating…"
-                                : "Create organization"}
-                            </button>
-                          </form>
-                          {organizations.feedback === undefined ? null : (
-                            <p className="profile-edit__note" role="status">
-                              {organizations.feedback}
+                            <p className="profile-edit__note">
+                              {avatarChoice.unsupportedModel !== undefined
+                                ? t("dock.unsupportedStudy").replace(
+                                    "{model}",
+                                    avatarChoice.unsupportedModel,
+                                  )
+                                : avatarChoice.unchosen
+                                  ? t("dock.noStudy")
+                                  : t("dock.studies")}
                             </p>
-                          )}
-                        </section>
-                      )}
-                      {adminRoleInbox !== undefined &&
-                      adminRoleInbox.requests.length > 0 ? (
-                        <section
-                          className="avaia-notebook"
-                          aria-label={t("identity.adminInbox.title")}
-                        >
-                          <span className="interface-settings__eyebrow">
-                            {t("identity.adminInbox.title")}
-                          </span>
-                          <p className="profile-edit__note">
-                            {t("identity.adminInbox.description")}
-                          </p>
-                          <ul className="avaia-notebook__list">
-                            {adminRoleInbox.requests.map((request) => (
-                              <li key={request.pubDress}>
-                                <strong>{request.pubDress}</strong>
-                                <span>
-                                  <button
-                                    type="button"
-                                    disabled={adminRoleInbox.busy}
-                                    onClick={() =>
-                                      adminRoleInbox.onDecide(
-                                        request.pubDress,
-                                        true,
-                                      )
-                                    }
-                                  >
-                                    {t("identity.adminInbox.approve")}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={adminRoleInbox.busy}
-                                    onClick={() =>
-                                      adminRoleInbox.onDecide(
-                                        request.pubDress,
-                                        false,
-                                      )
-                                    }
-                                  >
-                                    {t("identity.adminInbox.deny")}
-                                  </button>
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                          {adminRoleInbox.failed ? (
-                            <p className="profile-edit__error" role="alert">
-                              {t("identity.adminInbox.failure")}
-                            </p>
-                          ) : null}
-                        </section>
-                      ) : null}
-                      {avatarChoice === undefined ? null : (
-                        <div className="avatar-choice">
-                          <AvatarModelField
-                            state={createAvatarFieldViewState(bondAvatar)}
-                            onOpen={() => openAvatarEditor()}
-                          />
-                          <p className="profile-edit__note">
-                            {avatarChoice.unsupportedModel !== undefined
-                              ? t("dock.unsupportedStudy").replace(
-                                  "{model}",
-                                  avatarChoice.unsupportedModel,
-                                )
-                              : avatarChoice.unchosen
-                                ? t("dock.noStudy")
-                                : t("dock.studies")}
-                          </p>
-                          {avatarChoice.error === undefined ? null : (
-                            <p className="profile-edit__error" role="alert">
-                              {translateCopy(t, avatarChoice.error)}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                      <section
-                        className="avaia-notebook"
-                        aria-labelledby="bond-progression-title"
-                      >
-                        <span
-                          className="interface-settings__eyebrow"
-                          id="bond-progression-title"
-                        >
-                          {t("avaia.progression.title")}
-                        </span>
-                        <p className="profile-edit__note">
-                          {levelSummary(t, standing.bond)}
-                        </p>
-                      </section>
-                      <dl className="bond-profile__rows">
-                        {!inventoryReady ? null : (
-                          <div>
-                            <dt>{t("inventory.open")}</dt>
-                            <dd>
-                              <button
-                                className="provider-control"
-                                type="button"
-                                onClick={() => openDetail("inventory")}
-                              >
-                                {t("inventory.open")}
-                              </button>
-                            </dd>
+                            {avatarChoice.error === undefined ? null : (
+                              <p className="profile-edit__error" role="alert">
+                                {translateCopy(t, avatarChoice.error)}
+                              </p>
+                            )}
                           </div>
                         )}
-                        <div>
-                          <dt>{t("dock.providers")}</dt>
-                          <dd>
-                            {providers === undefined ? (
-                              <small
-                                className="profile-edit__note"
-                                role="status"
-                              >
-                                {t("dock.loading")}
-                              </small>
-                            ) : (
-                              <span className="provider-controls">
-                                {providers.connected.map((row) => (
-                                  <ProviderMark key={row.provider} row={row} />
-                                ))}
+                        <section
+                          className="avaia-notebook"
+                          aria-labelledby="bond-progression-title"
+                        >
+                          <span
+                            className="interface-settings__eyebrow"
+                            id="bond-progression-title"
+                          >
+                            {t("avaia.progression.title")}
+                          </span>
+                          <p className="profile-edit__note">
+                            {levelSummary(t, standing.bond)}
+                          </p>
+                        </section>
+                        <dl className="bond-profile__rows">
+                          {!inventoryReady ? null : (
+                            <div>
+                              <dt>{t("inventory.open")}</dt>
+                              <dd>
                                 <button
-                                  className="provider-control provider-control--add"
+                                  className="bond-dock__edit"
                                   type="button"
-                                  aria-label={t("dock.addProvider")}
-                                  onClick={() => openDetail("providers")}
+                                  onClick={() => openDetail("inventory")}
                                 >
-                                  +
+                                  {t("inventory.open")}
                                 </button>
-                              </span>
-                            )}
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-                  ) : null}
+                              </dd>
+                            </div>
+                          )}
+                          <div>
+                            <dt>{t("dock.providers")}</dt>
+                            <dd>
+                              {providers === undefined ? (
+                                <small
+                                  className="profile-edit__note"
+                                  role="status"
+                                >
+                                  {t("dock.loading")}
+                                </small>
+                              ) : (
+                                <span className="provider-controls">
+                                  {providers.connected.map((row) => (
+                                    <ProviderMark
+                                      key={row.provider}
+                                      row={row}
+                                    />
+                                  ))}
+                                  <button
+                                    className="provider-control provider-control--add"
+                                    type="button"
+                                    aria-label={t("dock.addProvider")}
+                                    onClick={() => openDetail("providers")}
+                                  >
+                                    +
+                                  </button>
+                                </span>
+                              )}
+                            </dd>
+                          </div>
+                        </dl>
+                      </div>
+                    ) : null}
 
-                  {section === "settings" ? (
-                    <>
-                      <LanguageSettings />
-                      {localModel === undefined ? null : (
-                        <LocalModelSettings
-                          host={localModel.host}
-                          catalog={localModel.catalog}
-                          defaultModelId={localModel.defaultModelId}
-                          {...(downloadPending
-                            ? {
-                                attention: {
-                                  bondXp:
-                                    ACHIEVEMENTS["avaia-model-downloaded"]
-                                      .bondXp,
-                                  avaiaXp:
-                                    ACHIEVEMENTS["avaia-model-downloaded"]
-                                      .avaiaXp,
-                                },
-                              }
-                            : {})}
-                          onModelPresent={earnModelDownloaded}
+                    {section === "settings" && activeDetail === undefined ? (
+                      <DockSettings
+                        pubDress={pubDress}
+                        appearance={appearance.preference}
+                        dimension={dimension}
+                        sound={sound}
+                        model={
+                          localModel === undefined
+                            ? undefined
+                            : { waiting: downloadPending }
+                        }
+                        finds={pickupSettable}
+                        notices={notices.length}
+                        services={providers?.connected}
+                        security={
+                          onLogout !== undefined || onMigrateToAis !== undefined
+                        }
+                        contract={contractVersion}
+                        section={section}
+                        onOpen={openDetail}
+                        onNavigate={navigate}
+                      />
+                    ) : null}
+                    {activeDetail === "general" ? <LanguageSettings /> : null}
+                    {activeDetail === "graphics" ? (
+                      <>
+                        <MapViewSettings
+                          appearance={appearance.preference}
+                          dimension={dimension}
+                          onDimension={setDimension}
                         />
-                      )}
-                      {/* Hidden for now — uncomment together with the import above.
+                        {/* Hidden for now — uncomment together with the import above.
                     <BondArtificialPositionSettings
                       ownerPubDress={pubDress}
                       renderer={renderer}
                     />
                     */}
-                      <fieldset className="interface-settings__appearance">
-                        <legend>{t("settings.appearance.legend")}</legend>
-                        <SettingsSlider
-                          id="appearance-level"
-                          label={t("settings.appearance.legend")}
-                          options={(
-                            [
-                              [
-                                "light",
-                                "settings.appearance.light",
-                                "settings.appearance.lightDetail",
-                              ],
-                              [
-                                "auto",
-                                "settings.appearance.auto",
-                                "settings.appearance.autoDetail",
-                              ],
-                              [
-                                "dark",
-                                "settings.appearance.dark",
-                                "settings.appearance.darkDetail",
-                              ],
-                            ] as const
-                          ).map(([value, label, detail]) => ({
-                            value,
-                            label: t(label),
-                            detail: t(detail),
-                          }))}
-                          value={appearance.preference}
-                          onChange={chooseAppearance}
-                        />
-                      </fieldset>
-                      <fieldset className="interface-settings__appearance">
-                        <legend>{t("settings.depth.legend")}</legend>
-                        {(
-                          [
-                            [
-                              "volumetric",
-                              "settings.depth.threeD",
-                              "settings.depth.threeDDetail",
-                            ],
-                            [
-                              "flat",
-                              "settings.depth.twoD",
-                              "settings.depth.twoDDetail",
-                            ],
-                          ] as const
-                        ).map(([mode, label, detail]) => (
-                          <label
-                            key={mode}
-                            className="interface-settings__option"
-                          >
-                            <span>
-                              <strong>{t(label)}</strong>
-                              <small>{t(detail)}</small>
-                            </span>
-                            <input
-                              type="radio"
-                              name="dimension"
-                              value={mode}
-                              checked={dimension === mode}
-                              onChange={() => setDimension(mode)}
-                            />
-                          </label>
-                        ))}
-                      </fieldset>
-                      {sound === undefined ? null : (
-                        <SoundSettings sound={sound} />
-                      )}
-                      {committedAwards === undefined ||
-                      findItems?.picksUp === undefined ? null : (
-                        <PickupSettings
-                          onExclusive={(tier) => {
-                            setDetailState(undefined);
-                            navigate(WORLD_ROUTE);
-                            setPickupOrder(undefined);
-                            courier.open(tier);
-                          }}
-                        />
-                      )}
-                      <p className="interface-settings__note">
-                        {t("settings.presentation")}
-                      </p>
-                    </>
-                  ) : null}
-
-                  {activeDetail === "inventory" && findItems !== undefined ? (
-                    <>
-                      <section
-                        className="inventory-summary"
-                        aria-labelledby="inventory-state-title"
-                      >
-                        <span
-                          className="interface-settings__eyebrow"
-                          id="inventory-state-title"
-                        >
-                          <SubscriptionIdentity
-                            address={
-                              detailState?.subject === "avaia"
-                                ? avaiaLabel
-                                : pubDress
+                      </>
+                    ) : null}
+                    {activeDetail === "sounds" && sound !== undefined ? (
+                      <SoundSettings sound={sound} />
+                    ) : null}
+                    {activeDetail === "model" && localModel !== undefined ? (
+                      <LocalModelSettings
+                        host={localModel.host}
+                        catalog={localModel.catalog}
+                        defaultModelId={localModel.defaultModelId}
+                        {...(downloadPending
+                          ? {
+                              attention: {
+                                bondXp:
+                                  ACHIEVEMENTS["avaia-model-downloaded"].bondXp,
+                                avaiaXp:
+                                  ACHIEVEMENTS["avaia-model-downloaded"]
+                                    .avaiaXp,
+                              },
                             }
-                            badge
-                          />
-                        </span>
-                        <p className="profile-edit__note">
-                          {detailState?.subject !== "avaia"
-                            ? levelSummary(t, standing.bond)
-                            : avaiaConfiguration === "unconfigured"
-                              ? t("avaia.progression.unconfigured")
-                              : levelSummary(t, standing.avaia)}
-                        </p>
-                        {detailState?.subject === "avaia" &&
-                        avaiaLife !== undefined ? (
-                          <p className="profile-edit__note">
-                            {t("inventory.energy").replace(
-                              "{percent}",
-                              String(Math.round(avaiaLife.energy / 100)),
+                          : {})}
+                        onModelPresent={earnModelDownloaded}
+                      />
+                    ) : null}
+                    {activeDetail === "finds" && pickupSettable ? (
+                      <PickupSettings
+                        onExclusive={(tier) => {
+                          setDetailState(undefined);
+                          navigate(WORLD_ROUTE);
+                          offerCourier(tier, "finds");
+                        }}
+                      />
+                    ) : null}
+                    {activeDetail === "security" ? (
+                      <DockSecurity
+                        onLogout={onLogout}
+                        onMigrateToAis={onMigrateToAis}
+                      />
+                    ) : null}
+                    {activeDetail === "about" ? (
+                      <DockAbout
+                        runtime={runtime}
+                        contract={contractVersion}
+                        hostLabel={hostLabel}
+                      />
+                    ) : null}
+
+                    {activeDetail === "notices" ? (
+                      <DockNotices notices={notices} />
+                    ) : null}
+                    {activeDetail === "business" &&
+                    organizations !== undefined ? (
+                      <DockOrganizations organizations={organizations} />
+                    ) : null}
+                    {activeDetail === "world" ? (
+                      <>
+                        <MapViewSettings
+                          appearance={appearance.preference}
+                          dimension={dimension}
+                          onDimension={setDimension}
+                        />
+                        <AvaiaAtlas
+                          favourites={avaiaWalk.favourites}
+                          studied={avaiaStudied}
+                          seen={avaiaSeen}
+                          descriptions={avaiaWalk.notebook.descriptions}
+                          leads={findLoop.leads}
+                        />
+                      </>
+                    ) : null}
+                    {activeDetail === "actions" ? (
+                      <>
+                        <DockList label={t("actions.world")}>
+                          <DockRow
+                            icon="wheel"
+                            label={translateFirst(
+                              t,
+                              dock.right.actionLabel,
+                              DOCK_ACTION_KEYS,
                             )}
+                            detail={t("actions.wheelDetail")}
+                            disabled={!dock.right.actionable}
+                            acts
+                            onPress={() => activateDockIdentity(dock.right)}
+                          />
+                          <DockRow
+                            icon="focus"
+                            label={t("actions.focus").replace(
+                              "{name}",
+                              dock.left.address,
+                            )}
+                            disabled={observedPosition === undefined}
+                            acts
+                            onPress={() => {
+                              focusWorldOnWheel();
+                              lookAtWorld();
+                            }}
+                          />
+                          <DockRow
+                            icon="locate"
+                            label={t("actions.locate")}
+                            disabled={locationControl.intent === "none"}
+                            acts
+                            onPress={() => {
+                              activateLocationControl();
+                              lookAtWorld();
+                            }}
+                          />
+                        </DockList>
+                        <DockList label={t("actions.things")}>
+                          {inventoryReady ? (
+                            <DockRow
+                              icon="inventory"
+                              label={t("inventory.title")}
+                              detail={inventoryLabel}
+                              onPress={activateInventory}
+                            />
+                          ) : null}
+                          {xpingEngine === undefined ? null : (
+                            <DockRow
+                              icon="xping"
+                              label={t("quick.xping")}
+                              detail={t("actions.xpingDetail")}
+                              onPress={() => openDetail("xping")}
+                            />
+                          )}
+                          <DockRow
+                            icon="market"
+                            label={t("quick.market")}
+                            detail={t("actions.marketDetail")}
+                            acts
+                            onPress={() => offerCourier("special", "dock")}
+                          />
+                          {avatarChoice === undefined ? null : (
+                            <DockRow
+                              icon="avatar"
+                              label={t("actions.avatar")}
+                              detail={pubDress}
+                              onPress={openAvatarEditor}
+                            />
+                          )}
+                        </DockList>
+                      </>
+                    ) : null}
+                    {activeDetail === "xping" ? (
+                      <>
+                        {xping.read === undefined ? (
+                          <p className="profile-edit__note" role="status">
+                            {t("actions.xpingUnread")}
                           </p>
-                        ) : null}
-                      </section>
-                      {special.items
-                        .filter((item) => item.state !== "stored")
-                        .map((item) => (
-                          <p key={item.order_id}>
-                            Special ·{" "}
-                            {locale === "uk-UA"
-                              ? item.state === "paid"
-                                ? "Оплачено"
-                                : "Доставляється"
-                              : item.state === "paid"
-                                ? "Paid"
-                                : "In transit"}
-                            <button
-                              type="button"
-                              disabled={
-                                special.busy ||
-                                courier.busy ||
-                                (item.state === "paid" &&
-                                  courier.flyover.active)
+                        ) : (
+                          <XpingSection engine={xping} />
+                        )}
+                        <DockList>
+                          <DockRow
+                            icon="market"
+                            label={t("quick.market")}
+                            detail={t("actions.marketDetail")}
+                            acts
+                            onPress={() => offerCourier("special", "dock")}
+                          />
+                        </DockList>
+                      </>
+                    ) : null}
+
+                    {activeDetail === "inventory" && findItems !== undefined ? (
+                      <>
+                        <section
+                          className="inventory-summary"
+                          aria-labelledby="inventory-state-title"
+                        >
+                          <span
+                            className="interface-settings__eyebrow"
+                            id="inventory-state-title"
+                          >
+                            <SubscriptionIdentity
+                              address={
+                                detailState?.subject === "avaia"
+                                  ? avaiaLabel
+                                  : pubDress
                               }
-                              onClick={() =>
-                                item.state === "paid"
-                                  ? pickup(item.order_id)
-                                  : special.activate(item.order_id)
-                              }
-                            >
+                              badge
+                            />
+                          </span>
+                          <p className="profile-edit__note">
+                            {detailState?.subject !== "avaia"
+                              ? levelSummary(t, standing.bond)
+                              : avaiaConfiguration === "unconfigured"
+                                ? t("avaia.progression.unconfigured")
+                                : levelSummary(t, standing.avaia)}
+                          </p>
+                          {detailState?.subject === "avaia" &&
+                          avaiaLife !== undefined ? (
+                            <p className="profile-edit__note">
+                              {t("inventory.energy").replace(
+                                "{percent}",
+                                String(Math.round(avaiaLife.energy / 100)),
+                              )}
+                            </p>
+                          ) : null}
+                        </section>
+                        {special.items
+                          .filter((item) => item.state !== "stored")
+                          .map((item) => (
+                            <p key={item.order_id}>
+                              Special ·{" "}
                               {locale === "uk-UA"
                                 ? item.state === "paid"
-                                  ? "Забрати з маркету"
-                                  : "Активувати"
+                                  ? "Оплачено"
+                                  : "Доставляється"
                                 : item.state === "paid"
-                                  ? "Collect from Market"
-                                  : "Activate"}
-                            </button>
-                          </p>
-                        ))}
-                      <InventoryPanel
-                        specialItems={special.items}
-                        onActivateSpecial={special.activate}
-                        activatingSpecial={special.busy}
-                        owner={pubDress}
-                        core={findItems}
-                        committed={committedAwards !== undefined}
-                        workshop={workshop}
-                        first={detailState?.subject ?? "bond"}
-                        together={avaiaProximity?.policy.level === "near"}
-                        seeds={walletSeeds}
-                        verified={findAttestation}
-                        onWalletChange={walletChanged}
-                      />
-                    </>
-                  ) : null}
-
-                  {activeDetail === "avaia" ? (
-                    <>
-                      <section
-                        className="avaia-notebook"
-                        aria-labelledby="avaia-progression-title"
-                      >
-                        <span
-                          className="interface-settings__eyebrow"
-                          id="avaia-progression-title"
-                        >
-                          {t("avaia.progression.title")}
-                        </span>
-                        <p className="profile-edit__note">
-                          {avaiaConfiguration === "unconfigured"
-                            ? t("avaia.progression.unconfigured")
-                            : levelSummary(t, standing.avaia)}
-                        </p>
-                      </section>
-                      {xpingEngine === undefined ? null : (
-                        <XpingSection engine={xping} />
-                      )}
-                      {avaiaSetup === undefined ? null : (
-                        <AvaiaSetupView
-                          state={avaiaSetup}
-                          onDraftChange={(value) => onAvaiaSetupChange?.(value)}
-                          onSubmit={() => void submitAvaiaSetup()}
-                        />
-                      )}
-                      {avaiaWalk.favourites.length === 0 ? null : (
-                        <section
-                          className="avaia-notebook"
-                          aria-labelledby="avaia-favourites-title"
-                        >
-                          <span
-                            className="interface-settings__eyebrow"
-                            id="avaia-favourites-title"
-                          >
-                            {t("avaia.favourites.title")}
-                          </span>
-                          <ul className="avaia-notebook__list">
-                            {avaiaWalk.favourites.map((place) => (
-                              <li key={place.id}>
-                                <strong>
-                                  {place.lovedAt === undefined ? null : (
-                                    <span aria-hidden="true">♥ </span>
-                                  )}
-                                  {landmarkLabel(locale, placeLandmark(place))}
-                                </strong>
-                                <small>
-                                  {[
-                                    locale === "en"
-                                      ? place.kind
-                                      : landmarkKindLabel(locale, place.kind),
-                                    ...(place.lovedAt === undefined
-                                      ? []
-                                      : [t("avaia.favourites.loved")]),
-                                    t("avaia.favourites.visits").replace(
-                                      "{count}",
-                                      String(place.visits),
-                                    ),
-                                  ].join(" · ")}
-                                </small>
-                              </li>
-                            ))}
-                          </ul>
-                        </section>
-                      )}
-                      <section
-                        className="avaia-notebook"
-                        aria-labelledby="avaia-notebook-title"
-                      >
-                        <span
-                          className="interface-settings__eyebrow"
-                          id="avaia-notebook-title"
-                        >
-                          {t("avaia.notebook.title")}
-                        </span>
-                        {avaiaStudied.length === 0 ? (
-                          <p className="profile-edit__note">
-                            {t("avaia.notebook.empty")}
-                          </p>
-                        ) : (
-                          <NotebookLandmarks
-                            locale={locale}
-                            landmarks={avaiaStudied}
-                            descriptions={avaiaWalk.notebook.descriptions}
-                          />
-                        )}
-                        <p className="interface-settings__note">
-                          {t("avaia.notebook.note")}
-                        </p>
-                      </section>
-                      {avaiaSeen.length === 0 ? null : (
-                        <section
-                          className="avaia-notebook"
-                          aria-labelledby="avaia-seen-title"
-                        >
-                          <span
-                            className="interface-settings__eyebrow"
-                            id="avaia-seen-title"
-                          >
-                            {t("avaia.seen.title")}
-                          </span>
-                          <NotebookLandmarks
-                            locale={locale}
-                            landmarks={avaiaSeen}
-                            descriptions={avaiaWalk.notebook.descriptions}
-                          />
-                        </section>
-                      )}
-                      <section
-                        className="avaia-notebook"
-                        aria-labelledby="avaia-finds-title"
-                      >
-                        <span
-                          className="interface-settings__eyebrow"
-                          id="avaia-finds-title"
-                        >
-                          {t("avaia.finds.title")}
-                        </span>
-                        {findLoop.leads.length === 0 ? (
-                          <p className="profile-edit__note">
-                            {t("avaia.finds.empty")}
-                          </p>
-                        ) : (
-                          <ul className="avaia-notebook__list">
-                            {findLoop.leads.map((lead) => (
-                              <li key={lead.artifactId}>
-                                <strong>
-                                  {t("avaia.finds.leadTitle").replace(
-                                    "{tier}",
-                                    String(lead.tier),
-                                  )}
-                                </strong>
-                                <small>{t("avaia.finds.leadDetail")}</small>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                        <p className="interface-settings__note">
-                          {t("avaia.finds.note")}
-                        </p>
-                      </section>
-                    </>
-                  ) : null}
-
-                  {activeDetail === "avatar" && avatarDraft !== undefined ? (
-                    <AvatarEditorView
-                      state={createAvatarEditorViewState({
-                        ...(bondAvatar === undefined
-                          ? {}
-                          : { persisted: bondAvatar }),
-                        draft: avatarDraft,
-                        busy: avatarSaving,
-                        ...(avatarError === undefined
-                          ? {}
-                          : { error: avatarError }),
-                      })}
-                      onChooseModel={(model) => {
-                        setAvatarLeaveAsked(false);
-                        setAvatarDraft(chooseDraftModel(avatarDraft, model));
-                      }}
-                      onEquip={(itemId) => {
-                        setAvatarLeaveAsked(false);
-                        setAvatarDraft(equipInDraft(avatarDraft, itemId));
-                      }}
-                      onCancel={closeAvatarEditor}
-                      onSave={() => void saveAvatarDraft()}
-                      {...(avatarLeaveAsked
-                        ? {
-                            leaving: {
-                              onStay: () => setAvatarLeaveAsked(false),
-                              onDiscard: closeAvatarEditor,
-                            },
-                          }
-                        : {})}
-                    />
-                  ) : null}
-
-                  {activeDetail === "providers" ? (
-                    <div className="provider-management">
-                      {providers === undefined ? (
-                        <p className="interface-settings__note" role="status">
-                          {t("dock.loadingProviders")}
-                        </p>
-                      ) : (
-                        <>
-                          <ul className="provider-management__list">
-                            {providers.rows.map((row) => (
-                              <li
-                                key={row.provider}
-                                data-connected={row.connected}
+                                  ? "Paid"
+                                  : "In transit"}
+                              <button
+                                type="button"
+                                disabled={
+                                  special.busy ||
+                                  courier.busy ||
+                                  (item.state === "paid" &&
+                                    courier.flyover.active)
+                                }
+                                onClick={() =>
+                                  item.state === "paid"
+                                    ? pickup(item.order_id)
+                                    : special.activate(item.order_id)
+                                }
                               >
-                                <span
-                                  className={`provider-control${
-                                    row.connected
-                                      ? " provider-control--connected"
-                                      : " provider-control--idle"
-                                  }`}
-                                  aria-hidden="true"
+                                {locale === "uk-UA"
+                                  ? item.state === "paid"
+                                    ? "Забрати з маркету"
+                                    : "Активувати"
+                                  : item.state === "paid"
+                                    ? "Collect from Market"
+                                    : "Activate"}
+                              </button>
+                            </p>
+                          ))}
+                        <InventoryPanel
+                          specialItems={special.items}
+                          onActivateSpecial={special.activate}
+                          activatingSpecial={special.busy}
+                          owner={pubDress}
+                          core={findItems}
+                          committed={committedAwards !== undefined}
+                          workshop={workshop}
+                          first={detailState?.subject ?? "bond"}
+                          together={avaiaProximity?.policy.level === "near"}
+                          seeds={walletSeeds}
+                          verified={findAttestation}
+                          onWalletChange={walletChanged}
+                        />
+                      </>
+                    ) : null}
+
+                    {activeDetail === "avaia" ? (
+                      <>
+                        <section aria-labelledby="avaia-progression-title">
+                          <DockHero seat="avaia">
+                            <span
+                              className="interface-settings__eyebrow"
+                              id="avaia-progression-title"
+                            >
+                              {t("avaia.progression.title")}
+                            </span>
+                            <p className="profile-edit__note">
+                              {avaiaConfiguration === "unconfigured"
+                                ? t("avaia.progression.unconfigured")
+                                : levelSummary(t, standing.avaia)}
+                            </p>
+                            {avaiaConfiguration === "unconfigured" ? null : (
+                              <DockBar
+                                fill={levelFill(standing.avaia, "avaia")}
+                              />
+                            )}
+                          </DockHero>
+                        </section>
+                        {avaiaSetup === undefined ? null : (
+                          <AvaiaSetupView
+                            state={avaiaSetup}
+                            onDraftChange={(value) =>
+                              onAvaiaSetupChange?.(value)
+                            }
+                            onSubmit={() => void submitAvaiaSetup()}
+                          />
+                        )}
+                        {avaiaConfiguration === "unconfigured" ? null : (
+                          <DockList>
+                            <DockRow
+                              icon="world"
+                              label={t("world.atlas").replace(
+                                "{name}",
+                                avaiaLabel,
+                              )}
+                              detail={t("world.atlasDetail")}
+                              onPress={() => selectTab("world")}
+                            />
+                          </DockList>
+                        )}
+                      </>
+                    ) : null}
+
+                    {activeDetail === "avatar" && avatarDraft !== undefined ? (
+                      <AvatarEditorView
+                        state={createAvatarEditorViewState({
+                          ...(bondAvatar === undefined
+                            ? {}
+                            : { persisted: bondAvatar }),
+                          draft: avatarDraft,
+                          busy: avatarSaving,
+                          ...(avatarError === undefined
+                            ? {}
+                            : { error: avatarError }),
+                        })}
+                        onChooseModel={(model) => {
+                          setAvatarLeaveAsked(false);
+                          setAvatarDraft(chooseDraftModel(avatarDraft, model));
+                        }}
+                        onEquip={(itemId) => {
+                          setAvatarLeaveAsked(false);
+                          setAvatarDraft(equipInDraft(avatarDraft, itemId));
+                        }}
+                        onCancel={closeAvatarEditor}
+                        onSave={() => void saveAvatarDraft()}
+                        {...(avatarLeaveAsked
+                          ? {
+                              leaving: {
+                                onStay: () => setAvatarLeaveAsked(false),
+                                onDiscard: closeAvatarEditor,
+                              },
+                            }
+                          : {})}
+                      />
+                    ) : null}
+
+                    {activeDetail === "providers" ? (
+                      <div className="provider-management">
+                        {providers === undefined ? (
+                          <p className="interface-settings__note" role="status">
+                            {t("dock.loadingProviders")}
+                          </p>
+                        ) : (
+                          <>
+                            <ul className="provider-management__list">
+                              {providers.rows.map((row) => (
+                                <li
+                                  key={row.provider}
+                                  data-connected={row.connected}
                                 >
-                                  {row.glyph}
-                                </span>
-                                <span>
-                                  <strong>{row.label}</strong>
-                                  <small>
-                                    {row.status === "Not connected"
-                                      ? t("dock.notConnected")
-                                      : translateIf(
+                                  <DockService provider={row.provider} />
+                                  <span>
+                                    <strong>{row.label}</strong>
+                                    <small>
+                                      {row.status === "Not connected"
+                                        ? t("dock.notConnected")
+                                        : translateIf(
+                                            t,
+                                            "dock.connected",
+                                            row.status,
+                                          )}
+                                    </small>
+                                  </span>
+                                  {row.connected ? (
+                                    <span className="provider-management__actions">
+                                      <ProviderMark
+                                        row={row}
+                                        label={t("dock.open")}
+                                      />
+                                      <button
+                                        className="provider-management__disconnect"
+                                        type="button"
+                                        aria-label={translateCopy(
                                           t,
-                                          "dock.connected",
-                                          row.status,
+                                          row.disconnectLabel,
                                         )}
-                                  </small>
-                                </span>
-                                {row.connected ? (
-                                  <span className="provider-management__actions">
-                                    <ProviderMark
-                                      row={row}
-                                      label={t("dock.open")}
-                                    />
-                                    <button
-                                      className="provider-management__disconnect"
-                                      type="button"
+                                        title={translateCopy(
+                                          t,
+                                          row.disconnectLabel,
+                                        )}
+                                        onClick={() =>
+                                          onDisconnectProvider?.(row.provider)
+                                        }
+                                      >
+                                        <DockIcon name="remove" />
+                                      </button>
+                                    </span>
+                                  ) : (
+                                    <a
+                                      className="provider-management__connect"
+                                      href={row.connectHref}
                                       aria-label={translateCopy(
                                         t,
-                                        row.disconnectLabel,
+                                        row.connectLabel,
                                       )}
-                                      title={translateCopy(
-                                        t,
-                                        row.disconnectLabel,
-                                      )}
-                                      onClick={() =>
-                                        onDisconnectProvider?.(row.provider)
-                                      }
                                     >
-                                      <span aria-hidden="true">🗑</span>
-                                    </button>
-                                  </span>
-                                ) : (
-                                  <a
-                                    className="provider-management__connect"
-                                    href={row.connectHref}
-                                    aria-label={translateCopy(
-                                      t,
-                                      row.connectLabel,
-                                    )}
-                                  >
-                                    {t("dock.connect")}
-                                  </a>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                          <p className="interface-settings__note">
-                            {t("dock.providerDescription")}
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  ) : null}
+                                      {t("dock.connect")}
+                                    </a>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                            <p className="interface-settings__note">
+                              {t("dock.providerDescription")}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
-            )}
-          </DockWindow>
-        </section>
+              )}
+            </DockWindow>
+          </section>
+        </DockSheet>
       }
-      {...(contextualDock === undefined
-        ? {}
-        : {
-            dock: contextualDock(
-              "position" in location.state
-                ? location.state.position
-                : undefined,
-            ),
-          })}
       {...(courier.arrival && marketCatalog
         ? {
             dock: marketCatalog.beginVisit ? (
@@ -5103,9 +4898,7 @@ export function AuthenticatedMapHomeView({
               onAccept={() => void courier.accept()}
               onDecline={() => {
                 courier.close();
-                returnToPickup.current = true;
-                setDetailState(undefined);
-                navigate(SETTINGS_ROUTE);
+                if (courierAskedFrom.current === "finds") returnToFinds();
               }}
             />
           )}

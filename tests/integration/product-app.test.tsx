@@ -885,7 +885,7 @@ describe("ProductApp identity", () => {
     expect(screen.queryByLabelText("avaia")).not.toBeInTheDocument();
   });
 
-  it("names the Bond by its new address in the phone header once renamed", async () => {
+  it("names the Bond by its new address on the Dock once renamed", async () => {
     const user = userEvent.setup();
     const width = window.innerWidth;
     Object.defineProperty(window, "innerWidth", {
@@ -912,14 +912,12 @@ describe("ProductApp identity", () => {
         />,
       );
 
-      const header = await waitFor(() => {
-        const link = document.querySelector<HTMLAnchorElement>(
-          ".app-header__identity",
+      const card = () =>
+        document.querySelector(
+          '.dock-identity[data-seat="bond"] .subscription-identity__address',
         );
-        expect(link).toHaveTextContent(/^0x0sky$/);
-        return link as HTMLAnchorElement;
-      });
-      await user.click(header);
+      await waitFor(() => expect(card()).toHaveTextContent(/^0x0sky$/));
+      await user.click(screen.getByRole("link", { name: "Edit 0x0sky" }));
       await user.click(
         await screen.findByRole("button", { name: "Edit this Bond" }),
       );
@@ -928,11 +926,9 @@ describe("ProductApp identity", () => {
       await user.type(slug, "rain");
       await user.click(screen.getByRole("button", { name: "Save" }));
 
-      await waitFor(() =>
-        expect(
-          document.querySelector(".app-header__identity"),
-        ).toHaveTextContent(/^0x0rain$/),
-      );
+      await screen.findByRole("heading", { name: "0x0rain" });
+      await user.click(screen.getByRole("button", { name: "Back" }));
+      await waitFor(() => expect(card()).toHaveTextContent(/^0x0rain$/));
     } finally {
       Object.defineProperty(window, "innerWidth", {
         configurable: true,

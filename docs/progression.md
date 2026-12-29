@@ -61,11 +61,11 @@ what takes the Avaia to level 1. On the device that saves the setup,
 
 **Avaia model downloaded** is something this device did for this Bond, so the
 web, Telegram and Discord hosts each earn it on their own. It pays the moment
-Settings finds the on-device model present — downloaded there with "Download
+Settings → On-device model finds it present — downloaded there with "Download
 now", or already cached. Until then, once the Avaia is configured, a blue dot
-marks the way: on the control that reaches Settings (the overflow `•••` on a
-narrow screen, the gear or `/settings` on wider ones) until Settings has been
-opened, and on "Download now" until the model is here. Blue because red
+marks the way: on the gear in the Dock's header until Settings has been opened,
+then on the "On-device model" row and on "Download now" until the model is
+here. Blue because red
 already means something failed and amber already means a runtime is working;
 this is neither, only an invitation.
 

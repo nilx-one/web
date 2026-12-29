@@ -169,6 +169,8 @@ interface Rest {
 /** What Avaia life (`docs/avaia-life.md` in core) last said its needs ask. */
 export interface AvaiaLifeSignal {
   readonly intent: AvaiaDriveLifeIntent;
+  /** 0 to 10000; the higher, the hungrier. */
+  readonly hunger?: number;
   /** 0 to 10000. */
   readonly energy: number;
   readonly home?: MapPointSelection | undefined;

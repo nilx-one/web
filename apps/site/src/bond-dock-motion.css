@@ -22,14 +22,17 @@
 /* Content entrances, for a screen that arrives without a screen to leave.
    A screen change itself is a from-to pair the Dock window owns, and it
    suspends everything here for the length of the move. */
-.bond-dock__header,
-.bond-dock__pair {
+.dock-home > * {
   animation: bond-dock-home-enter var(--bond-motion-surface)
     var(--bond-motion-ease) both;
 }
 
-.bond-dock__pair {
+.dock-home > :nth-child(2) {
   animation-delay: 34ms;
+}
+
+.dock-home > :nth-child(n + 3) {
+  animation-delay: 68ms;
 }
 
 .bond-dock__detail-header {
@@ -93,26 +96,6 @@
 .provider-management__connect:active,
 .provider-management__disconnect:active {
   transform: scale(0.965);
-}
-
-.bond-dock__bond--active .bond-dock__glyph,
-.bond-dock__bond--active strong,
-.bond-dock__bond--active small {
-  transition:
-    transform var(--bond-motion-fast) var(--bond-motion-ease),
-    color var(--bond-motion-fast) ease,
-    text-shadow var(--bond-motion-fast) ease,
-    box-shadow var(--bond-motion-fast) ease,
-    opacity var(--bond-motion-fast) ease;
-}
-
-.bond-dock__bond--active:hover .bond-dock__glyph,
-.bond-dock__bond--active:focus-visible .bond-dock__glyph {
-  transform: translateY(-2px) scale(1.015);
-}
-
-.bond-dock__bond--active:active .bond-dock__glyph {
-  transform: translateY(0) scale(0.985);
 }
 
 @keyframes bond-dock-home-enter {

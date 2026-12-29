@@ -90,6 +90,9 @@ interface Informer {
   readonly pending: boolean;
   readonly activeId: string | undefined;
   readonly departing: boolean;
+  /** What has been said and not dismissed yet, oldest first. */
+  readonly results: readonly SystemNotice[];
+  dismiss(id: string): void;
   showWorld(visible: boolean): void;
   publish(notice: SystemNotice): void;
   block(token: string, active: boolean): void;
@@ -99,6 +102,8 @@ const NO_INFORMER: Informer = {
   pending: false,
   activeId: undefined,
   departing: false,
+  results: [],
+  dismiss: () => {},
   showWorld: () => {},
   publish: () => {},
   block: () => {},
@@ -323,6 +328,10 @@ export function SystemInformerProvider({
     (notice: SystemNotice) => dispatch({ type: "publish", notice }),
     [],
   );
+  const dismiss = useCallback(
+    (id: string) => dispatch({ type: "dismiss", id }),
+    [],
+  );
   const block = useCallback(
     (token: string, active: boolean) => changeBlock({ token, active }),
     [],
@@ -338,11 +347,21 @@ export function SystemInformerProvider({
       pending: state.queue.length > 0 || departing,
       activeId,
       departing,
+      results: state.results,
+      dismiss,
       showWorld,
       publish,
       block,
     }),
-    [state.queue.length, activeId, departing, publish, block],
+    [
+      state.queue.length,
+      state.results,
+      activeId,
+      departing,
+      dismiss,
+      publish,
+      block,
+    ],
   );
   const { t, resolved: locale } = useLocalization();
   const viewport = useToastViewportNode();

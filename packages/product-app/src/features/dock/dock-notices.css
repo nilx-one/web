@@ -1,0 +1,67 @@
+/* © 2026 aiaiaiai · aiaiaiai.org */
+/* SPDX-License-Identifier: MPL-2.0 */
+
+.dock-notices {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dock-notices__empty {
+  margin: 0;
+  padding: 1.1rem 0.5rem 1.5rem;
+  color: var(--map-ink-muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.dock-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  padding: 0.8rem 0.5rem 0.85rem 0.9rem;
+}
+
+.dock-notice > .dock-dot {
+  margin-top: 0.38rem;
+}
+
+.dock-notice strong {
+  font-size: 0.9rem;
+  font-weight: 620;
+  line-height: 1.3;
+}
+
+.dock-notice p {
+  margin: 0.2rem 0 0;
+  color: var(--map-ink-muted);
+  font-size: 0.8rem;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+
+.dock-notice .bond-profile__action {
+  margin-top: 0.6rem;
+}
+
+.dock-notice__close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -0.45rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: var(--map-ink-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.dock-notice__close .dock-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+}

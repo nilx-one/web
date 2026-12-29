@@ -1,0 +1,87 @@
+/* © 2026 aiaiaiai · aiaiaiai.org */
+/* SPDX-License-Identifier: MPL-2.0 */
+
+.dock-wave {
+  flex: none;
+  width: 2.6rem;
+  height: 2.4rem;
+  fill: none;
+  stroke: var(--dock-gold);
+  stroke-linecap: round;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 5px rgb(255 160 40 / 0.75));
+}
+
+.dock-wave__line {
+  stroke-width: 1.6;
+  opacity: 0.7;
+}
+
+.bond-emblem {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.bond-emblem__ring {
+  fill: none;
+  stroke-width: 4;
+  /* Three light arcs with a breath between them, as the ring is drawn. */
+  stroke-dasharray: 11 1.4 63.2 1.4 23 0;
+  transform: rotate(-52deg);
+  transform-origin: 50px 46px;
+}
+
+.bond-emblem__plate {
+  fill: rgb(140 165 200 / 0.2);
+  stroke: rgb(170 200 240 / 0.3);
+  stroke-width: 0.6;
+}
+
+.bond-emblem__rim {
+  fill: rgb(255 236 210 / 0.3);
+  stroke: #ffd9a8;
+  stroke-width: 1.4;
+}
+
+.dock-hero {
+  display: grid;
+  grid-template-columns: 4.4rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+.dock-hero__facts {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.dock-hero .dock-bar {
+  width: 100%;
+  margin-top: 0.15rem;
+}
+
+.dock-hero[data-seat="avaia"] .dock-bar {
+  --bar: var(--dock-violet);
+}
+
+.avaia-portrait,
+.world-tile {
+  display: block;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.avaia-portrait {
+  aspect-ratio: 308 / 297;
+  background-image: url("../../assets/dock-avaia.webp");
+}
+
+.world-tile {
+  aspect-ratio: 700 / 340;
+  background-image: url("../../assets/dock-tile.webp");
+}

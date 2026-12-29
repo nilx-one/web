@@ -109,7 +109,7 @@ function view(section: ShellSection, host: LocalModelHost) {
 }
 
 function attentionMarks(): number {
-  return document.querySelectorAll(".app-header__attention").length;
+  return document.querySelectorAll(".dock-round__attention").length;
 }
 
 beforeEach(() => {
@@ -121,6 +121,12 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
 });
+
+/** The mark on Settings goes on to the row that leads to the model. */
+function openLocalModel(): void {
+  const row = screen.getByRole("button", { name: /^On-device model/ });
+  fireEvent.click(row);
+}
 
 describe("the model download step", () => {
   it("marks Settings once the Avaia is configured, until Settings is opened", () => {
@@ -138,6 +144,7 @@ describe("the model download step", () => {
   it("pays once per device for the model, to the Bond and the Avaia", async () => {
     const host = new DownloadableHost();
     render(view("settings", host));
+    openLocalModel();
 
     const download = await screen.findByRole("button", {
       name: "Download now",
@@ -169,10 +176,12 @@ describe("the model download step", () => {
     const host = new DownloadableHost();
     host.cached = true;
     const first = render(view("settings", host));
+    openLocalModel();
     await screen.findByRole("dialog", { name: "Avaia model downloaded" });
     first.unmount();
 
     render(view("settings", host));
+    openLocalModel();
     await screen.findByText("Downloaded and cached on this device.");
     expect(screen.queryByRole("dialog")).toBeNull();
   });

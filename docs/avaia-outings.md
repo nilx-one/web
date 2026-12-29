@@ -415,7 +415,7 @@ export interface FindRecord {
 
 - The narrative layer **extends the existing** `narration-contract`, `narration-templates` and `narration-webllm` (the model catalogue, mirror, `faithfulness`). The contract adds a new kind of evidence next to `"visit"`. No new `avaia-narrate` and no direct `@mlc-ai/web-llm` are needed.
 - Outing lines ("I'll go for a walk", "I'll drop into the park") and find lines ("found a bottle cap") come from the study's voice. The template is the reference: the model only rephrases, and the validator rejects a line that names a property the find does not have.
-- **Surface:** a tap on the ground now belongs to the Avaia, and the raw journal panel no longer opens. "The Avaia saw" is not a separate block under the visits but a line on its card. The list of finds and the leads appear on the Avaia's screen in the Dock, next to "Landmarks studied".
+- **Surface:** a tap on the ground now belongs to the Avaia, and the raw journal panel no longer opens. "The Avaia saw" is not a separate block under the visits but a line on its card. The list of finds and the leads appear under **World** in the Dock, next to "Landmarks studied".
 
 ## R1: open ground only
 

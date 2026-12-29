@@ -30,7 +30,7 @@ Do **not** permanently append multi-sentence speech such as "Short walk — show
 
 1. Anchor the nameplate to the **actual rendered body handle** and its current world position, not to a viewport-fixed `top/left`, a stale device GPS coordinate, or the map marker alone. Avaia may have an independent stance; do not reintroduce a GPS dependency (see [web#559](https://github.com/nilx-one/web/pull/559)).
 2. The map renderer projects body bounds into CSS-pixel screen space using the **same live camera** (bearing, pitch, zoom) and current body transform. Use its projected silhouette/bounding envelope from head through feet, not merely the marker point. Include the presentation aura's visible envelope when possible. Maintain at least **12 CSS px** breathing room outside the avoidance region; a bounded conservative fallback is safer than a false precision claim when model bounds are unavailable.
-3. Measure the **actual** nameplate dimensions (after localization, tier/status and font changes) and the usable viewport after Telegram host chrome, shell header, toasts, safe areas and live Dock height. Never anchor under these regions or beyond the visible edges.
+3. Measure the **actual** nameplate dimensions (after localization, tier/status and font changes) and the usable viewport after Telegram host chrome, toasts, safe areas and live Dock height. Never anchor under these regions or beyond the visible edges.
 4. Prefer upper-right of the body, then upper-left, then above, then another free side. Score candidate rectangles for overlap with the character, important callouts and interactive chrome. Use the shared #498 collision priority and suppress low-priority detail before allowing a label to cross the character's avoidance region.
 5. Use a short, subtle connector to the body anchor only when the connector is not drawn through the character or mistaken for a geographic route. Neither connector nor nameplate modifies its true world position.
 6. If the viewport is too small for any legal candidate, simplify to the address-only chip; if that still cannot fit, suppress the near chip until there is room, while keeping identity accessible from the Dock/focus action. **Do not center the chip on top of the body**.
@@ -50,7 +50,7 @@ The collision system must distinguish an avatar's drawn **screen silhouette** fr
 
 - `packages/map-maplibre/src/observed-position-label.ts` owns the current full card DOM. Preserve its far-card body preview, theme, tier transitions and no-redundant-DOM-write behavior. Add a distinct compact mode/component, not a CSS width tweak to the full card that still overlays the body.
 - Reuse map camera/body projection data from the renderer instead of adding an independently animated, viewport-anchored React duplicate. Keep the handover at `MAP_BODY_HANDOVER_ZOOM` atomic.
-- Integrate with `AppShell`'s measured safe areas and shared #498 callout collision work without changing header or Dock geometry.
+- Integrate with `AppShell`'s measured safe areas and shared #498 callout collision work without changing Dock geometry.
 - Keep the map rendered by the existing backend; no separate WebGPU overlay or second graphics context is required for label layout.
 
 ## Acceptance / regression matrix

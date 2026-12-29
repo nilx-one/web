@@ -19,7 +19,7 @@ The accents should behave as light rather than broad flat fills: a saturated cor
 
 The versioned `/map/0.1.0/style.json` contract is the geographic substrate and the authenticated shell is designed as chrome over that same world, not as a separate application panel around it.
 
-Light appearance is the primary visual reference: the map stays near-white and the header, Bond context, status and transient feedback use quiet translucent mineral surfaces with restrained cyan focus. The map remains visually dominant. The shell must not apply brightness, saturation, contrast or darkening filters to compensate for the published map style.
+Light appearance is the primary visual reference: the map stays near-white, and the Dock, its navigation, status and transient feedback are quiet smoked glass over it, light enough for the day to show through, with restrained cyan focus and gold for the one thing worth pressing. The map remains visually dominant. The shell must not apply brightness, saturation, contrast or darkening filters to compensate for the published map style.
 
 Dark appearance is a deliberate mapped variant. It keeps the same layer structure, hierarchy and interaction semantics rather than inverting arbitrary shell colours or creating a second product language.
 
@@ -133,7 +133,7 @@ Pointing is not the only way there. The Dock offers the same two outcomes from c
 
 One body: the identity at the wheel. The Dock already names it — one identity drives, the other spectates — and the world is that same statement drawn on the ground. Two bodies standing as peers would say something the Dock does not.
 
-The world opens on the **Avaia**, in a study the Bond is not wearing. The Bond spectates on the right of the Dock until he takes the wheel.
+The world opens on the **Avaia**, in a study the Bond is not wearing. The Bond spectates until it takes the wheel.
 
 Where a body stands is the one thing this client actually observed: its own device position. An Avaia is not there in any sense the protocol asserts — an Avaia may be anywhere, on an errand or a walk or at home, and where it is will come from an integration that knows. Until one does, the world can only draw it at the client's own anchor, and that is a limit of what is known rather than a claim about where it is.
 

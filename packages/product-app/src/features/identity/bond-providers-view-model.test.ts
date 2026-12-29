@@ -28,7 +28,6 @@ describe("Bond providers view state", () => {
 
     expect(github).toMatchObject({
       label: "GitHub",
-      glyph: "GH",
       status: "Connected",
       openUrl: "https://github.com",
       openKind: "provider-page",
@@ -40,7 +39,7 @@ describe("Bond providers view state", () => {
       { provider: "discord", externalId: "84759302847591038" },
     ]);
 
-    expect(state.connected.map((row) => row.glyph)).toEqual(["DC"]);
+    expect(state.connected.map((row) => row.provider)).toEqual(["discord"]);
   });
 
   it("resolves an open target per host capability, web first in a browser", () => {

@@ -30,10 +30,10 @@
   cursor: pointer;
 }
 
-/* Top actions sit below the host header and above toast notifications. */
+/* The way out sits in the top corner, above the toast stack. */
 .flyover__actions {
   position: absolute;
-  top: calc(var(--shell-top) + var(--shell-header-block) + var(--shell-gap));
+  top: var(--shell-top);
   right: calc(var(--shell-inset) + var(--safe-right, 0px));
   display: flex;
   gap: 0.5rem;

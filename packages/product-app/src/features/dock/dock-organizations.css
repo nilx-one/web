@@ -1,0 +1,18 @@
+/* © 2026 aiaiaiai · aiaiaiai.org */
+/* SPDX-License-Identifier: MPL-2.0 */
+
+.dock-organizations {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.dock-organizations .bond-organizations__form {
+  margin: 0;
+  padding: 0.95rem;
+}
+
+.dock-organizations .bond-organizations__form label {
+  margin-top: 0.3rem;
+  color: var(--map-ink-muted);
+  font-size: 0.78rem;
+}

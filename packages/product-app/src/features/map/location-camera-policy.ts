@@ -76,14 +76,16 @@ const PRESENTATION_ZOOM_OFFSET: Readonly<Record<ShellPresentation, number>> = {
 };
 
 /**
- * Foreground chrome the observation must not hide behind: the header above,
- * the Dock and status rail below, and the shell gutters at the sides. Safe-area
- * insets are added on top of these by `locationCameraPadding`.
+ * Foreground chrome the observation must not hide behind: room for the card
+ * over the body above, the Dock below it or, on a wide viewport, to the left,
+ * and the shell gutters elsewhere. Safe-area insets are added on top of these
+ * by `locationCameraPadding`. The Dock's own numbers stand in only until it
+ * can be measured.
  */
 const CHROME_INSETS: Readonly<Record<ShellPresentation, MapCameraPadding>> = {
-  compact: { top: 88, right: 16, bottom: 232, left: 16 },
-  regular: { top: 100, right: 24, bottom: 248, left: 24 },
-  wide: { top: 112, right: 32, bottom: 264, left: 32 },
+  compact: { top: 64, right: 16, bottom: 232, left: 16 },
+  regular: { top: 72, right: 24, bottom: 248, left: 24 },
+  wide: { top: 88, right: 32, bottom: 32, left: 512 },
 };
 
 /**
@@ -121,17 +123,32 @@ export interface LocationCameraContext {
   readonly presentation: ShellPresentation;
   readonly dimension: MapDimension;
   readonly safeArea: ShellSafeArea;
+  /**
+   * What covers the world from below and from the left, as it is laid out
+   * right now. It already stands clear of the safe area.
+   */
+  readonly chrome?: { readonly bottom: number; readonly left: number };
 }
 
 export function locationCameraPadding(
   context: LocationCameraContext,
 ): MapCameraPadding {
-  const chrome = CHROME_INSETS[context.presentation];
+  const insets = CHROME_INSETS[context.presentation];
+  const resting = {
+    top: insets.top + context.safeArea.top,
+    right: insets.right + context.safeArea.right,
+    bottom: insets.bottom + context.safeArea.bottom,
+    left: insets.left + context.safeArea.left,
+  };
+  const { chrome } = context;
+  if (chrome === undefined) return resting;
+  // What is measured replaces the guess for the Dock; where nothing covers
+  // that edge, the gutter is still kept.
+  const gutter = insets.right;
   return {
-    top: chrome.top + context.safeArea.top,
-    right: chrome.right + context.safeArea.right,
-    bottom: chrome.bottom + context.safeArea.bottom,
-    left: chrome.left + context.safeArea.left,
+    ...resting,
+    bottom: Math.max(chrome.bottom, gutter + context.safeArea.bottom),
+    left: Math.max(chrome.left, gutter + context.safeArea.left),
   };
 }
 

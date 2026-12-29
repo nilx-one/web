@@ -1,24 +1,6 @@
 /* © 2026 aiaiaiai · aiaiaiai.org */
 /* SPDX-License-Identifier: MPL-2.0 */
 
-/* Status and inventory in one glyph, in the driver's colour: the Bond cyan,
-   the Avaia violet. The pen beside it is the same round control. */
-.bond-dock__edit.bond-dock__status,
-.bond-dock__edit.bond-dock__edit--glyph {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  padding: 0;
-}
-
-.bond-dock__status-fill {
-  fill: #00bfd4;
-}
-
-.bond-dock__status[data-seat="avaia"] .bond-dock__status-fill {
-  fill: #9b6cfa;
-}
-
 .bond-dock__edit,
 .interface-settings__back {
   min-height: 2.5rem;
@@ -44,25 +26,6 @@
   font-weight: 700;
 }
 
-.bond-dock__edit:hover,
-.bond-dock__edit:focus-visible,
-.interface-settings__back:hover,
-.interface-settings__back:focus-visible,
-.bond-profile__action:hover,
-.bond-profile__action:focus-visible,
-.provider-control:hover,
-.provider-control:focus-visible,
-.provider-management__open:hover,
-.provider-management__open:focus-visible,
-.provider-management__connect:hover,
-.provider-management__connect:focus-visible,
-.provider-management__disconnect:hover,
-.provider-management__disconnect:focus-visible {
-  border-color: rgba(157, 108, 255, 0.58);
-  color: #d6c9ff;
-  outline: 0;
-}
-
 .bond-dock__detail {
   display: flex;
   flex: 1 1 auto;
@@ -77,9 +40,9 @@
    appears to merge into the title. Fade only the entering edge of the body;
    all controls remain reachable when scrolled fully into view. */
 .bond-dock__detail > .bond-dock__scroll {
-  gap: 1.35rem;
-  margin-top: 0.65rem;
-  padding-top: 1.35rem;
+  gap: 1rem;
+  margin-top: 0.3rem;
+  padding-top: 0.85rem;
   scroll-padding-top: 0.85rem;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 0.85rem);
   mask-image: linear-gradient(to bottom, transparent, #000 0.85rem);
@@ -89,8 +52,9 @@
   display: flex;
   flex: none;
   justify-content: space-between;
-  gap: 1rem;
-  align-items: flex-start;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
   /* Stays inside the Dock's padding, above the scrolling body, so the back
      control keeps the card's top inset instead of sitting on the card's edge.
      The row paints nothing of its own: the Dock card is the surface. */
@@ -104,15 +68,19 @@
 
 /* The screen name is a stable subtitle in the fixed header. Once a section
    title scrolls past, that section name takes over the same line. */
+/* A screen of the navigation's own has no way back, so no room for one. */
+.bond-dock__detail-header:not(:has(button)) {
+  min-height: 2.1rem;
+}
+
 .bond-dock__detail-header h2 {
-  margin: 0.25rem 0 0;
+  margin: 0;
   overflow: hidden;
-  color: #f5f3f7;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  color: var(--map-ink);
+  font-size: 1.2rem;
+  font-weight: 660;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -139,13 +107,26 @@
   }
 }
 
+/* What a group of controls is about, said the way a card on the Dock says
+   it. In a screen's header the same line is the quiet one over the name. */
 .interface-settings__eyebrow,
 .interface-settings__appearance legend {
-  color: #c8b4ff;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  color: var(--map-ink);
+  font-size: 0.94rem;
+  font-weight: 640;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+}
+
+.bond-dock__detail-header .interface-settings__eyebrow {
+  display: block;
+  overflow: hidden;
+  color: var(--map-ink-muted);
+  font-size: 0.74rem;
+  font-weight: 520;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .interface-settings__appearance {
@@ -173,12 +154,6 @@
   cursor: pointer;
 }
 
-.interface-settings__option:has(input:checked) {
-  border-color: rgba(157, 108, 255, 0.64);
-  background: rgba(138, 99, 255, 0.1);
-  box-shadow: inset 0 0 1.5rem rgba(138, 99, 255, 0.06);
-}
-
 .interface-settings__option > span {
   display: grid;
   gap: 0.22rem;
@@ -194,7 +169,7 @@
 .interface-settings__note,
 .bond-profile__rows dt,
 .provider-management__list small {
-  color: rgba(245, 243, 247, 0.55);
+  color: var(--map-ink-muted);
   font-size: 0.75rem;
   line-height: 1.4;
 }
@@ -203,7 +178,7 @@
   width: 1.15rem;
   height: 1.15rem;
   flex: 0 0 auto;
-  accent-color: #8a63ff;
+  accent-color: #ffb04a;
 }
 
 .interface-settings__note {
@@ -219,7 +194,8 @@
   background: rgba(245, 243, 247, 0.045);
 }
 
-.interface-settings__slider[data-muted="true"] {
+/* Off, the rail goes dim; the words that say so stay readable. */
+.interface-settings__slider[data-muted="true"] input {
   opacity: 0.55;
 }
 
@@ -236,7 +212,7 @@
 
 .interface-settings__slider small,
 .interface-settings__slider-stops {
-  color: rgba(245, 243, 247, 0.55);
+  color: var(--map-ink-muted);
   font-size: 0.75rem;
   line-height: 1.4;
 }
@@ -244,7 +220,7 @@
 .interface-settings__slider input {
   width: 100%;
   margin: 0;
-  accent-color: #8a63ff;
+  accent-color: #ffb04a;
 }
 
 /* The rail and labels share the thumb's travel, with alternating rows.
@@ -269,13 +245,13 @@
   input[type="range"]::-webkit-slider-runnable-track {
   height: 0.25rem;
   border-radius: 999px;
-  background: #8a63ff;
+  background: linear-gradient(90deg, #ffc56e, #ff9f38);
 }
 
 .interface-settings__range-control input[type="range"]::-moz-range-track {
   height: 0.25rem;
   border-radius: 999px;
-  background: #8a63ff;
+  background: linear-gradient(90deg, #ffc56e, #ff9f38);
 }
 
 .interface-settings__range-control input[type="range"]::-webkit-slider-thumb {
@@ -312,11 +288,13 @@
   align-content: end;
   height: 2.7rem;
   width: max-content;
-  max-width: min(40%, 5.2rem);
+  /* Labels take turns above and below the track, so each has the room of two
+     steps, and one at an end still stays inside its card. */
+  max-width: min(200% / max(1, var(--stops) - 1), 7.2rem);
   transform: translateX(-50%);
   overflow-wrap: anywhere;
   text-align: center;
-  font-size: 0.72rem;
+  font-size: min(0.72rem, 3.3vw);
   line-height: 1.2;
 }
 
@@ -325,9 +303,11 @@
   align-content: start;
 }
 
-/* The six-stop spectrum is only presentation; Special remains Core-reserved. */
+/* The six-stop spectrum is only presentation; Special remains Core-reserved.
+   Six labels need more of a narrow phone than three do. */
 .interface-settings__pickup-spectrum-control {
   position: relative;
+  margin-inline: clamp(0.8rem, 8vw - 0.8rem, 2rem);
 }
 
 .interface-settings__pickup-spectrum-track {
@@ -400,29 +380,12 @@
 }
 
 .interface-settings__slider-stops [data-pending="true"] {
-  opacity: 0.65;
+  opacity: 0.86;
 }
 
 .interface-settings__slider-stops [data-current="true"] {
   color: #f5f3f7;
   font-weight: 650;
-}
-
-.authenticated-map-home[data-theme="light"] .interface-settings__slider {
-  border-color: rgba(28, 33, 50, 0.12);
-  background: rgba(255, 255, 255, 0.44);
-}
-
-.authenticated-map-home[data-theme="light"] .interface-settings__slider strong,
-.authenticated-map-home[data-theme="light"]
-  .interface-settings__slider-stops
-  [data-current="true"] {
-  color: #11131a;
-}
-
-.authenticated-map-home[data-theme="light"] .interface-settings__slider small,
-.authenticated-map-home[data-theme="light"] .interface-settings__slider-stops {
-  color: rgba(17, 19, 26, 0.62);
 }
 
 .bond-profile,
@@ -507,7 +470,7 @@
 }
 
 .profile-edit__discriminator {
-  color: rgba(245, 243, 247, 0.6);
+  color: var(--map-ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -541,7 +504,7 @@
 
 .profile-edit__note {
   margin: 0;
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-size: 0.78rem;
 }
 
@@ -726,7 +689,7 @@
 
 .avatar-choice legend {
   padding: 0;
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -743,11 +706,11 @@
 .provider-control {
   display: inline-grid;
   place-items: center;
-  min-width: 2.15rem;
+  width: 2.15rem;
   height: 2.15rem;
-  padding: 0 0.55rem;
+  padding: 0;
   border: 1px solid rgba(245, 243, 247, 0.16);
-  border-radius: 0.72rem;
+  border-radius: 999px;
   color: rgba(245, 243, 247, 0.84);
   background: rgba(245, 243, 247, 0.055);
   font: inherit;
@@ -761,21 +724,30 @@ button.provider-control {
 }
 
 .provider-control--add {
-  width: 2.15rem;
-  padding: 0;
   font-size: 1.15rem;
   font-weight: 420;
 }
 
-.provider-control--connected {
-  border-color: rgba(157, 108, 255, 0.32);
-  color: #d6c9ff;
-  background: rgba(138, 99, 255, 0.1);
+/* The mark fills its control, or stands at the head of its row. */
+.provider-control .dock-service,
+.provider-management__list .dock-service {
+  width: 100%;
+  height: 100%;
+}
+
+.provider-management__list .dock-service {
+  width: 2.15rem;
+  height: 2.15rem;
+}
+
+:is(.provider-control, .provider-management__list) .dock-service .dock-icon {
+  width: 1.36rem;
+  height: 1.36rem;
 }
 
 /* A provider this Bond has not attached is present but quiet. */
-.provider-control--idle {
-  opacity: 0.62;
+.provider-management__list > li[data-connected="false"] .dock-service {
+  opacity: 0.55;
 }
 
 .bond-profile__action {
@@ -896,149 +868,6 @@ button.provider-control {
     inset 0 0 9rem rgba(55, 215, 229, 0.08);
 }
 
-.authenticated-map-home[data-theme="light"] .bond-dock__bond small,
-.authenticated-map-home[data-theme="light"] .core-chip,
-.authenticated-map-home[data-theme="light"] .interface-settings__option small,
-.authenticated-map-home[data-theme="light"] .interface-settings__note,
-.authenticated-map-home[data-theme="light"] .bond-profile__rows dt,
-.authenticated-map-home[data-theme="light"] .provider-management__list small,
-.authenticated-map-home[data-theme="light"] .profile-edit__note {
-  color: rgba(17, 19, 26, 0.62);
-}
-
-.authenticated-map-home[data-theme="light"] .profile-edit__saved {
-  color: rgba(17, 19, 26, 0.82);
-}
-
-.authenticated-map-home[data-theme="light"] .profile-edit__address,
-.authenticated-map-home[data-theme="light"] .profile-edit__save {
-  border-color: rgba(17, 19, 26, 0.16);
-}
-
-.authenticated-map-home[data-theme="light"] .profile-edit__error,
-.authenticated-map-home[data-theme="light"] .local-model-settings__error {
-  color: #c62828;
-}
-
-.authenticated-map-home[data-theme="light"] .profile-edit__discriminator,
-.authenticated-map-home[data-theme="light"] .profile-edit__affix {
-  color: rgba(17, 19, 26, 0.68);
-}
-
-.authenticated-map-home[data-theme="light"]
-  .profile-edit__address:has(.profile-edit__discriminator)
-  .profile-edit__discriminator,
-.authenticated-map-home[data-theme="light"]
-  .profile-edit__address:has(.profile-edit__discriminator)
-  .profile-edit__affix {
-  background: rgba(17, 19, 26, 0.04);
-  border-color: rgba(17, 19, 26, 0.14);
-}
-
-/* The body field was drawn for a dark surface; on the light map its label,
-   detail, outline and chevron were white on white. */
-.authenticated-map-home[data-theme="light"] .avatar-field {
-  border-color: rgba(17, 19, 26, 0.14);
-  background: rgba(17, 19, 26, 0.03);
-}
-
-.authenticated-map-home[data-theme="light"] .avatar-field:hover {
-  background: rgba(17, 19, 26, 0.055);
-}
-
-.authenticated-map-home[data-theme="light"] .avatar-field__figure {
-  background: rgba(17, 19, 26, 0.045);
-}
-
-.authenticated-map-home[data-theme="light"] .avatar-field__text small,
-.authenticated-map-home[data-theme="light"] .avatar-field__disclosure,
-.authenticated-map-home[data-theme="light"] .avatar-field__empty {
-  color: rgba(17, 19, 26, 0.62);
-}
-
-.authenticated-map-home[data-theme="light"] .local-model-settings__policy-note {
-  background: rgba(17, 19, 26, 0.045);
-}
-
-.authenticated-map-home[data-theme="light"] .bond-dock__edit,
-.authenticated-map-home[data-theme="light"] .interface-settings__back {
-  border-color: rgba(28, 33, 50, 0.16);
-  color: rgba(17, 19, 26, 0.8);
-  background: rgba(255, 255, 255, 0.46);
-}
-
-.authenticated-map-home[data-theme="light"] .app-header {
-  --header-ink: #11131a;
-  --header-ink-muted: rgba(17, 19, 26, 0.62);
-  --header-line: rgba(28, 33, 50, 0.16);
-  --header-surface: rgba(255, 255, 255, 0.46);
-  --header-accent: #6944d6;
-}
-
-.authenticated-map-home[data-theme="light"] .app-header__identity {
-  color: #007f90;
-}
-
-.authenticated-map-home[data-theme="light"] .app-header__menu {
-  border-color: rgba(28, 33, 50, 0.14);
-  background: rgba(248, 249, 252, 0.9);
-  box-shadow: 0 1rem 3rem rgba(38, 42, 57, 0.16);
-}
-
-.authenticated-map-home[data-theme="light"] .app-header__menu-item {
-  color: #11131a;
-  background: rgba(28, 33, 50, 0.06);
-}
-
-.authenticated-map-home[data-theme="light"] .bond-dock {
-  background: rgba(247, 248, 252, 0.78);
-  box-shadow: 0 1.8rem 5rem rgba(44, 48, 65, 0.14);
-}
-
-.authenticated-map-home[data-theme="light"] .bond-dock__glyph {
-  background: rgba(255, 255, 255, 0.5);
-}
-
-.authenticated-map-home[data-theme="light"] .core-chip {
-  background: rgba(248, 249, 252, 0.72);
-}
-
-.authenticated-map-home[data-theme="light"] .bond-dock__detail-header h2,
-.authenticated-map-home[data-theme="light"] .interface-settings__option strong,
-.authenticated-map-home[data-theme="light"] .bond-profile__rows dd,
-.authenticated-map-home[data-theme="light"] .provider-management__list strong {
-  color: #11131a;
-}
-
-.authenticated-map-home[data-theme="light"] .interface-settings__option,
-.authenticated-map-home[data-theme="light"] .bond-profile__action,
-.authenticated-map-home[data-theme="light"] .provider-management__list > li,
-.authenticated-map-home[data-theme="light"] .provider-management__open,
-.authenticated-map-home[data-theme="light"] .provider-management__connect,
-.authenticated-map-home[data-theme="light"] .provider-management__disconnect,
-.authenticated-map-home[data-theme="light"] .provider-control {
-  border-color: rgba(28, 33, 50, 0.12);
-  color: rgba(17, 19, 26, 0.82);
-  background: rgba(255, 255, 255, 0.44);
-}
-
-.authenticated-map-home[data-theme="light"] .provider-control--connected {
-  border-color: rgba(111, 75, 224, 0.28);
-  color: #6944d6;
-  background: rgba(128, 91, 235, 0.08);
-}
-
-.authenticated-map-home[data-theme="light"]
-  .interface-settings__option:has(input:checked) {
-  border-color: rgba(111, 75, 224, 0.55);
-  background: rgba(128, 91, 235, 0.08);
-}
-
-.authenticated-map-home[data-theme="light"] .bond-profile__rows,
-.authenticated-map-home[data-theme="light"] .bond-profile__rows > div {
-  border-color: rgba(28, 33, 50, 0.1);
-}
-
 /* The way back is the control a phone reaches for most, so it keeps a full
    touch target even where its drawn circle shrinks: the hit area reaches past
    the circle into the header's own gap. */
@@ -1145,7 +974,7 @@ button.provider-control {
 }
 
 .avaia-notebook__list small {
-  color: rgba(245, 243, 247, 0.55);
+  color: var(--map-ink-muted);
   font-size: 0.75rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -1157,19 +986,10 @@ button.provider-control {
   line-height: 1.45;
 }
 
-.authenticated-map-home[data-theme="light"] .avaia-notebook__list > li {
-  border-color: rgba(29, 40, 44, 0.1);
-  background: rgba(29, 40, 44, 0.035);
-}
-
-.authenticated-map-home[data-theme="light"] .avaia-notebook__list small {
-  color: rgba(29, 40, 44, 0.6);
-}
-
 /* Save in the editing header: the way back's circle, lit only once there is
    a change the service could accept. */
-.bond-dock__confirm {
-  color: #00bfd4;
+.authenticated-map-home.authenticated-map-home .bond-dock__confirm {
+  color: var(--dock-gold, #ffc56e);
   font-size: 1.05rem;
   font-weight: 700;
 }

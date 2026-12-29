@@ -191,13 +191,6 @@
   backdrop-filter: none;
 }
 
-.app-shell[data-glass="gpu"] .weighted-block [data-glass-tile] {
-  border-color: transparent;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
 .app-shell[data-glass="gpu"] .weighted-block__glass,
 .app-shell[data-glass="gpu"] .weighted-block::after {
   display: none;

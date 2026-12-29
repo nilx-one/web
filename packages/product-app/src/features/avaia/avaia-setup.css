@@ -8,35 +8,26 @@
 
 .avaia-setup__summary {
   display: flex;
-  align-items: center;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 0.75rem;
 }
 
-.avaia-setup__summary > span:last-child {
-  display: grid;
-  min-width: 0;
-  gap: 0.15rem;
-}
-
-.avaia-setup__summary strong {
-  overflow-wrap: anywhere;
-}
-
 .avaia-setup__summary small {
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-size: 0.78rem;
 }
 
 /* The address label reads as the field it names, not as a section of its own. */
 .avaia-setup__label {
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-size: 0.78rem;
 }
 
 .avaia-setup__address .profile-edit__discriminator,
 .avaia-setup__address .profile-edit__affix {
   flex: 0 0 auto;
-  color: rgba(245, 243, 247, 0.62);
+  color: var(--map-ink-muted);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
@@ -58,15 +49,4 @@
 
 .avaia-setup__readonly input:disabled {
   opacity: 0.62;
-}
-
-.authenticated-map-home[data-theme="light"] .avaia-setup__summary small,
-.authenticated-map-home[data-theme="light"] .avaia-setup__label,
-.authenticated-map-home[data-theme="light"]
-  .avaia-setup__address
-  .profile-edit__discriminator,
-.authenticated-map-home[data-theme="light"]
-  .avaia-setup__address
-  .profile-edit__affix {
-  color: rgba(17, 19, 26, 0.62);
 }

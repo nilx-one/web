@@ -24,6 +24,12 @@ const productApp = read("packages/product-app/src/index.tsx");
 const dockCss = stylesheet(
   "packages/product-app/src/features/map/authenticated-map-settings.css",
 );
+const glassCss = stylesheet(
+  "packages/product-app/src/features/dock/dock-glass.css",
+);
+const sheetCss = stylesheet(
+  "packages/product-app/src/features/dock/dock-sheet.css",
+);
 
 function rule(css: string, selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -65,11 +71,35 @@ describe("shell layout contract", () => {
     expect(dock).toContain("min-height: 0");
   });
 
-  it("anchors the toast stack top right, always below the header", () => {
+  it("keeps a notice's height of world above the Dock where it spans the viewport", () => {
+    expect(rule(shellCss, ".app-shell")).toMatch(/--shell-headroom:\s*4rem/);
+    expect(rule(shellCss, ".app-shell__bottom")).toMatch(
+      /max-height:\s*calc\([\s\S]*--shell-headroom/,
+    );
+    expect(rule(shellCss, '.app-shell[data-presentation="wide"]')).toMatch(
+      /--shell-headroom:\s*0px/,
+    );
+  });
+
+  it("stands the navigation under the Dock, never inside it", () => {
+    const bottom = shellSource.slice(
+      shellSource.indexOf('className="app-shell__bottom"'),
+      shellSource.indexOf('className="app-shell__overlay"'),
+    );
+
+    expect(bottom).toContain('className="app-shell__nav"');
+    expect(bottom).toContain('className="app-shell__dock"');
+    // The column is reversed, so what comes first stands lowest.
+    expect(bottom.indexOf('className="app-shell__nav"')).toBeLessThan(
+      bottom.indexOf('className="app-shell__dock"'),
+    );
+    expect(rule(shellCss, ".app-shell__nav")).toContain("flex: none");
+  });
+
+  it("anchors the toast stack top right, clear of the safe area", () => {
     const toasts = rule(shellCss, ".app-shell__toasts");
 
     expect(toasts).toMatch(/top:\s*calc\([\s\S]*--shell-top/);
-    expect(toasts).toMatch(/top:\s*calc\([\s\S]*--shell-header-block/);
     expect(toasts).toMatch(/max-height:\s*max\([\s\S]*--shell-bottom/);
     expect(toasts).not.toMatch(/max-height:\s*max\([\s\S]*--shell-inset/);
     expect(toasts).toMatch(/right:\s*calc\([^;]*--safe-right/);
@@ -77,12 +107,15 @@ describe("shell layout contract", () => {
     expect(toasts).not.toMatch(/(^|\n)\s*bottom:/);
   });
 
-  it("keeps a top inset and a transparent header, and leaves the Dock's surface painted", () => {
+  it("puts no bar across the top of the world", () => {
+    expect(shellCss).not.toContain("app-shell__header");
+    expect(shellCss).not.toContain("--shell-header-block");
+    expect(shellSource).not.toContain("<header");
+    expect(shellSource).not.toContain("header:");
+  });
+
+  it("keeps a top inset, and leaves the Dock's surface painted", () => {
     const shell = rule(shellCss, ".app-shell");
-    const header = rule(shellCss, ".app-shell__header");
-    const headerCss = stylesheet(
-      "packages/product-app/src/shell/app-header.css",
-    );
     const dock = rule(
       stylesheet(
         "packages/product-app/src/features/map/authenticated-map-home-view.css",
@@ -92,11 +125,16 @@ describe("shell layout contract", () => {
 
     expect(shell).toMatch(/--shell-top:\s*calc\(/);
     expect(shell).toContain("--shell-inset");
-    expect(header).toMatch(/top:\s*var\(--shell-top\)/);
-    expect(header).toMatch(/background:\s*transparent/);
-    expect(rule(headerCss, ".app-header")).toMatch(/background:\s*transparent/);
     expect(dock).toMatch(/background:\s*var\(--map-glass\)/);
     expect(dock).not.toMatch(/background:\s*transparent/);
+
+    // In the sheet the surface is the sheet's own smoke, one layer under the
+    // text, which stays whoever draws the glass above the world.
+    const smoke = rule(glassCss, ".dock-smoke");
+    expect(smoke).toMatch(/background:\s*radial-gradient\(/);
+    expect(smoke).toContain("var(--dock-smoke-deep)");
+    expect(smoke).toMatch(/z-index:\s*-1/);
+    expect(sheetCss).not.toContain(".dock-smoke");
 
     const detailHeader = rule(dockCss, ".bond-dock__detail-header");
     expect(detailHeader).toMatch(/background:\s*transparent/);
@@ -118,9 +156,16 @@ describe("shell layout contract", () => {
     const toasts = rule(shellCss, ".app-shell__toasts");
 
     expect(shellSource).toContain('"--shell-bottom-height"');
-    expect(toasts).toContain("--shell-bottom-height");
+    expect(toasts).toContain("--shell-dock-clearance");
     expect(toasts).not.toContain("--shell-dock-height");
-    expect(toasts).toContain("--shell-dock-reserve");
+    // The measured height, the reserve until it is measured, and nothing at
+    // all where the Dock stands to one side of the notices.
+    expect(rule(shellCss, ".app-shell")).toMatch(
+      /--shell-dock-clearance:\s*var\(--shell-bottom-height,\s*var\(--shell-dock-reserve\)\)/,
+    );
+    expect(rule(shellCss, '.app-shell[data-presentation="wide"]')).toMatch(
+      /--shell-dock-clearance:\s*0px/,
+    );
   });
 
   it("bounds the toast stack before it can reach the Dock", () => {
@@ -156,22 +201,28 @@ describe("shell layout contract", () => {
     expect(layerDepth(watermark)).toBeGreaterThan(
       layerDepth(".app-shell__bottom"),
     );
-    expect(layerDepth(".app-shell__header")).toBeGreaterThan(
-      layerDepth(watermark),
+  });
+
+  it("keeps the map's credits readable above a Dock that spans the viewport", () => {
+    const credits = rule(
+      shellCss,
+      `.authenticated-map-home:not([data-presentation="wide"])
+  .maplibregl-ctrl-bottom-right`,
+    );
+
+    expect(credits).toMatch(
+      /bottom:\s*calc\(var\(--shell-bottom\) \+ var\(--shell-dock-clearance\)\)/,
     );
   });
 
-  it("stacks Dock, watermark, header, toasts and overlays in that order", () => {
+  it("stacks Dock, watermark, toasts and overlays in that order", () => {
     const watermark = ".authenticated-map-home .maplibregl-ctrl-bottom-left";
 
     expect(layerDepth(watermark)).toBeGreaterThan(
       layerDepth(".app-shell__bottom"),
     );
-    expect(layerDepth(".app-shell__header")).toBeGreaterThan(
-      layerDepth(watermark),
-    );
     expect(layerDepth(".app-shell__toasts")).toBeGreaterThan(
-      layerDepth(".app-shell__header"),
+      layerDepth(watermark),
     );
     expect(layerDepth(".app-shell__overlay")).toBeGreaterThan(
       layerDepth(".app-shell__toasts"),

@@ -1,0 +1,102 @@
+/* © 2026 aiaiaiai · aiaiaiai.org */
+/* SPDX-License-Identifier: MPL-2.0 */
+
+.dock-nav {
+  --dock-nav-pad: 0.36rem;
+  display: grid;
+  grid-template-columns: repeat(var(--dock-nav-count, 4), minmax(0, 1fr));
+  width: min(var(--shell-dock-width), 100%);
+  height: 4rem;
+  padding: var(--dock-nav-pad) 0.62rem;
+  /* Half its height, spelled out: the GPU's glass takes it literally. */
+  border-radius: 2rem;
+}
+
+/* The lit tile slides to where the person went. The light runs along its rim:
+   the middle stays dark, because the name is read against it. */
+.dock-nav__thumb {
+  position: absolute;
+  top: var(--dock-nav-pad);
+  bottom: var(--dock-nav-pad);
+  left: 0.62rem;
+  width: calc((100% - 1.24rem) / var(--dock-nav-count, 4));
+  pointer-events: none;
+  transform: translate3d(calc(var(--dock-nav-index, 0) * 100%), 0, 0);
+  transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.dock-nav__thumb::before {
+  position: absolute;
+  inset: 0 50%;
+  width: min(100%, 5.2rem);
+  content: "";
+  border: 1.25px solid #ffeccb;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(
+      ellipse 92% 30% at 50% 108%,
+      rgb(255 184 82 / 0.92),
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 80% 40% at 50% -6%,
+      rgb(255 196 116 / 0.5),
+      transparent 78%
+    ),
+    rgb(104 72 46 / 0.9);
+  box-shadow:
+    0 0 1.25rem rgb(255 158 56 / 0.52),
+    inset 0 0 0.75rem rgb(255 170 72 / 0.46);
+  transform: translateX(-50%);
+}
+
+.dock-nav__tab {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.14rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1.25rem;
+  color: var(--map-ink);
+  background: transparent;
+  font: inherit;
+  /* On the narrowest phones the longest name still clears the thumb. */
+  font-size: min(0.74rem, 3.3vw);
+  font-weight: 560;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.dock-nav__tab > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-nav__tab:not([aria-current]) {
+  opacity: 0.86;
+}
+
+.dock-nav__tab[aria-current] {
+  text-shadow: 0 0 0.7rem rgb(120 60 0 / 0.55);
+}
+
+.dock-nav__tab[aria-current] .dock-icon {
+  filter: drop-shadow(0 0 5px rgb(255 214 150 / 0.75));
+}
+
+@media (hover: hover) {
+  .dock-nav__tab:hover {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-nav__thumb {
+    transition: none;
+  }
+}

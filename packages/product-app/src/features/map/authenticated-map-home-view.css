@@ -211,174 +211,8 @@
   }
 }
 
-/* Header: floating spatial chrome, not a bar. AppHeader keeps route and menu
-   semantics; this surface only supplies the map-native material. */
-.authenticated-map-home.authenticated-map-home .app-header {
-  --header-ink: var(--map-ink);
-  --header-ink-muted: var(--map-ink-muted);
-  --header-line: var(--map-line);
-  --header-surface: var(--map-glass-frost);
-  --header-accent: var(--map-accent-spatial-strong);
-}
-
-.authenticated-map-home.authenticated-map-home .app-header__brand {
-  color: var(--map-ink);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
-.authenticated-map-home[data-theme="dark"] .app-header__brand {
-  text-shadow: none;
-}
-
-.authenticated-map-home.authenticated-map-home .app-header__route {
-  color: var(--map-ink-muted);
-}
-
-/* The Bond's own address wears its own cyan: the colour of its frame in the
-   Dock and of what it earns. */
-.authenticated-map-home.authenticated-map-home .app-header__identity {
-  color: #78e8ef;
-}
-
-.authenticated-map-home.authenticated-map-home
-  .app-header__route[aria-current="page"],
-.authenticated-map-home.authenticated-map-home
-  .app-header__identity[aria-current="page"],
-.authenticated-map-home.authenticated-map-home .app-header__route:hover,
-.authenticated-map-home.authenticated-map-home .app-header__identity:hover {
-  color: var(--map-ink);
-}
-
-.authenticated-map-home.authenticated-map-home .app-header__host > i {
-  --pulse-ring: rgba(55, 215, 229, 0.12);
-  --pulse-ring-wide: rgba(55, 215, 229, 0.03);
-  background: var(--map-accent-spatial);
-  box-shadow: 0 0 0 0.28rem var(--pulse-ring);
-}
-
-/* The Header block's session: who it is about, at what level, and that
-   seat's backpack and pen. The seat's colour carries the "who". */
-.app-header__session-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding-left: 0.6rem;
-  border-left: 1px solid var(--map-line);
-}
-
-.app-header__session-level {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding-right: 0.2rem;
-  color: var(--map-ink-muted);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.app-header__session-level > i {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 999px;
-  background: #00bfd4;
-  box-shadow: 0 0 0.6rem rgba(55, 215, 229, 0.7);
-  transition:
-    background-color 320ms ease,
-    box-shadow 320ms ease;
-}
-
-.app-header__session-level[data-seat="avaia"] > i {
-  background: #9b6cfa;
-  box-shadow: 0 0 0.6rem rgba(155, 108, 250, 0.7);
-}
-
-.app-header__session-actions .bond-dock__edit {
-  transition:
-    color 160ms ease,
-    border-color 160ms ease,
-    background-color 160ms ease,
-    opacity 240ms ease,
-    scale 240ms cubic-bezier(0.2, 1.3, 0.4, 1);
-}
-
-.app-header__session-actions .bond-dock__edit--glyph[data-seat="avaia"] {
-  color: #9b6cfa;
-}
-
-.app-header__session-actions .bond-dock__edit--glyph[data-seat="bond"] {
-  color: #00a9bd;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .app-header__session-actions > * {
-    animation: app-header-session-in 360ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
-  }
-}
-
-.app-header__session-actions [data-presence="exiting"] {
-  opacity: 0;
-  scale: 0.6;
-  pointer-events: none;
-}
-
-@keyframes app-header-session-in {
-  from {
-    opacity: 0;
-    scale: 0.6;
-  }
-}
-
-.authenticated-map-home.authenticated-map-home .app-header__settings,
-.authenticated-map-home.authenticated-map-home .app-header__overflow-trigger {
-  border-color: var(--map-line);
-  color: var(--map-ink);
-  background: var(--map-glass);
-  backdrop-filter: blur(18px) saturate(1.08);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 0.5rem 1.8rem var(--map-shadow);
-}
-
-.authenticated-map-home[data-theme="dark"] .app-header__settings,
-.authenticated-map-home[data-theme="dark"] .app-header__overflow-trigger {
-  box-shadow: 0 0.5rem 1.8rem var(--map-shadow);
-}
-
-.authenticated-map-home.authenticated-map-home .app-header__settings:hover,
-.authenticated-map-home.authenticated-map-home
-  .app-header__settings:focus-visible,
-.authenticated-map-home.authenticated-map-home
-  .app-header__overflow-trigger:hover,
-.authenticated-map-home.authenticated-map-home
-  .app-header__overflow-trigger:focus-visible {
-  border-color: rgba(0, 191, 212, 0.54);
-  background: var(--map-glass-strong);
-}
-
-.authenticated-map-home.authenticated-map-home .app-header__menu {
-  border-color: var(--map-line);
-  color: var(--map-ink);
-  background: var(--map-glass-strong);
-  backdrop-filter: blur(24px) saturate(1.08);
-  box-shadow: 0 1rem 3rem var(--map-shadow);
-}
-
-.authenticated-map-home.authenticated-map-home .app-header__menu-item {
-  color: var(--map-ink);
-  background: rgba(55, 215, 229, 0.055);
-}
-
-.authenticated-map-home.authenticated-map-home .app-header__menu-item:hover,
-.authenticated-map-home.authenticated-map-home
-  .app-header__menu-item:focus-visible {
-  background: rgba(55, 215, 229, 0.11);
-}
-
-/* The Bond dock is contextual information at the edge of the world. It stays
-   bottom-anchored by AppShell, while this material is deliberately light and
-   compact enough that the map keeps visual priority. */
+/* What the Dock carries. Under the game it lies on the sheet, which owns the
+   glass; a page without a sheet of its own shows this one pane of it. */
 .bond-dock {
   /* Card inset. The header stays inside it; only the body under the header
      scrolls, so content never travels across the header. */
@@ -398,18 +232,8 @@
   background: var(--map-glass);
   backdrop-filter: blur(22px) saturate(1.08);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
     0 1rem 3.2rem var(--map-shadow);
-  transition:
-    background-color 360ms ease,
-    border-color 360ms ease,
-    box-shadow 360ms ease,
-    backdrop-filter 360ms ease,
-    padding 360ms cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-
-.authenticated-map-home[data-theme="dark"] .bond-dock {
-  box-shadow: 0 1rem 3.2rem var(--map-shadow);
 }
 
 /* The only scroller in the Dock. The header is its previous sibling, so it
@@ -425,70 +249,16 @@
   overscroll-behavior: contain;
 }
 
-/* On the world the Dock is not one card: it lets go of its glass and the two
-   seats float as their own weighted blocks, the Avaia's on the left and the
-   Bond's on the right, with the wheel's chevrons between them. Every other
-   screen gathers the glass back, and the change is eased both ways. */
-.authenticated-map-home.authenticated-map-home .bond-dock[data-screen="home"] {
-  overflow: visible;
-  padding: 0;
-  border-color: transparent;
-  background-color: transparent;
-  backdrop-filter: none;
-  box-shadow: none;
-}
-
-.bond-dock[data-screen="home"] .bond-dock__scroll {
-  overflow: visible;
-}
-
-.bond-dock__pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.6rem;
-}
-
 .bond-dock__bond {
   min-width: 0;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  align-items: center;
-  justify-items: start;
-  column-gap: 0.72rem;
-  row-gap: 0.18rem;
-  padding: 0;
   border: 0;
-  color: inherit;
   background: transparent;
   font: inherit;
-  text-align: left;
-  /* A press is said by the glyph's border, never by a grey tap flash. */
+  /* A press is said by the card giving a little, never by a grey tap flash. */
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   touch-action: manipulation;
   user-select: none;
-}
-
-/* Each identity wears its own colour: the Bond cyan, the Avaia violet — the
-   same violet its experience is counted in. */
-.bond-dock__bond--bond {
-  --seat-line: rgba(0, 191, 212, 0.52);
-  --seat-line-strong: var(--map-accent-spatial);
-  --seat-ink: #007f90;
-  --seat-ink-dark: #78e8ef;
-  --seat-glow: rgba(55, 215, 229, 0.18);
-  --seat-glow-soft: rgba(55, 215, 229, 0.07);
-}
-
-.bond-dock__bond--avaia {
-  --seat-line: rgba(155, 108, 250, 0.55);
-  --seat-line-strong: #9b6cfa;
-  --seat-ink: #6b3ae0;
-  --seat-ink-dark: #c9adff;
-  --seat-glow: rgba(155, 108, 250, 0.2);
-  --seat-glow-soft: rgba(155, 108, 250, 0.08);
 }
 
 .bond-dock__bond--active {
@@ -500,101 +270,6 @@
   cursor: not-allowed;
 }
 
-.bond-dock__glyph {
-  grid-row: 1 / 3;
-  display: grid;
-  place-items: center;
-  min-width: 2.85rem;
-  min-height: 2.85rem;
-  padding: 0.42rem;
-  border: 1px solid var(--seat-line, rgba(0, 191, 212, 0.52));
-  border-radius: 0.9rem;
-  color: var(--seat-ink, #007f90);
-  background: rgba(255, 255, 255, 0.48);
-  box-shadow: 0 0 1.25rem var(--seat-glow-soft, rgba(55, 215, 229, 0.08));
-  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  font-size: 0.78rem;
-  font-weight: 720;
-  transition:
-    border-color 120ms ease,
-    box-shadow 160ms ease,
-    transform 120ms ease;
-}
-
-.authenticated-map-home[data-theme="dark"] .bond-dock__glyph {
-  color: var(--seat-ink-dark, #78e8ef);
-  background: rgba(8, 18, 21, 0.52);
-}
-
-/* Pressed: the border draws in and brightens, the tile gives a little. The
-   background stays exactly what it was. */
-.bond-dock__bond:not(:disabled):active .bond-dock__glyph {
-  border-color: var(--seat-line-strong);
-  box-shadow:
-    0 0 0 2px var(--seat-glow),
-    0 0 1.4rem var(--seat-glow);
-  transform: scale(0.95);
-}
-
-.bond-dock__bond--unavailable .bond-dock__glyph {
-  border-color: var(--map-line);
-  color: var(--map-ink-muted);
-  box-shadow: none;
-}
-
-.bond-dock__bond strong {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--map-ink);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  font-size: clamp(1rem, 2.8vw, 1.3rem);
-  font-weight: 700;
-  letter-spacing: -0.05em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bond-dock__bond strong .subscription-identity {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-  max-width: 100%;
-  gap: 0.1rem;
-}
-
-.bond-dock__bond strong .subscription-identity__address {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bond-dock__bond strong .subscription-badges {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-.bond-dock__bond strong .subscription-badge {
-  margin-inline-start: 0;
-}
-
-.bond-dock__bond small {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.36rem;
-  color: var(--map-ink-muted);
-  font-size: 0.66rem;
-  font-weight: 520;
-}
-
-/* The two places sit side by side and claim nothing about each other. A dash
-   between two names reads as a minus or a typo; a hairline only separates. */
 .bond-dock__public-url {
   display: inline-flex;
   align-self: flex-start;
@@ -639,112 +314,6 @@
   box-shadow: 0 0 0 0.22rem rgba(216, 162, 58, 0.12);
 }
 
-/* Only a real pointer hovers. A touch screen keeps :hover on whatever was
-   tapped last, which would leave the driving name tinted after a tap. */
-@media (hover: hover) {
-  .bond-dock__bond--active:hover strong {
-    color: var(--seat-ink);
-  }
-
-  .authenticated-map-home[data-theme="dark"]
-    .bond-dock__bond--active:hover
-    strong {
-    color: var(--seat-ink-dark);
-  }
-}
-
-.bond-dock__bond--active:focus-visible strong {
-  color: var(--seat-ink);
-}
-
-.authenticated-map-home[data-theme="dark"]
-  .bond-dock__bond--active:focus-visible
-  strong {
-  color: var(--seat-ink-dark);
-}
-
-.bond-dock__bond--active:focus-visible {
-  outline: 2px solid var(--seat-line-strong);
-  outline-offset: 5px;
-  border-radius: 0.75rem;
-}
-
-.authenticated-map-home[data-focus-state="focused"]
-  .bond-dock__bond--active
-  .bond-dock__glyph {
-  border-color: var(--seat-line-strong);
-  color: var(--seat-ink);
-  box-shadow:
-    inset 0 0 1rem var(--seat-glow-soft),
-    0 0 1.4rem var(--seat-glow);
-}
-
-.authenticated-map-home[data-theme="dark"][data-focus-state="focused"]
-  .bond-dock__bond--active
-  .bond-dock__glyph {
-  color: var(--seat-ink-dark);
-}
-
-/* Persistent Core status is deliberately quieter than both a toast and the
-   Bond context. */
-.core-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.48rem;
-  max-width: 100%;
-  padding: 0.48rem 0.62rem;
-  border: 1px solid var(--map-line);
-  border-radius: 0.85rem;
-  color: var(--map-ink-muted);
-  background: var(--map-glass);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 0.5rem 1.6rem var(--map-shadow);
-}
-
-.core-chip > i {
-  width: 0.36rem;
-  height: 0.36rem;
-  flex: 0 0 auto;
-  border-radius: 999px;
-  background: var(--map-accent-spatial);
-}
-
-.core-chip > span {
-  display: flex;
-  align-items: baseline;
-  gap: 0.42rem;
-  min-width: 0;
-}
-
-.core-chip strong,
-.core-chip small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.core-chip strong {
-  color: var(--map-ink);
-  font-size: 0.58rem;
-  font-weight: 730;
-  letter-spacing: 0.09em;
-  text-transform: lowercase;
-}
-
-.core-chip small {
-  font-size: 0.55rem;
-  letter-spacing: 0.04em;
-  opacity: 0.7;
-}
-
-.core-chip--ready > i {
-  background: var(--map-positive);
-}
-
-.core-chip--blocked > i {
-  background: var(--map-negative);
-}
-
 /* Toasts stay in the shell-owned top-right stack but visually become small
    translucent world annotations. */
 .authenticated-map-home.authenticated-map-home .toast {
@@ -752,158 +321,81 @@
   color: var(--map-ink);
   background: var(--map-glass-strong);
   backdrop-filter: blur(18px) saturate(1.06);
-  box-shadow: 0 0.8rem 2.4rem var(--map-shadow);
+  box-shadow: 0 0.3rem 0.8rem var(--map-shadow);
 }
 
-/* Detail surfaces share the same mineral glass. These selectors intentionally
-   outrank authenticated-map-settings.css so light and dark use one coherent
-   palette instead of its legacy violet shell. */
-.authenticated-map-home.authenticated-map-home .bond-dock__edit,
-.authenticated-map-home.authenticated-map-home .interface-settings__back,
-.authenticated-map-home.authenticated-map-home .interface-settings__option,
-.authenticated-map-home.authenticated-map-home .bond-profile__action,
-.authenticated-map-home.authenticated-map-home .provider-control,
-.authenticated-map-home.authenticated-map-home .provider-management__open,
-.authenticated-map-home.authenticated-map-home .provider-management__connect,
-.authenticated-map-home.authenticated-map-home .provider-management__disconnect,
-.authenticated-map-home.authenticated-map-home .provider-management__list > li {
+/* Every screen the Dock opens is made of the same panes. These selectors
+   outrank authenticated-map-settings.css, which owns their layout. */
+.authenticated-map-home.authenticated-map-home
+  :is(
+    .bond-dock__edit,
+    .interface-settings__back,
+    .interface-settings__option,
+    .interface-settings__slider,
+    .bond-profile__action,
+    .provider-control,
+    .provider-management__open,
+    .provider-management__connect,
+    .provider-management__disconnect
+  ) {
   border-color: var(--map-line);
   color: var(--map-ink);
-  background: rgba(255, 255, 255, 0.34);
-}
-
-.authenticated-map-home[data-theme="dark"] .bond-dock__edit,
-.authenticated-map-home[data-theme="dark"] .interface-settings__back,
-.authenticated-map-home[data-theme="dark"] .interface-settings__option,
-.authenticated-map-home[data-theme="dark"] .bond-profile__action,
-.authenticated-map-home[data-theme="dark"] .provider-control,
-.authenticated-map-home[data-theme="dark"] .provider-management__open,
-.authenticated-map-home[data-theme="dark"] .provider-management__connect,
-.authenticated-map-home[data-theme="dark"] .provider-management__disconnect,
-.authenticated-map-home[data-theme="dark"] .provider-management__list > li {
-  background: rgba(255, 255, 255, 0.035);
-}
-
-.authenticated-map-home.authenticated-map-home .bond-dock__detail-header h2,
-.authenticated-map-home.authenticated-map-home
-  .interface-settings__option
-  strong,
-.authenticated-map-home.authenticated-map-home .bond-profile__rows dd,
-.authenticated-map-home.authenticated-map-home
-  .provider-management__list
-  strong {
-  color: var(--map-ink);
-}
-
-.authenticated-map-home.authenticated-map-home .interface-settings__eyebrow,
-.authenticated-map-home.authenticated-map-home
-  .interface-settings__appearance
-  legend {
-  color: #00899a;
-}
-
-.authenticated-map-home[data-theme="dark"] .interface-settings__eyebrow,
-.authenticated-map-home[data-theme="dark"]
-  .interface-settings__appearance
-  legend {
-  color: #74e6ee;
-}
-
-.authenticated-map-home.authenticated-map-home
-  .interface-settings__option
-  small,
-.authenticated-map-home.authenticated-map-home .interface-settings__note,
-.authenticated-map-home.authenticated-map-home .bond-profile__rows dt,
-.authenticated-map-home.authenticated-map-home
-  .provider-management__list
-  small {
-  color: var(--map-ink-muted);
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.1),
+    rgb(255 255 255 / 0.03)
+  );
 }
 
 .authenticated-map-home.authenticated-map-home
   .interface-settings__option
   input {
-  accent-color: var(--map-accent-spatial-strong);
+  accent-color: #ffb04a;
 }
 
 .authenticated-map-home.authenticated-map-home
   .interface-settings__option:has(input:checked) {
-  border-color: rgba(0, 191, 212, 0.5);
-  background: rgba(55, 215, 229, 0.08);
-  box-shadow: inset 0 0 1.2rem rgba(55, 215, 229, 0.045);
+  border-color: rgb(255 208 138 / 0.85);
+  background:
+    radial-gradient(
+      ellipse 60% 90% at 50% 120%,
+      rgb(255 172 70 / 0.28),
+      transparent 78%
+    ),
+    rgb(255 190 110 / 0.09);
+  box-shadow: inset 0 0 0.9rem rgb(255 170 74 / 0.12);
 }
 
 .authenticated-map-home.authenticated-map-home .provider-control--connected {
-  border-color: rgba(0, 191, 212, 0.28);
-  color: #007f90;
-  background: rgba(55, 215, 229, 0.08);
+  border-color: transparent;
 }
 
-.authenticated-map-home[data-theme="dark"] .provider-control--connected {
-  color: #78e8ef;
+.authenticated-map-home.authenticated-map-home
+  :is(
+    .bond-dock__edit,
+    .interface-settings__back,
+    .bond-profile__action,
+    .provider-control,
+    .provider-management__open,
+    .provider-management__connect,
+    .provider-management__disconnect
+  ):is(:hover, :focus-visible) {
+  border-color: rgb(255 214 150 / 0.72);
+  color: #fff;
 }
 
-.authenticated-map-home.authenticated-map-home .bond-profile__rows,
-.authenticated-map-home.authenticated-map-home .bond-profile__rows > div {
-  border-color: rgba(57, 85, 92, 0.12);
-}
-
-.authenticated-map-home.authenticated-map-home .bond-dock__edit:hover,
-.authenticated-map-home.authenticated-map-home .bond-dock__edit:focus-visible,
-.authenticated-map-home.authenticated-map-home .interface-settings__back:hover,
 .authenticated-map-home.authenticated-map-home
-  .interface-settings__back:focus-visible,
-.authenticated-map-home.authenticated-map-home .bond-profile__action:hover,
-.authenticated-map-home.authenticated-map-home
-  .bond-profile__action:focus-visible,
-.authenticated-map-home.authenticated-map-home .provider-control:hover,
-.authenticated-map-home.authenticated-map-home .provider-control:focus-visible,
-.authenticated-map-home.authenticated-map-home .provider-management__open:hover,
-.authenticated-map-home.authenticated-map-home
-  .provider-management__open:focus-visible,
-.authenticated-map-home.authenticated-map-home
-  .provider-management__connect:hover,
-.authenticated-map-home.authenticated-map-home
-  .provider-management__connect:focus-visible,
-.authenticated-map-home.authenticated-map-home
-  .provider-management__disconnect:hover,
-.authenticated-map-home.authenticated-map-home
-  .provider-management__disconnect:focus-visible {
-  border-color: rgba(0, 191, 212, 0.5);
-  color: #007f90;
-  outline: 0;
-}
-
-.authenticated-map-home[data-theme="dark"] .bond-dock__edit:hover,
-.authenticated-map-home[data-theme="dark"] .bond-dock__edit:focus-visible,
-.authenticated-map-home[data-theme="dark"] .interface-settings__back:hover,
-.authenticated-map-home[data-theme="dark"]
-  .interface-settings__back:focus-visible,
-.authenticated-map-home[data-theme="dark"] .bond-profile__action:hover,
-.authenticated-map-home[data-theme="dark"] .bond-profile__action:focus-visible,
-.authenticated-map-home[data-theme="dark"] .provider-control:hover,
-.authenticated-map-home[data-theme="dark"] .provider-control:focus-visible,
-.authenticated-map-home[data-theme="dark"] .provider-management__open:hover,
-.authenticated-map-home[data-theme="dark"]
-  .provider-management__open:focus-visible,
-.authenticated-map-home[data-theme="dark"] .provider-management__connect:hover,
-.authenticated-map-home[data-theme="dark"]
-  .provider-management__connect:focus-visible,
-.authenticated-map-home[data-theme="dark"]
-  .provider-management__disconnect:hover,
-.authenticated-map-home[data-theme="dark"]
-  .provider-management__disconnect:focus-visible {
-  color: #78e8ef;
-}
-
-/* A detail surface reads better narrow; the Bond pair wants the full width. */
-.authenticated-map-home[data-section="identity"],
-.authenticated-map-home[data-section="settings"] {
-  --shell-dock-width: 32rem;
-}
-
-.authenticated-map-home[data-presentation="wide"] {
-  --shell-dock-width: 36rem;
+  :is(
+    .bond-dock__edit,
+    .interface-settings__back,
+    .bond-profile__action,
+    .provider-control,
+    .provider-management__open,
+    .provider-management__connect,
+    .provider-management__disconnect
+  ):focus-visible {
+  outline: 2px solid var(--dock-cyan, #5fd8ff);
+  outline-offset: 2px;
 }
 
 .authenticated-map-home[data-presentation="compact"] .bond-dock {
@@ -914,41 +406,11 @@
   border-radius: var(--dock-radius);
 }
 
-.authenticated-map-home[data-presentation="compact"] .bond-dock__pair {
-  gap: 0.3rem;
-}
-
-.authenticated-map-home[data-presentation="compact"] .bond-dock__bond {
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.5rem;
-}
-
-.authenticated-map-home[data-presentation="compact"] .bond-dock__glyph {
-  min-width: 2.35rem;
-  min-height: 2.35rem;
-  border-radius: 0.72rem;
-  font-size: 0.64rem;
-}
-
-.authenticated-map-home[data-presentation="compact"] .bond-dock__bond strong {
-  font-size: clamp(0.82rem, 4.6vw, 1.05rem);
-}
-
-.authenticated-map-home[data-presentation="compact"] .bond-dock__bond small {
-  gap: 0.25rem;
-  font-size: 0.58rem;
-}
-
 @media (max-height: 520px) {
   .bond-dock {
     --dock-pad-top: 0.72rem;
     --dock-pad-inline: 0.82rem;
     padding: var(--dock-pad-top) var(--dock-pad-inline) 0.78rem;
-  }
-
-  .bond-dock__glyph {
-    min-width: 2.25rem;
-    min-height: 2.25rem;
   }
 }
 
@@ -958,16 +420,6 @@
     animation: status-dot-pulse 2.8s ease-in-out infinite;
     --pulse-ring: rgba(41, 155, 118, 0.1);
     --pulse-ring-wide: rgba(41, 155, 118, 0.02);
-  }
-
-  .authenticated-map-home.authenticated-map-home .app-header__host > i {
-    animation: status-dot-pulse 2.8s ease-in-out infinite;
-  }
-
-  .authenticated-map-home[data-focus-state="locating"]
-    .bond-dock__bond--active
-    .bond-dock__glyph {
-    animation: authenticated-bond-locate 1s ease-in-out infinite alternate;
   }
 }
 
@@ -983,17 +435,8 @@
   }
 }
 
-@keyframes authenticated-bond-locate {
-  from {
-    box-shadow: 0 0 0 rgba(55, 215, 229, 0);
-  }
-  to {
-    box-shadow: 0 0 1.35rem rgba(55, 215, 229, 0.28);
-  }
-}
-
-/* The camera mode is an explicit, touch-accessible world control. It floats
-   above the location button instead of shrinking the Bond/Avaia Dock. */
+/* The camera mode is an explicit, touch-accessible world control. It stands
+   beside the location button, on one line with it. */
 .camera-mode-control {
   /* The selection moves the way a Dock window does: from the mode being left
      to the one chosen, on the Dock's own duration and landing curve. */
@@ -1004,10 +447,12 @@
   /* Measured and animated widths are both border-box widths. */
   box-sizing: border-box;
   position: absolute;
-  right: calc(var(--shell-inset) + var(--safe-right, 0px));
+  right: calc(
+    var(--shell-inset) + var(--safe-right, 0px) + 44px + var(--shell-gap)
+  );
   bottom: calc(
-    var(--shell-inset) + var(--safe-bottom, 0px) +
-      var(--shell-bottom-height, 0px) + var(--shell-gap) + 52px
+    var(--shell-inset) + var(--safe-bottom, 0px) + var(--shell-dock-clearance) +
+      var(--shell-gap) - 4px
   );
   display: grid;
   /* Equal slots, so one translation per index lands on every button. */
@@ -1015,7 +460,7 @@
   gap: var(--camera-mode-gap);
   padding: var(--camera-mode-padding);
   border: 1px solid var(--map-line);
-  border-radius: 12px;
+  border-radius: 26px;
   background: var(--map-glass-strong);
   backdrop-filter: blur(18px);
   box-shadow: 0 3px 12px var(--map-shadow);
@@ -1035,7 +480,7 @@
       var(--camera-mode-slots, 3)
   );
   border: 1px solid var(--map-accent-spatial);
-  border-radius: 9px;
+  border-radius: 22px;
   background: var(--accent-soft);
   pointer-events: none;
   transform: translate3d(
@@ -1051,8 +496,8 @@
   min-height: 44px;
   min-width: 64px;
   border: 1px solid transparent;
-  border-radius: 9px;
-  padding: 0 9px;
+  border-radius: 22px;
+  padding: 0 12px;
   color: var(--map-ink);
   background: transparent;
   font: inherit;
@@ -1101,7 +546,39 @@
   outline-offset: 2px;
 }
 
-/* In flight the Dock and the status rail stand down; the flight controls own
+/* A screen opened on a phone is what the person is looking at; the world's
+   controls wait until there is a world to point them at again. */
+.authenticated-map-home[data-presentation="compact"][data-dock="screen"]
+  :is(.location-control, .camera-mode-control, .maplibregl-ctrl-bottom-right) {
+  visibility: hidden;
+}
+
+/* A short phone has no strip left for both a notice and the controls, so the
+   Dock's home counts as a screen there. The Map tab brings them back. */
+@media (max-height: 49rem) {
+  .authenticated-map-home[data-presentation="compact"][data-dock="home"]
+    :is(
+      .location-control,
+      .camera-mode-control,
+      .maplibregl-ctrl-bottom-right
+    ) {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .authenticated-map-home
+    :is(
+      .location-control,
+      .camera-mode-control,
+      .fog-reveal,
+      .maplibregl-ctrl-bottom-right
+    ) {
+    transition: bottom 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+
+/* In flight the Dock and its navigation stand down; the flight controls own
    the bottom of the screen. */
 .authenticated-map-home--flight .app-shell__bottom {
   display: none;
@@ -1119,4 +596,22 @@
   text-align: center;
   background: var(--map-substrate);
   color: var(--map-ink);
+}
+
+.authenticated-map-home__startup button {
+  min-height: 2.75rem;
+  padding: 0 1.4rem;
+  border: 1px solid var(--map-line);
+  border-radius: 999px;
+  color: inherit;
+  background: var(--map-glass-strong);
+  box-shadow: 0 0.6rem 1.8rem var(--map-shadow);
+  font: inherit;
+  font-weight: 620;
+  cursor: pointer;
+}
+
+.authenticated-map-home__startup button:focus-visible {
+  outline: 2px solid var(--map-accent-spatial-strong);
+  outline-offset: 2px;
 }

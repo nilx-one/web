@@ -403,7 +403,7 @@ describe("xSasha, the first time a Bond opens the world", () => {
 
     // The Bond keeps the wheel: no profile was confirmed, so no Avaia is
     // handed one.
-    await screen.findByRole("button", { name: "Edit 0x0sky" });
+    await screen.findByRole("link", { name: "Edit 0x0sky" });
     expect(
       screen.queryByRole("button", { name: "Take the wheel as 0x0sky" }),
     ).toBeNull();
