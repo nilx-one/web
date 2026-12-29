@@ -1,6 +1,8 @@
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
 
+import { readFileSync } from "node:fs";
+
 import {
   act,
   fireEvent,
@@ -15,6 +17,7 @@ import {
   IdentityFoundationView,
   calculateFieldReflection,
 } from "./identity-foundation-view";
+import type { RuntimeViewState } from "./identity-foundation-view-model";
 import { chooseLocale } from "../../shell/localization";
 
 afterEach(() => {
@@ -765,6 +768,27 @@ describe("sign in through aiaiaiai", () => {
     ).toBeInTheDocument();
   });
 
+  it("hands its gold to the password form for as long as that is unfolded", () => {
+    view(form, { href: "/api/v1/auth/aiaiaiai/start?return=%2F" });
+    const link = screen.getByRole("link", { name: "Sign in with aiaiaiai" });
+    const toggle = screen.getByRole("button", {
+      name: "Have a Bond with a password here? Move it to aiaiaiai",
+    });
+    const gold = () =>
+      document.querySelectorAll(".sign-in-primary, .integrated-action");
+
+    expect([...gold()]).toEqual([link]);
+
+    fireEvent.click(toggle);
+    expect(link).toHaveClass("sign-in-secondary");
+    expect(link).toHaveAttribute("href");
+    expect(gold()).toHaveLength(1);
+    expect(gold()[0]).toHaveAttribute("type", "submit");
+
+    fireEvent.click(toggle);
+    expect([...gold()]).toEqual([link]);
+  });
+
   it("says why the last return did not sign the person in, in their language", () => {
     chooseLocale("uk-UA");
     view(form, {
@@ -832,6 +856,34 @@ describe("sign in through aiaiaiai", () => {
     expect(screen.queryByLabelText("pub_dress")).not.toBeInTheDocument();
   });
 
+  it("holds its title still while the form unfolds under a title of its own", () => {
+    view(
+      {
+        ...form,
+        mode: "initial",
+        status: { kind: "idle", detail: "Case-sensitive · 2–32 characters" },
+      },
+      { href: "/api/v1/auth/aiaiaiai/start?return=%2F" },
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Sign in to 0x1" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Have a Bond with a password here? Move it to aiaiaiai",
+      }),
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Sign in to 0x1" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Enter your pub_dress." }),
+    ).toBeVisible();
+  });
+
   it("never offers to create a Bond with a password when aiaiaiai signs people in", () => {
     view(
       {
@@ -858,4 +910,133 @@ describe("sign in through aiaiaiai", () => {
       ),
     ).toBeInTheDocument();
   });
+});
+
+describe("a page with one thing to say", () => {
+  const view = (identity: object, onRetryContext?: () => void) =>
+    render(
+      <IdentityFoundationView
+        password=""
+        selection={{ discriminator: "0", slug: "" }}
+        viewModel={{
+          hostLabel: "Telegram host",
+          safeArea: { top: 0, right: 0, bottom: 0, left: 0 },
+          showProviderRow: false,
+          runtime: {
+            tone: "loading",
+            label: "Loading shared Core",
+            detail: "Checking the versioned WebAssembly boundary.",
+          },
+          identity: identity as never,
+        }}
+        {...(onRetryContext === undefined ? {} : { onRetryContext })}
+        onCredentialAutofill={vi.fn()}
+        onForgetRemembered={vi.fn()}
+        onLogout={vi.fn()}
+        onPasswordChange={vi.fn()}
+        onResolvePubDress={vi.fn()}
+        onSelectionChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+  it("says it once, and out loud", () => {
+    for (const [kind, detail] of [
+      ["loading", "Checking this browser…"],
+      ["provider-required", "Open 0x1 from Telegram to continue."],
+    ] as const) {
+      const { unmount } = view({ kind, detail });
+
+      expect(screen.getByText(detail)).toHaveAttribute("role", "status");
+      expect(screen.queryByRole("button")).toBeNull();
+      unmount();
+    }
+  });
+
+  it("offers another try under what went wrong", () => {
+    const onRetryContext = vi.fn();
+    view(
+      {
+        kind: "unavailable",
+        detail: "Identity authentication is temporarily unavailable.",
+      },
+      onRetryContext,
+    );
+
+    const said = screen.getByText(
+      "Identity authentication is temporarily unavailable.",
+      { selector: "[role=status]" },
+    );
+    const retry = screen.getByRole("button", { name: "Try again" });
+    expect(
+      said.compareDocumentPosition(retry) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(retry);
+    expect(onRetryContext).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the runtime line inside another app", () => {
+  const styles = document.createElement("style");
+  styles.textContent = readFileSync(
+    "packages/product-app/src/features/identity/sign-in-stage.css",
+    "utf8",
+  );
+
+  afterEach(() => {
+    styles.remove();
+    delete document.documentElement.dataset.host;
+  });
+
+  const labels = {
+    loading: "Loading shared Core",
+    ready: "Shared Core ready",
+    blocked: "Shared Core required",
+  } as const;
+  const show = (tone: keyof typeof labels) =>
+    render(
+      <IdentityFoundationView
+        password=""
+        selection={{ discriminator: "0", slug: "" }}
+        viewModel={{
+          hostLabel: "Telegram host",
+          safeArea: { top: 0, right: 0, bottom: 0, left: 0 },
+          showProviderRow: false,
+          runtime: {
+            tone,
+            label: labels[tone],
+            detail: "What the runtime has to say.",
+          } as RuntimeViewState,
+          identity: { kind: "provider-required", detail: "Open 0x1 there." },
+        }}
+        onCredentialAutofill={vi.fn()}
+        onForgetRemembered={vi.fn()}
+        onLogout={vi.fn()}
+        onPasswordChange={vi.fn()}
+        onResolvePubDress={vi.fn()}
+        onSelectionChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+  it.each(["telegram", "discord", "native"])(
+    "keeps a blocked Core in sight in %s and leaves out the rest",
+    (host) => {
+      document.head.append(styles);
+      document.documentElement.dataset.host = host;
+
+      for (const tone of ["loading", "ready"] as const) {
+        const { unmount } = show(tone);
+        expect(screen.getByText(labels[tone])).not.toBeVisible();
+        unmount();
+      }
+
+      show("blocked");
+      expect(screen.getByText(labels.blocked)).toBeVisible();
+      expect(screen.getByText("What the runtime has to say.")).toBeVisible();
+      expect(
+        screen.getByRole("contentinfo", { hidden: true }),
+      ).not.toBeVisible();
+    },
+  );
 });

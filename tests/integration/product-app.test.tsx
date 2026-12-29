@@ -1041,8 +1041,8 @@ describe("ProductApp identity", () => {
     );
 
     expect(
-      await screen.findAllByText("Open 0x1 from 0x1 for iOS to continue."),
-    ).toHaveLength(2);
+      await screen.findByText("Open 0x1 from 0x1 for iOS to continue."),
+    ).toBeVisible();
     expect(readProviderIdentity).not.toHaveBeenCalled();
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
   });

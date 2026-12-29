@@ -330,7 +330,6 @@ export const RU_MESSAGES: Readonly<Record<TranslationKey, string>> = {
   "dock.saveChoiceFailed":
     "Не удалось сохранить этот выбор. Попробуйте ещё раз.",
 
-  "identity.eyebrow": "Идентичность 0x1",
   "identity.stage": "пре-альфа",
   "identity.or": "или",
   "identity.heading.avatar": "Выберите своё тело.",
@@ -358,7 +357,7 @@ export const RU_MESSAGES: Readonly<Record<TranslationKey, string>> = {
     "Одно поле само определяет, регистрироваться вам или входить.",
   "identity.provider.signInWith": "Войти через",
   "identity.provider.signInWithNamed": "Войти через {provider}",
-  "identity.provider.web": "веб",
+  "identity.provider.orWith": "или через",
   "identity.ais.heading": "Вход в 0x1",
   "identity.ais.signIn": "Войти через aiaiaiai",
   "identity.ais.resume": "Продолжить как {address}",

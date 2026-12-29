@@ -138,7 +138,38 @@ swaps to dark.
 The Dock, its navigation and the notices are smoked glass in both appearances:
 the light one lets more of the day through, the dark one less. Their tokens live
 in `features/dock/dock-glass.css`, so every screen on the Dock reads the same
-material, and the signed-in world and a business's own page read the same one.
+material, and the signed-in world, a business's own page and the signed-out page
+read the same one.
+
+## The signed-out page
+
+A person without a session meets one pane of that glass over an evening river
+city: `features/identity/sign-in-stage.tsx` is the page, `sign-in.css` what is
+written on the pane. Everything before the world is said there: the ways in, the
+forms, the choice of a body, and moving a Bond to aiaiaiai.
+
+- **Gold is the way in**, never two at once; every other action is cyan. While
+  the password form is unfolded the gold is its own, and "Sign in with aiaiaiai"
+  waits in cyan. Where aiaiaiai signs people in, the title stays "Sign in to 0x1" whatever the
+  unfolded password form under it is asking for.
+- **The city follows the language**, as on the aiaiaiai sign-in page that comes
+  next: Kyiv for Ukrainian and English, Saint Petersburg for Russian. The light
+  appearance is the end of the sunset, the dark one the same river an hour
+  later; both are the same pictures.
+- **Nobody waits in the evening.** Until the host has answered who is here, the
+  page keeps the ground it was opened with, so a signed-in person never sees the
+  scene flash by on the way to the world.
+- **A failed Core is said everywhere.** Inside Telegram, Discord and a native
+  host the footer and the runtime line are left out, except when the runtime is
+  blocked: the frame around the page cannot know that.
+- **The scene is decoration.** It is hidden from assistive technology, and the
+  Avaia beside the pane only mirrors what the page already says in words: she
+  minds an error, and shuts her eyes while a password is shown.
+- While the page stands, it tints the host's own bar with its sky
+  (`coverGround`) and gives the interface's colour back when it leaves.
+
+The pictures are in `packages/product-app/src/assets/sign-in`; its `README.md`
+says where they come from and how to replace one.
 
 ## Ownership
 

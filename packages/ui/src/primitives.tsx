@@ -1,78 +1,6 @@
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
 
-import type { CSSProperties, ReactNode } from "react";
-
-/** Words the chrome itself supplies; a localized host passes its own. */
-export interface AppChromeCopy {
-  readonly skip: string;
-  readonly home: string;
-  readonly currentHost: string;
-}
-
-export const APP_CHROME_COPY: AppChromeCopy = {
-  skip: "Skip to content",
-  home: "0x1 home",
-  currentHost: "Current host",
-};
-
-export interface AppChromeProps {
-  children: ReactNode;
-  copy?: AppChromeCopy;
-  footer: ReactNode;
-  hostLabel: string;
-  safeArea: {
-    top: number;
-    right: number;
-    bottom: number;
-    left: number;
-  };
-}
-
-interface SafeAreaStyle extends CSSProperties {
-  "--safe-top": string;
-  "--safe-right": string;
-  "--safe-bottom": string;
-  "--safe-left": string;
-}
-
-export function AppChrome({
-  children,
-  copy = APP_CHROME_COPY,
-  footer,
-  hostLabel,
-  safeArea,
-}: AppChromeProps) {
-  const style: SafeAreaStyle = {
-    "--safe-top": `${safeArea.top}px`,
-    "--safe-right": `${safeArea.right}px`,
-    "--safe-bottom": `${safeArea.bottom}px`,
-    "--safe-left": `${safeArea.left}px`,
-  };
-
-  return (
-    <div className="app-chrome" style={style}>
-      <a className="skip-link" href="#main-content">
-        {copy.skip}
-      </a>
-      <header className="topbar">
-        <a className="wordmark" href="/" aria-label={copy.home}>
-          <span aria-hidden="true">0x1</span>
-        </a>
-        <div
-          className="host-label"
-          aria-label={`${copy.currentHost}: ${hostLabel}`}
-        >
-          <span className="host-dot" aria-hidden="true" />
-          {hostLabel}
-        </div>
-      </header>
-      <main id="main-content">{children}</main>
-      <footer className="app-footer">{footer}</footer>
-    </div>
-  );
-}
-
 export interface RuntimeStatusProps {
   detail: string;
   label: string;
@@ -81,7 +9,7 @@ export interface RuntimeStatusProps {
 
 export function RuntimeStatus({ detail, label, tone }: RuntimeStatusProps) {
   return (
-    <section className="runtime-status" aria-live="polite">
+    <section className="runtime-status" data-tone={tone} aria-live="polite">
       <span className={`runtime-indicator runtime-indicator--${tone}`} />
       <div>
         <p className="runtime-label">{label}</p>

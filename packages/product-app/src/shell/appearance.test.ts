@@ -7,6 +7,7 @@ import {
   APPEARANCE_STORAGE_KEY,
   applyAppearance,
   chooseAppearance,
+  coverGround,
   deviceAppearance,
   readAppearancePreference,
   resolveAppearance,
@@ -74,6 +75,27 @@ describe("applied appearance", () => {
       "light",
     );
     expect(chrome.getAttribute("content")).toBe("#f3f8fc");
+
+    chrome.remove();
+  });
+
+  it("tints the host chrome to the surface that covers the page, and back", () => {
+    const chrome = document.createElement("meta");
+    chrome.setAttribute("name", "theme-color");
+    document.head.append(chrome);
+    applyAppearance("light");
+
+    const uncover = coverGround({ light: "#8f97cc", dark: "#1c2340" });
+    expect(chrome.getAttribute("content")).toBe("#8f97cc");
+    applyAppearance("dark");
+    expect(chrome.getAttribute("content")).toBe("#1c2340");
+
+    // The next surface is already up when the one before it lets go.
+    const uncoverNext = coverGround({ light: "#ffffff", dark: "#000000" });
+    uncover();
+    expect(chrome.getAttribute("content")).toBe("#000000");
+    uncoverNext();
+    expect(chrome.getAttribute("content")).toBe("#121116");
 
     chrome.remove();
   });
